@@ -1,0 +1,70 @@
+# Example 1 — two-party, approval-based clean room
+# Creator + 1 invited collaborator, restricted egress, regulated (HIPAA), no auto-approval.
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.1 · 2026-12-07
+schema_version: "1.1"
+regulated: true
+
+clean_room:
+  name: ${var.room_name}                 # fixed after create
+  type: approval                         # fixed
+  package_provider: null
+  cloud: aws                             # fixed
+  region: us-east-1                      # fixed
+  egress: restricted                     # fixed
+  egress_allowlist: []
+  shared_output: true
+  owner_group: cr_owners_${env}
+  comment: "Cohort overlap study between creator and partner_a"
+  expected_compliance_standards: [HIPAA] # asserted in preflight (P07), never set
+
+creator_alias: creator
+
+collaborators:                           # fixed after create
+  - alias: partner_a
+    organization_name: Partner A
+    global_metastore_id: "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+    workspace_id: ${var.partner_a_workspace_id}
+    email: data.steward@partner-a.example.com
+
+assets:
+  - type: table
+    local_name: ${catalog}.study.cohort
+    description: De-identified study cohort
+  - type: view
+    local_name: ${catalog}.study.cohort_summary
+  - type: notebook
+    path: ./analyses/overlap.ipynb
+    runners: [partner_a]                 # partner runs; creator's notebook needs partner approval
+    environment_version: "4"
+    description: Patient-key overlap counts with small-cell suppression
+
+grants:
+  - principal: cr_runners_${env}
+    privileges: [EXECUTE CLEAN ROOM TASK]
+  - principal: cr_reviewers_${env}
+    privileges: [MODIFY CLEAN ROOM]
+  - principal: cr_browsers_${env}
+    privileges: [BROWSE]
+
+auto_approval_rules: []                  # none for regulated rooms (A12)
+
+output_catalog: ${catalog}_cr_output
+
+jobs:
+  - notebook: overlap
+    parameters:
+      min_cell_size: "11"
+    schedule: null
+    pin_etag: true
+    copy_outputs_to: ${catalog}.study_results   # before 30-day output expiry
+
+approval:
+  required: true
+  separation_of_duties: true
+  ttl_hours: 24
+  allow_destructive: false
+
+evidence:
+  volume: /Volumes/${catalog}/cleanrooms/evidence
+  include_audit_logs: true
+  retention_days: 3650

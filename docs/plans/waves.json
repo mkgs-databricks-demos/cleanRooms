@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "description": "Clean Rooms SDK (cleanroomsdk) Build 1: deterministic wheel + Bundle 1 deployment job. Build Waves author the code; the SDK runtime contains no Genie/agent calls.",
+  "workflow": {
+    "mode": "git"
+  },
+  "repo_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms",
+  "bundle_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms",
+  "branch": "mg-clean-rooms-sdk-build",
+  "bundle_target": "dev",
+  "status_dir": ".build-status",
+  "plans_dir": "docs/plans",
+  "sessions_dir": "docs/sessions",
+  "context_files": [
+    "skills/cleanroomsdk-builder/SKILL.md",
+    "docs/plans/INDEX.md",
+    "docs/design/L200_clean_rooms_sdk.md",
+    "docs/design/L300_clean_rooms_sdk.md"
+  ],
+  "task_retries": {
+    "max_retries": 2,
+    "min_retry_interval_seconds": 60
+  },
+  "runtime_targets": {
+    "integration_dev": {
+      "type": "job",
+      "name": "[dev matthew_giglia] cleanroomsdk integration dev",
+      "resource_key": "cleanroomsdk_integration_dev",
+      "bundle_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms/bundles/room_infra",
+      "bundle_target": "dev",
+      "deploy_commands": [
+        "bundle deploy --target dev",
+        "bundle run cleanroomsdk_integration_dev --target dev"
+      ],
+      "stability": {
+        "soak_minutes": 0
+      }
+    }
+  },
+  "waves": [
+    {
+      "wave_id": "1-0",
+      "build": "1",
+      "name": "Foundation: tests and CI",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0 (run it from build_root)"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "01",
+          "title": "Repo bootstrap, CI and contract test",
+          "plan_file": "01_repo_bootstrap_ci_and_contract_test.md",
+          "scope": "Add scripts/run_tests.sh, a GitHub Actions CI workflow, the SDK contract test, and .build-status/ to .gitignore. Do not change src/.",
+          "mode": "edit",
+          "owned_paths": [
+            "scripts/**",
+            ".github/**",
+            "tests/contract/**",
+            ".gitignore",
+            "pyproject.toml"
+          ],
+          "exclude_paths": [],
+          "depends_on": []
+        }
+      ]
+    },
+    {
+      "wave_id": "1-1",
+      "build": "1",
+      "name": "Core modules in parallel",
+      "manual_prereqs": [
+        {
+          "session_id": "P1",
+          "title": "FEVM dev setup",
+          "plan_file": "P1_fevm_dev_setup.md",
+          "done_when": "docs/research/fevm_dev_setup_report.md exists on the branch"
+        }
+      ],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "02",
+          "title": "Run context, hashing and live snapshot",
+          "plan_file": "02_run_context_hashing_and_live_snapshot.md",
+          "scope": "Implement RunContext, canonical hashing and LiveSnapshot.read() with recorded fixtures (L300 \u00a73.1).",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/context.py",
+            "src/cleanroomsdk/util/**",
+            "src/cleanroomsdk/room/__init__.py",
+            "src/cleanroomsdk/room/snapshot.py",
+            "tests/unit/test_snapshot.py",
+            "tests/fixtures/live/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "01"
+          ]
+        },
+        {
+          "session_id": "03",
+          "title": "Preflight checks P01\u2013P09",
+          "plan_file": "03_preflight_checks_p01_p09.md",
+          "scope": "Implement live preflight checks P01\u2013P09 as pure functions over an injected WorkspaceClient, with unit tests using fakes.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/manifest/preflight.py",
+            "tests/unit/test_preflight.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "01"
+          ]
+        },
+        {
+          "session_id": "04",
+          "title": "Approval gate",
+          "plan_file": "04_approval_gate.md",
+          "scope": "Implement ApprovalProvider and FileApprovalProvider with every gate check from diagram 03 (L200-C, L300 \u00a74).",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/approval/**",
+            "tests/unit/test_approval.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "01"
+          ]
+        },
+        {
+          "session_id": "05",
+          "title": "Desired-state builders",
+          "plan_file": "05_desired_state_builders.md",
+          "scope": "Pure functions mapping ResolvedManifest to SDK request objects (L300 \u00a72.1\u2013\u00a72.3). No SDK calls.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/builders.py",
+            "tests/unit/test_builders.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "01"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "1-2",
+      "build": "1",
+      "name": "Plan engine",
+      "manual_prereqs": [
+        {
+          "session_id": "P2",
+          "title": "S2 SDK spike run on FEVM (W00)",
+          "plan_file": "P2_sdk_spike.md",
+          "done_when": "a file matching docs/research/*_sdk_spike.md exists on the branch"
+        }
+      ],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0",
+        "tests/golden/ contains the five golden plans named in plan 06"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "06",
+          "title": "Diff and deterministic plan",
+          "plan_file": "06_diff_and_deterministic_plan.md",
+          "scope": "Implement FIELD_CLASS, diff, ordered actions, plan_sha256 and plan.json/plan.md rendering (L200-B, L300 \u00a73.2\u2013\u00a73.3).",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/room/diff.py",
+            "src/cleanroomsdk/room/plan.py",
+            "tests/unit/test_diff.py",
+            "tests/golden/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "02",
+            "05"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "1-3",
+      "build": "1",
+      "name": "Apply executor",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "07",
+          "title": "Apply executor",
+          "plan_file": "07_apply_executor.md",
+          "scope": "Implement the ordered, idempotent apply executor with staleness check, retries, run_record and resume (L200-B, L300 \u00a72, \u00a73.4). Unit tests with a fake client only.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/room/apply.py",
+            "src/cleanroomsdk/assets.py",
+            "src/cleanroomsdk/governance.py",
+            "src/cleanroomsdk/kit/**",
+            "tests/unit/test_apply.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "04",
+            "06"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "1-4",
+      "build": "1",
+      "name": "CLI and Bundle 1",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0",
+        "cleanroomsdk --help lists validate, preflight, plan, approve, apply"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "08",
+          "title": "CLI wiring for preflight, plan, approve, apply",
+          "plan_file": "08_cli_wiring_for_preflight_plan_approve_ap.md",
+          "scope": "Wire the preflight, plan, approve and apply commands to the modules from sessions 03, 04, 06, 07. Keep validate unchanged; leave Build 2 commands stubbed.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/cli.py",
+            "tests/unit/test_cli.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "03",
+            "04",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "session_id": "09",
+          "title": "Bundle 1: room infrastructure and deployment job",
+          "plan_file": "09_bundle_1_room_infrastructure_and_deploym.md",
+          "scope": "Author Bundle 1 (schemas, volumes, wheel artifact, the deployment job and an integration-test job) and the integration tests the job runs. Do not deploy.",
+          "mode": "edit",
+          "owned_paths": [
+            "bundles/room_infra/**",
+            "tests/integration/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "07"
+          ]
+        }
+      ],
+      "validate_bundles": [
+        {
+          "root": "bundles/room_infra",
+          "target": "dev"
+        }
+      ]
+    },
+    {
+      "wave_id": "1-5",
+      "build": "1",
+      "name": "Converge on dev",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "sessions": [
+        {
+          "session_id": "10",
+          "title": "Converge: deploy Bundle 1 to dev and run the integration cycle",
+          "plan_file": "10_converge_deploy_bundle_1_to_dev_and_run_.md",
+          "scope": "Deploy bundles/room_infra to dev, run cleanroomsdk_integration_dev, read its output, fix code within owned paths and redeploy until the run succeeds (room created, re-run is a no-op, room deleted).",
+          "mode": "converge",
+          "owned_paths": [
+            "bundles/room_infra/**",
+            "src/cleanroomsdk/**",
+            "tests/integration/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "08",
+            "09"
+          ],
+          "runtime_targets": [
+            "integration_dev"
+          ],
+          "max_attempts": 4,
+          "timeout_minutes": 150
+        }
+      ],
+      "validate_bundles": [
+        {
+          "root": "bundles/room_infra",
+          "target": "dev"
+        }
+      ],
+      "runtime_gate": [
+        "integration_dev"
+      ]
+    }
+  ]
+}

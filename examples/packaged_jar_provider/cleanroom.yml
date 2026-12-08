@@ -1,0 +1,77 @@
+# Example 2 — packaged clean room with a JAR provider (two parties)
+# Packaged rooms are provider + consumer. Here the creator is the package provider: it supplies hidden
+# scoring logic (notebook + JAR) and its own data. The consumer (partner_b) contributes its data through
+# its collaborator kit, triggers runs, and sees the output. JAR code runs two ways:
+#   - as a JAR UDF inside the provider's approved notebook (schedulable via clean_rooms_notebook_task)
+#   - as a standalone JAR analysis (UI-run only in SDK 0.172.0)
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.1 · 2026-12-07
+schema_version: "1.1"
+regulated: true
+
+clean_room:
+  name: ${var.room_name}
+  type: packaged
+  package_provider: creator              # the creator alias or the one invited collaborator (A06)
+  cloud: aws
+  region: eu-west-1
+  egress: restricted
+  egress_allowlist:
+    - api.provider.example.com           # e.g. licence check endpoint
+  shared_output: false
+  owner_group: cr_owners_${env}
+  comment: "Packaged risk-scoring room; provider logic hidden from the consumer"
+  expected_compliance_standards: [HIPAA]
+
+creator_alias: creator
+
+collaborators:                           # packaged rooms: exactly one invited collaborator (the consumer)
+  - alias: partner_b
+    organization_name: Partner B
+    global_metastore_id: "aws:eu-west-1:22222222-2222-2222-2222-222222222222"
+    workspace_id: ${var.partner_b_workspace_id}
+    email: steward@partner-b.example.com
+
+assets:                                  # the provider's assets; hidden from the consumer
+  - type: table
+    local_name: ${catalog}.study.reference_features
+  - type: volume                          # holds ONLY versioned JARs; files never overwritten
+    local_name: ${catalog}.study.jars
+  - type: notebook                        # schedulable path: JAR UDF inside an approved notebook
+    path: ./analyses/score_cohort.ipynb
+    runners: [partner_b]                  # the consumer triggers runs; the provider cannot
+    environment_version: "4"              # required for JAR UDFs (A13)
+    description: Scores the consumer's cohort with the provider's UDF
+    jar_udfs:
+      - jar: score-1.4.2.jar              # versioned (A15)
+        volume: ${catalog}.study.jars     # also listed as a volume asset (A14)
+        handler: com.provider.Scorer.score
+        language: JAVA
+        function_name: score
+        sha256: ${var.score_jar_sha256}   # verified in preflight (P09)
+  - type: jar_analysis                    # UI-run only; recorded in evidence
+    name: full_recalibration
+    volume_path: /Volumes/${catalog}/study/jars/recalibrate-2.0.0.jar
+    main_class: com.provider.Recalibrate
+    runners: [partner_b]
+    environment_version: 4-scala-preview
+
+grants:
+  - principal: cr_owners_${env}
+    privileges: [MODIFY CLEAN ROOM]
+
+auto_approval_rules: []                   # not allowed in packaged rooms (A06)
+
+output_catalog: ${catalog}_cr_output
+
+jobs: []                                  # runs are triggered by the consumer, from its kit
+
+approval:
+  required: true
+  separation_of_duties: true
+  ttl_hours: 24
+  allow_destructive: false
+
+evidence:
+  volume: /Volumes/${catalog}/cleanrooms/evidence
+  include_audit_logs: true
+  retention_days: 3650

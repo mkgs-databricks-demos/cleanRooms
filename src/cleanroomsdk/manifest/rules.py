@@ -1,0 +1,200 @@
+"""Cross-field validation rules A02–A15 (L200-A). Schema-level checks live in cleanroom.schema.json (A01).
+
+Each rule returns Findings; errors block, warnings block unless acknowledged where noted.
+"""
+from __future__ import annotations
+import re
+from dataclasses import dataclass
+from enum import Enum
+from typing import Callable, Iterable
+
+from .model import ResolvedManifest
+
+_UC_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
+_FQDN = re.compile(r"^(?=.{1,253}$)(\*\.)?([A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}$")
+_VERSIONED_JAR = re.compile(r"-\d+\.\d+\.\d+\.jar$")
+_ROOM_NAME_BAD = re.compile(r"[\s./]")
+
+
+class Severity(str, Enum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    severity: Severity
+    message: str
+    path: str = ""
+
+    def __str__(self) -> str:
+        loc = f" [{self.path}]" if self.path else ""
+        return f"{self.code} {self.severity.value}: {self.message}{loc}"
+
+
+Rule = Callable[[ResolvedManifest], Iterable[Finding]]
+RULES: dict[str, Rule] = {}
+
+
+def rule(code: str):
+    def deco(fn: Rule) -> Rule:
+        RULES[code] = fn
+        return fn
+    return deco
+
+
+def _err(code, msg, path=""):
+    return Finding(code, Severity.ERROR, msg, path)
+
+
+def _warn(code, msg, path=""):
+    return Finding(code, Severity.WARNING, msg, path)
+
+
+@rule("A02")
+def party_count(m):
+    n = len(m.collaborators)
+    if not 1 <= n <= 9:
+        yield _err("A02", f"need 1–9 invited collaborators (10 parties incl. creator); found {n}", "collaborators")
+
+
+@rule("A03")
+def unique_aliases(m):
+    seen = set()
+    for i, a in enumerate(m.aliases):
+        if not _UC_NAME.match(a):
+            yield _err("A03", f"alias '{a}' is not UC-name-safe (lowercase, start with a letter, [a-z0-9_])")
+        if a in seen:
+            yield _err("A03", f"duplicate alias '{a}'", "collaborators")
+        seen.add(a)
+
+
+@rule("A04")
+def region_count(m):
+    other = sorted({c.region for c in m.collaborators if c.region != m.region})
+    if len(other) > 2:
+        yield _err("A04", f"at most 2 collaborator regions other than {m.region}; found {other}", "collaborators")
+
+
+@rule("A05")
+def collaborator_cloud_known(m):
+    # Creator-workspace cloud match needs a live workspace: checked again in preflight.
+    for c in m.collaborators:
+        if c.cloud not in ("aws", "azure", "gcp"):
+            yield _err("A05", f"collaborator '{c.alias}' has unknown cloud '{c.cloud}'")
+
+
+@rule("A06")
+def packaged_room(m):
+    if m.is_packaged:
+        if len(m.collaborators) != 1:
+            yield _err("A06", f"packaged rooms are two-party (provider + consumer); found {len(m.collaborators)} invited collaborators", "collaborators")
+        if not m.package_provider:
+            yield _err("A06", "packaged room must name package_provider", "clean_room.package_provider")
+        elif m.package_provider not in m.aliases:
+            yield _err("A06", f"package_provider '{m.package_provider}' is not a party alias")
+        if m.auto_approval_rules:
+            yield _err("A06", "packaged rooms cannot have auto-approval rules", "auto_approval_rules")
+        provider = m.package_provider
+        for a in m.assets:
+            if provider and provider in a.runners:
+                yield _err("A06", f"the package provider cannot run analyses ('{a.key}'); runners must be the consumer", "assets")
+    elif m.package_provider:
+        yield _err("A06", "package_provider is only allowed when type=packaged", "clean_room.package_provider")
+
+
+@rule("A07")
+def egress_allowlist(m):
+    if m.egress == "full" and m.egress_allowlist:
+        yield _err("A07", "egress_allowlist only applies to restricted egress", "clean_room.egress_allowlist")
+    for h in m.egress_allowlist:
+        if not _FQDN.match(h):
+            yield _err("A07", f"'{h}' is not a valid FQDN", "clean_room.egress_allowlist")
+
+
+@rule("A08")
+def runners_exist(m):
+    aliases = set(m.aliases)
+    for a in m.assets:
+        for r in a.runners:
+            if r not in aliases:
+                yield _err("A08", f"runner '{r}' on asset '{a.key}' is not a party alias", "assets")
+    for r in m.auto_approval_rules:
+        for alias in filter(None, (r.runner_collaborator_alias, r.author_collaborator_alias)):
+            if alias not in aliases:
+                yield _err("A08", f"auto-approval rule references unknown alias '{alias}'", "auto_approval_rules")
+
+
+@rule("A09")
+def notebook_env_hint(m):
+    for a in m.assets:
+        if a.type == "notebook" and not a.jar_udfs and a.environment_version and a.environment_version.isdigit() \
+                and int(a.environment_version) < 4:
+            yield _warn("A09", f"notebook '{a.key}' uses environment {a.environment_version}; JAR UDFs need 4+")
+
+
+@rule("A10")
+def room_name(m):
+    if _ROOM_NAME_BAD.search(m.name):
+        yield _err("A10", f"room name '{m.name}' must not contain spaces, periods or '/'", "clean_room.name")
+
+
+@rule("A11")
+def regulated_standards(m):
+    if m.regulated and not m.expected_compliance_standards:
+        yield _err("A11", "regulated room must list expected_compliance_standards", "clean_room")
+
+
+@rule("A12")
+def auto_approval_regulated(m):
+    if m.regulated and m.auto_approval_rules and "A12_auto_approval_on_regulated_room" not in m.acknowledgements:
+        yield _warn("A12", "auto-approval rules on a regulated room need explicit acknowledgement", "auto_approval_rules")
+
+
+@rule("A13")
+def jar_udf_env(m):
+    for a in m.assets:
+        if a.jar_udfs:
+            ev = a.environment_version or ""
+            if not (ev.isdigit() and int(ev) >= 4):
+                yield _err("A13", f"notebook '{a.key}' declares jar_udfs; environment_version must be >= 4", "assets")
+
+
+@rule("A14")
+def jar_udf_volume_shared(m):
+    volumes = {a.local_name for a in m.assets if a.type == "volume"}
+    for a in m.assets:
+        for u in a.jar_udfs:
+            if not u.volume:
+                yield _err("A14", f"JAR UDF '{u.jar}' must name its volume", "assets")
+            elif u.volume not in volumes:
+                yield _err("A14", f"volume '{u.volume}' for JAR '{u.jar}' is not listed as a volume asset", "assets")
+    for a in m.assets:
+        if a.type == "jar_analysis" and a.volume_path:
+            parts = a.volume_path.split("/")
+            vol = ".".join(parts[2:5]) if len(parts) > 5 else None
+            if vol not in volumes:
+                yield _err("A14", f"JAR analysis '{a.key}' lives in volume '{vol}', which is not listed as an asset")
+
+
+@rule("A15")
+def jar_versioned(m):
+    for a in m.assets:
+        for u in a.jar_udfs:
+            if not _VERSIONED_JAR.search(u.jar):
+                yield _err("A15", f"JAR '{u.jar}' must carry a version (name-X.Y.Z.jar)", "assets")
+        if a.type == "jar_analysis" and a.volume_path and not _VERSIONED_JAR.search(a.volume_path):
+            yield _err("A15", f"JAR analysis path '{a.volume_path}' must carry a version", "assets")
+
+
+def validate(m: ResolvedManifest, only: Iterable[str] | None = None) -> list[Finding]:
+    codes = list(only) if only else sorted(RULES)
+    out: list[Finding] = []
+    for c in codes:
+        out.extend(RULES[c](m))
+    return out
+
+
+def has_blocking(findings: Iterable[Finding]) -> bool:
+    return any(f.severity is Severity.ERROR or f.code == "A12" for f in findings)
