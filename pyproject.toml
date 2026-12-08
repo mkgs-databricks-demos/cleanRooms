@@ -31,3 +31,6 @@ packages = ["src/cleanroomsdk"]
 testpaths = ["tests"]
 markers = ["integration: requires a live Databricks workspace (FEVM)"]
 addopts = "-p no:cacheprovider"
+
+[tool.databricks.environment]
+environment_version = '6'
