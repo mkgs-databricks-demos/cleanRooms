@@ -1,4 +1,5 @@
 # Databricks notebook source
+# DBTITLE 1,Overview
 # MAGIC %md
 # MAGIC # Clean Rooms SDK — FEVM dev setup (manual prerequisite P1)
 # MAGIC **Matthew Giglia | Field Engineering** · 2026-12-07
@@ -8,27 +9,32 @@
 # MAGIC
 # MAGIC | Step | Creates / checks |
 # MAGIC |---|---|
-# MAGIC | 1 | Catalog `<catalog>` (default `dev_cleanrooms`) and schema `cleanrooms` |
+# MAGIC | 1 | Checks the existing catalog `<catalog>` (default `hls_fde_dev`; FEVM is at its catalog quota, so the notebook never creates one) and creates schema `cleanrooms` |
 # MAGIC | 2 | Volumes `runs`, `plans`, `approvals`, `evidence`, `kits`, `artifacts` |
-# MAGIC | 3 | Groups `cr_owners_dev`, `cr_approvers_dev`, `cr_runners_dev`, `cr_reviewers_dev` (+ approver membership) |
+# MAGIC | 3 | Checks that each role principal (owners, approvers, runners, reviewers) resolves in Unity Catalog; optionally removes the v1 workspace-local `cr_*_dev` groups |
 # MAGIC | 4 | Grants (approvals volume writable by approvers only; the run-as SP can read approvals but not write them) |
-# MAGIC | 5 | `CREATE CLEAN ROOM` on the metastore for the run-as SP and `cr_owners_dev` (needs metastore admin) |
+# MAGIC | 5 | `CREATE CLEAN ROOM` on the metastore for the run-as SP and the owner principals (needs metastore admin) |
 # MAGIC | 6 | Example data for both example manifests: `<catalog>.study.cohort`, `cohort_summary` view, `reference_features`, volumes `study.files` and `study.jars` |
 # MAGIC | 7 | Read-only checks: serverless, OpenSharing / Delta Sharing on the metastore |
 # MAGIC
-# MAGIC Group creation here is **workspace-local** (SCIM) as a fallback. Account-level groups are preferred for Unity Catalog; create them in the account console if you can, then re-run with `create_groups=false`.
+# MAGIC **v2 (2026-12-08):** no longer creates workspace-local groups; UC only resolves account-level principals. Each role widget takes account-level group names or user emails, comma-separated.
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "dev_cleanrooms", "SDK state + example data catalog")
+# DBTITLE 1,Widgets
+dbutils.widgets.text("catalog", "hls_fde_dev", "SDK state + example data catalog (must already exist)")
 dbutils.widgets.text("run_as_sp", "", "Run-as service principal application ID")
-dbutils.widgets.text("approvers", "", "Approver emails, comma-separated (two or more)")
-dbutils.widgets.text("runners", "", "Runner emails, comma-separated (optional)")
-dbutils.widgets.dropdown("create_groups", "true", ["true", "false"], "Create missing groups (workspace-local)")
+# Role principals: comma-separated ACCOUNT-level group names or user emails
+dbutils.widgets.text("owners", "cr_owners_dev", "Owners (account groups / user emails)")
+dbutils.widgets.text("approver_principals", "cr_approvers_dev", "Approvers (account groups / user emails)")
+dbutils.widgets.text("runner_principals", "cr_runners_dev", "Runners (account groups / user emails)")
+dbutils.widgets.text("reviewer_principals", "cr_reviewers_dev", "Reviewers (account groups / user emails)")
+dbutils.widgets.dropdown("remove_workspace_local_groups", "false", ["true", "false"], "Remove v1 workspace-local cr_*_dev groups")
 dbutils.widgets.dropdown("dry_run", "true", ["true", "false"], "Dry run (print SQL only)")
 
 # COMMAND ----------
 
+# DBTITLE 1,Config and step helper
 import datetime as dt, os
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service import iam
@@ -36,12 +42,11 @@ from databricks.sdk.service import iam
 w = WorkspaceClient()
 CAT = dbutils.widgets.get("catalog").strip()
 SP = dbutils.widgets.get("run_as_sp").strip()
-APPROVERS = [a.strip() for a in dbutils.widgets.get("approvers").split(",") if a.strip()]
-RUNNERS = [a.strip() for a in dbutils.widgets.get("runners").split(",") if a.strip()]
-CREATE_GROUPS = dbutils.widgets.get("create_groups") == "true"
+REMOVE_LOCAL = dbutils.widgets.get("remove_workspace_local_groups") == "true"
 DRY = dbutils.widgets.get("dry_run") == "true"
 ME = w.current_user.me().user_name
-GROUPS = ["cr_owners_dev", "cr_approvers_dev", "cr_runners_dev", "cr_reviewers_dev"]
+# v1 created these as workspace-local groups; Unity Catalog cannot grant to them
+V1_LOCAL_GROUPS = ["cr_owners_dev", "cr_approvers_dev", "cr_runners_dev", "cr_reviewers_dev"]
 VOLUMES = ["runs", "plans", "approvals", "evidence", "kits", "artifacts"]
 REPORT = []
 
@@ -63,82 +68,121 @@ def step(name, sql=None, fn=None, required=True):
 
 
 q = lambda s: "`" + s.replace("`", "``") + "`"
-print(f"user={ME} catalog={CAT} sp={SP or '(none)'} approvers={APPROVERS} dry_run={DRY}")
-if len(APPROVERS) < 2:
-    print("WARNING: separation of duties needs at least two approvers")
+
+
+def _csv(widget):
+    return [a.strip() for a in dbutils.widgets.get(widget).split(",") if a.strip()]
+
+
+ROLE = {
+    "owners": _csv("owners"),
+    "approvers": _csv("approver_principals"),
+    "runners": _csv("runner_principals"),
+    "reviewers": _csv("reviewer_principals"),
+}
+OWN = list(dict.fromkeys(ROLE["owners"] + ([SP] if SP else [])))
+
+print(f"user={ME} catalog={CAT} sp={SP or '(none)'} dry_run={DRY}")
+for role, principals in ROLE.items():
+    print(f"  {role}: {principals}")
+if not ROLE["approvers"]:
+    print("WARNING: no approver principals set; nobody will be able to write the approvals volume")
+elif len(ROLE["approvers"]) == 1 and "@" in ROLE["approvers"][0]:
+    print("WARNING: approvers is a single user email; separation of duties needs two people (use an account-level group with 2+ members)")
+if SP and SP in ROLE["approvers"]:
+    print("WARNING: the run-as SP is listed as an approver; it will NOT be granted WRITE on approvals")
 
 # COMMAND ----------
 
-# MAGIC %md ## 1–2. Catalog, schema, volumes
+# DBTITLE 1,Section 1-2
+# MAGIC %md ## 1–2. Catalog check, schema, volumes
 
 # COMMAND ----------
 
-step("catalog", f"CREATE CATALOG IF NOT EXISTS {q(CAT)}")
+# DBTITLE 1,Catalog check, schema, volumes
+def check_catalog():
+    """Read-only: never create a catalog (FEVM metastore is at its catalog quota)."""
+    c = w.catalogs.get(CAT)
+    return f"exists; owner={c.owner}"
+
+
+step("catalog", fn=check_catalog)
 step("schema cleanrooms", f"CREATE SCHEMA IF NOT EXISTS {q(CAT)}.cleanrooms")
 for v in VOLUMES:
     step(f"volume cleanrooms.{v}", f"CREATE VOLUME IF NOT EXISTS {q(CAT)}.cleanrooms.{v}")
 
 # COMMAND ----------
 
-# MAGIC %md ## 3. Groups and membership
+# DBTITLE 1,Section 3
+# MAGIC %md ## 3. Role principals
+# MAGIC Each principal must resolve in Unity Catalog (account-level group or user email). Workspace-local groups do not.
 
 # COMMAND ----------
 
-def ensure_group(name):
-    found = list(w.groups.list(filter=f'displayName eq "{name}"'))
-    if found:
-        return f"exists ({found[0].id})"
-    if not CREATE_GROUPS:
-        raise RuntimeError("missing and create_groups=false")
-    if DRY:
-        return "would create (dry run)"
-    g = w.groups.create(display_name=name)
-    return f"created workspace-local group {g.id}"
+# DBTITLE 1,Role principal checks
+def check_principal(p):
+    """A real (idempotent) grant is the only reliable test that UC can resolve the principal."""
+    try:
+        spark.sql(f"GRANT USE SCHEMA ON SCHEMA {q(CAT)}.cleanrooms TO {q(p)}")
+    except Exception as e:
+        if "PRINCIPAL_DOES_NOT_EXIST" in str(e):
+            raise RuntimeError(f"{p} not found in Unity Catalog: create it as an ACCOUNT-level group/user, or use a user email") from None
+        raise
+    return "resolves in Unity Catalog"
 
 
-def add_members(group, emails):
-    if not emails:
-        return "no members requested"
-    g = next(iter(w.groups.list(filter=f'displayName eq "{group}"')), None)
-    if not g:
-        raise RuntimeError(f"group {group} not found")
-    ids = []
-    for e in emails:
-        u = next(iter(w.users.list(filter=f'userName eq "{e}"')), None)
-        if not u:
-            raise RuntimeError(f"user {e} not found in workspace")
-        ids.append(u.id)
-    if DRY:
-        return f"would add {emails}"
-    w.groups.patch(g.id, operations=[iam.Patch(op=iam.PatchOp.ADD, path="members",
-                                               value=[{"value": i} for i in ids])],
-                   schemas=[iam.PatchSchema.URN_IETF_PARAMS_SCIM_API_MESSAGES_2_0_PATCH_OP])
-    return f"added {emails}"
+for role, principals in ROLE.items():
+    for p in principals:
+        name = f"principal check {role}: {p}"
+        if DRY:
+            step(name, f"GRANT USE SCHEMA ON SCHEMA {q(CAT)}.cleanrooms TO {q(p)}")
+        else:
+            step(name, fn=lambda p=p: check_principal(p))
 
 
-for g in GROUPS:
-    step(f"group {g}", fn=lambda g=g: ensure_group(g))
-step("approver membership", fn=lambda: add_members("cr_approvers_dev", APPROVERS))
-step("runner membership", fn=lambda: add_members("cr_runners_dev", RUNNERS), required=False)
+def remove_v1_local_groups():
+    """Delete only workspace-local groups with the v1 names; never touch account groups."""
+    out = []
+    for name in V1_LOCAL_GROUPS:
+        for g in w.groups.list(filter=f'displayName eq "{name}"'):
+            kind = getattr(g.meta, "resource_type", None) if g.meta else None
+            if kind != "WorkspaceGroup":
+                out.append(f"kept {name} ({g.id}): type {kind or 'unknown'}, not workspace-local")
+            elif DRY:
+                out.append(f"would delete {name} ({g.id})")
+            else:
+                w.groups.delete(g.id)
+                out.append(f"deleted {name} ({g.id})")
+    return "; ".join(out) or "none found"
+
+
+if REMOVE_LOCAL:
+    step("remove v1 workspace-local groups", fn=remove_v1_local_groups, required=False)
 
 # COMMAND ----------
 
+# DBTITLE 1,Section 4
 # MAGIC %md ## 4. Grants
-# MAGIC The approvals volume is the approval gate's trust anchor: only `cr_approvers_dev` may write it.
+# MAGIC The approvals volume is the approval gate's trust anchor: only the approver principals may write it. The run-as SP never gets WRITE on approvals.
 
 # COMMAND ----------
 
-principals = ["cr_owners_dev", "cr_approvers_dev", "cr_runners_dev", "cr_reviewers_dev"] + ([SP] if SP else [])
-for p in principals:
+# DBTITLE 1,Grants from ROLE
+ALL = list(dict.fromkeys([p for ps in ROLE.values() for p in ps] + ([SP] if SP else [])))
+READERS = list(dict.fromkeys(ROLE["approvers"] + ROLE["reviewers"]))
+APPROVAL_WRITERS = [p for p in ROLE["approvers"] if p != SP]  # the run-as SP never writes approvals
+
+for p in ALL:
     step(f"USE CATALOG → {p}", f"GRANT USE CATALOG ON CATALOG {q(CAT)} TO {q(p)}")
     step(f"USE SCHEMA cleanrooms → {p}", f"GRANT USE SCHEMA ON SCHEMA {q(CAT)}.cleanrooms TO {q(p)}")
 for v in ["runs", "plans", "evidence", "kits", "artifacts"]:
-    for p in (["cr_owners_dev"] + ([SP] if SP else [])):
+    for p in OWN:
         step(f"READ+WRITE {v} → {p}", f"GRANT READ VOLUME, WRITE VOLUME ON VOLUME {q(CAT)}.cleanrooms.{v} TO {q(p)}")
-    for p in ["cr_approvers_dev", "cr_reviewers_dev"]:
+    for p in READERS:
         step(f"READ {v} → {p}", f"GRANT READ VOLUME ON VOLUME {q(CAT)}.cleanrooms.{v} TO {q(p)}")
-step("WRITE approvals → cr_approvers_dev", f"GRANT READ VOLUME, WRITE VOLUME ON VOLUME {q(CAT)}.cleanrooms.approvals TO `cr_approvers_dev`")
-for p in (["cr_owners_dev"] + ([SP] if SP else [])):
+for p in APPROVAL_WRITERS:
+    step(f"WRITE approvals → {p}", f"GRANT READ VOLUME, WRITE VOLUME ON VOLUME {q(CAT)}.cleanrooms.approvals TO {q(p)}")
+for p in OWN:
     step(f"READ approvals → {p}", f"GRANT READ VOLUME ON VOLUME {q(CAT)}.cleanrooms.approvals TO {q(p)}")
 
 # COMMAND ----------
@@ -147,7 +191,8 @@ for p in (["cr_owners_dev"] + ([SP] if SP else [])):
 
 # COMMAND ----------
 
-for p in (["cr_owners_dev"] + ([SP] if SP else [])):
+# DBTITLE 1,CREATE CLEAN ROOM grants
+for p in OWN:
     step(f"CREATE CLEAN ROOM → {p}", f"GRANT CREATE CLEAN ROOM ON METASTORE TO {q(p)}", required=False)
 
 # COMMAND ----------
@@ -156,6 +201,7 @@ for p in (["cr_owners_dev"] + ([SP] if SP else [])):
 
 # COMMAND ----------
 
+# DBTITLE 1,Example data
 step("schema study", f"CREATE SCHEMA IF NOT EXISTS {q(CAT)}.study")
 step("table study.cohort", f"""CREATE TABLE IF NOT EXISTS {q(CAT)}.study.cohort AS
 SELECT concat('pk_', lpad(cast(id AS STRING), 6, '0')) AS patient_key,
@@ -170,7 +216,7 @@ step("table study.reference_features", f"""CREATE TABLE IF NOT EXISTS {q(CAT)}.s
 SELECT cast(id AS INT) AS feature_id, concat('f_', id) AS feature_name, rand(42) AS weight FROM range(20)""")
 step("volume study.files", f"CREATE VOLUME IF NOT EXISTS {q(CAT)}.study.files")
 step("volume study.jars", f"CREATE VOLUME IF NOT EXISTS {q(CAT)}.study.jars")
-for p in (["cr_owners_dev"] + ([SP] if SP else [])):
+for p in OWN:
     step(f"USE+SELECT study → {p}", f"GRANT USE SCHEMA, SELECT, READ VOLUME ON SCHEMA {q(CAT)}.study TO {q(p)}")
 
 # COMMAND ----------
