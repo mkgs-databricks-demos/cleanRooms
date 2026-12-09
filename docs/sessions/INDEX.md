@@ -1,5 +1,7 @@
 # Session index
 
+- 2026-12-09 — wave 1-0 · session 11 — [Manifest schema 1.2: principals, approvers and outputs](2026-12-09_w1-0-11-manifest-schema-1-2.md) · edit · pass
+- 2026-12-09 — wave 1-0 · session 01 — [Repo bootstrap, CI and contract test](2026-12-09_w1-0-01-repo-bootstrap-ci-contract.md) · edit · pass
 - 2026-12-09 — [Build 1 replan for the expanded scope](2026-12-09_build1-replan.md)
 - 2026-12-09 — [Build 1 readiness review (Build Waves)](2026-12-09_build1-readiness-review.md)
 - 2026-12-09 — [basic_clean_room review and cleanup](2026-12-09_basic-clean-room-review-cleanup.md)

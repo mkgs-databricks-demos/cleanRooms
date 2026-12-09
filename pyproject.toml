@@ -23,9 +23,14 @@ cleanroomsdk = "cleanroomsdk.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cleanroomsdk"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"src/cleanroomsdk/manifest/schema/cleanroom.schema.json" = "cleanroomsdk/manifest/schema/cleanroom.schema.json"
+# Ship every non-Python data file under the package (manifest schemas, kit notebook templates,
+# verify probe notebooks, collaborator schema). Patterns, not per-file entries; `artifacts` also
+# keeps them in the wheel if a .gitignore pattern would otherwise drop them.
+artifacts = [
+  "src/cleanroomsdk/**/*.ipynb",
+  "src/cleanroomsdk/**/*.json",
+  "src/cleanroomsdk/**/*.yml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

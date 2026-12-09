@@ -4,8 +4,9 @@
 # its collaborator kit, triggers runs, and sees the output. JAR code runs two ways:
 #   - as a JAR UDF inside the provider's approved notebook (schedulable via clean_rooms_notebook_task)
 #   - as a standalone JAR analysis (UI-run only in SDK 0.172.0)
-# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.1 · 2026-12-07
-schema_version: "1.1"
+# Principals are fictitious placeholders (D3: users or service principal application IDs, no groups).
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-09
+schema_version: "1.2"
 regulated: true
 
 clean_room:
@@ -18,7 +19,9 @@ clean_room:
   egress_allowlist:
     - api.provider.example.com           # e.g. licence check endpoint
   shared_output: false
-  owner_group: cr_owners_${env}
+  owners:                                # the first is the room owner; the rest get MANAGE
+    - cr-owner@provider.example.com
+    - cr-coowner@provider.example.com
   comment: "Packaged risk-scoring room; provider logic hidden from the consumer"
   expected_compliance_standards: [HIPAA]
 
@@ -56,16 +59,18 @@ assets:                                  # the provider's assets; hidden from th
     environment_version: 4-scala-preview
 
 grants:
-  - principal: cr_owners_${env}
+  - principal: cr-reviewer@provider.example.com
     privileges: [MODIFY CLEAN ROOM]
 
 auto_approval_rules: []                   # not allowed in packaged rooms (A06)
 
-output_catalog: ${catalog}_cr_output
+output_catalog: ${catalog}_cr_output      # explicit override of the <room>_output default (A17: no dots)
 
 jobs: []                                  # runs are triggered by the consumer, from its kit
 
 approval:
+  approvers:                              # A16; distinct from the owner for separation of duties
+    - cr-approver@provider.example.com
   required: true
   separation_of_duties: true
   ttl_hours: 24

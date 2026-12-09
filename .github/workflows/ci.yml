@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Unit and contract tests
+        run: pytest -q tests/unit tests/contract
+
+      - name: Validate examples
+        # --var values match tests/conftest.py (VARS) and the load fixture (target prd, catalog main_cr).
+        run: |
+          for m in examples/*/cleanroom.yml; do
+            echo "validate ${m}"
+            cleanroomsdk validate -m "${m}" -t prd --catalog main_cr \
+              --var room_name=study_xyz \
+              --var partner_a_workspace_id=1234567890123456 \
+              --var vendor_x_workspace_id=2345678901234567 \
+              --var partner_b_workspace_id=3456789012345678 \
+              --var partner_c_workspace_id=4567890123456789 \
+              --var score_jar_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          done

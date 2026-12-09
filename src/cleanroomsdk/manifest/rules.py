@@ -1,6 +1,8 @@
-"""Cross-field validation rules A02–A15 (L200-A). Schema-level checks live in cleanroom.schema.json (A01).
+"""Cross-field validation rules A02–A18 (L200-A). Schema-level checks live in cleanroom.schema.json (A01).
 
 Each rule returns Findings; errors block, warnings block unless acknowledged where noted.
+Schema 1.2 adds A16 (approvers), A17 (output_catalog) and A18 (copy_outputs_to); A01 also reports
+deprecations (owner_group in 1.0/1.1 manifests) as non-blocking warnings.
 """
 from __future__ import annotations
 import re
@@ -14,6 +16,8 @@ _UC_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _FQDN = re.compile(r"^(?=.{1,253}$)(\*\.)?([A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}$")
 _VERSIONED_JAR = re.compile(r"-\d+\.\d+\.\d+\.jar$")
 _ROOM_NAME_BAD = re.compile(r"[\s./]")
+_PLAIN_IDENT = re.compile(r"^[^.\s/`]{1,255}$")
+_CATALOG_SCHEMA = re.compile(r"^[^.\s/`]+\.[^.\s/`]+$")
 
 
 class Severity(str, Enum):
@@ -50,6 +54,12 @@ def _err(code, msg, path=""):
 
 def _warn(code, msg, path=""):
     return Finding(code, Severity.WARNING, msg, path)
+
+
+@rule("A01")
+def deprecations(m):
+    for d in m.deprecations:
+        yield _warn("A01", d, "clean_room.owner_group")
 
 
 @rule("A02")
@@ -186,6 +196,33 @@ def jar_versioned(m):
                 yield _err("A15", f"JAR '{u.jar}' must carry a version (name-X.Y.Z.jar)", "assets")
         if a.type == "jar_analysis" and a.volume_path and not _VERSIONED_JAR.search(a.volume_path):
             yield _err("A15", f"JAR analysis path '{a.volume_path}' must carry a version", "assets")
+
+
+@rule("A16")
+def approvers(m):
+    if not m.approval.required:
+        return
+    if not m.approvers:
+        yield _err("A16", f"the '{m.env}' policy requires approval; approval.approvers must list at least one principal",
+                   "approval.approvers")
+    elif m.approval.separation_of_duties and len(m.owners) == 1 and all(a == m.owner for a in m.approvers):
+        yield _warn("A16", f"separation_of_duties is on but the only approver is the only owner '{m.owner}'; "
+                           "a self-approval will be rejected", "approval.approvers")
+
+
+@rule("A17")
+def output_catalog_name(m):
+    if not _PLAIN_IDENT.match(m.output_catalog or ""):
+        yield _err("A17", f"output_catalog '{m.output_catalog}' must be a plain catalog name (no dots, spaces, '/' or backticks)",
+                   "output_catalog")
+
+
+@rule("A18")
+def copy_outputs_target(m):
+    for i, j in enumerate(m.jobs):
+        t = j.get("copy_outputs_to")
+        if t is not None and not _CATALOG_SCHEMA.match(t):
+            yield _err("A18", f"copy_outputs_to '{t}' must be exactly catalog.schema", f"jobs[{i}].copy_outputs_to")
 
 
 def validate(m: ResolvedManifest, only: Iterable[str] | None = None) -> list[Finding]:

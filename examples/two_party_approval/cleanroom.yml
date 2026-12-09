@@ -1,8 +1,10 @@
 # Example 1 — two-party, approval-based clean room
-# Creator + 1 invited collaborator, restricted egress, regulated (HIPAA), no auto-approval.
-# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.1 · 2026-12-07
-schema_version: "1.1"
-regulated: true
+# Creator + 1 invited collaborator, restricted egress, no auto-approval. Regulation, compliance standards,
+# principals and the partner identity are variables, so the same manifest runs on FEVM dev as a
+# same-metastore self-invite (see examples/README.md for the dev values) and on prd as a HIPAA room.
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-09
+schema_version: "1.2"
+regulated: ${var.regulated}              # prd: true; dev: false (FEVM compliance profile is disabled)
 
 clean_room:
   name: ${var.room_name}                 # fixed after create
@@ -13,18 +15,19 @@ clean_room:
   egress: restricted                     # fixed
   egress_allowlist: []
   shared_output: true
-  owner_group: cr_owners_${env}
+  owners:                                # D3: principals, not groups; the first is the room owner
+    - ${var.owner_principal}
   comment: "Cohort overlap study between creator and partner_a"
-  expected_compliance_standards: [HIPAA] # asserted in preflight (P07), never set
+  expected_compliance_standards: ${var.expected_compliance_standards}  # asserted in preflight (P07), never set
 
 creator_alias: creator
 
 collaborators:                           # fixed after create
   - alias: partner_a
     organization_name: Partner A
-    global_metastore_id: "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+    global_metastore_id: ${var.partner_a_global_metastore_id}  # dev: the creator's own metastore (self-invite)
     workspace_id: ${var.partner_a_workspace_id}
-    email: data.steward@partner-a.example.com
+    email: ${var.partner_a_email}
 
 assets:
   - type: table
@@ -38,17 +41,17 @@ assets:
     environment_version: "4"
     description: Patient-key overlap counts with small-cell suppression
 
-grants:
-  - principal: cr_runners_${env}
+grants:                                  # D3: users or service principals per role
+  - principal: ${var.runner_principal}
     privileges: [EXECUTE CLEAN ROOM TASK]
-  - principal: cr_reviewers_${env}
+  - principal: ${var.reviewer_principal}
     privileges: [MODIFY CLEAN ROOM]
-  - principal: cr_browsers_${env}
+  - principal: ${var.browser_principal}
     privileges: [BROWSE]
 
 auto_approval_rules: []                  # none for regulated rooms (A12)
 
-output_catalog: ${catalog}_cr_output
+# output_catalog omitted: defaults to <room name>_output (D4)
 
 jobs:
   - notebook: overlap
@@ -59,10 +62,18 @@ jobs:
     copy_outputs_to: ${catalog}.study_results   # before 30-day output expiry
 
 approval:
-  required: true
-  separation_of_duties: true
+  approvers:                             # A16: required when the target's policy requires approval
+    - ${var.approver_principal}
   ttl_hours: 24
   allow_destructive: false
+
+policies:                                # per-target overrides of the approval block
+  dev:
+    required: false                      # dev skips the gate (D1)
+    separation_of_duties: false
+  prd:
+    required: true
+    separation_of_duties: true           # prd rejects a self-approval (D7)
 
 evidence:
   volume: /Volumes/${catalog}/cleanrooms/evidence

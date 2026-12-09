@@ -1,4 +1,7 @@
-"""Load cleanroom.yml, resolve ${...} variables, validate against the JSON Schema (rule A01)."""
+"""Load cleanroom.yml, resolve ${...} variables, validate against the JSON Schema (rule A01).
+
+Also loads the collaborator manifest subset (cleanroom.collaborator.yml, L200-D) used by the kit.
+"""
 from __future__ import annotations
 import copy
 import hashlib
@@ -10,15 +13,36 @@ from typing import Any, Mapping
 
 import yaml
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 from ..errors import ManifestError
 
 _VAR = re.compile(r"\$\{(var\.[A-Za-z0-9_]+|env|catalog|room_name)\}")
 RESERVED = ("env", "catalog", "room_name")
+MANIFEST_SCHEMA = "cleanroom.schema.json"
+COLLABORATOR_SCHEMA = "cleanroom.collaborator.schema.json"
+# Whole-string variables given as text (e.g. CLI --var) that are JSON literals keep their JSON type,
+# so `--var regulated=false` or `--var expected_compliance_standards=[]` work like typed values.
+_JSON_LITERAL = re.compile(r"^\s*(true|false|null|\[.*\]|\{.*\})\s*$", re.S)
 
 
-def load_schema() -> dict:
-    return json.loads(resources.files("cleanroomsdk.manifest").joinpath("schema/cleanroom.schema.json").read_text())
+def load_schema(name: str = MANIFEST_SCHEMA) -> dict:
+    return json.loads(resources.files("cleanroomsdk.manifest").joinpath(f"schema/{name}").read_text())
+
+
+def _registry() -> Registry:
+    """Both schemas, keyed by $id, so the collaborator schema can $ref the manifest $defs."""
+    resources_ = [Resource.from_contents(load_schema(n)) for n in (MANIFEST_SCHEMA, COLLABORATOR_SCHEMA)]
+    return Registry().with_resources((r.id(), r) for r in resources_)
+
+
+def _typed(value: Any) -> Any:
+    if isinstance(value, str) and _JSON_LITERAL.match(value):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
 
 
 def _walk(obj: Any, fn):
@@ -39,10 +63,10 @@ def resolve_variables(raw: dict, variables: Mapping[str, Any], *, env: str, cata
 
     def sub(s: str):
         full = _VAR.fullmatch(s)
-        if full:  # whole-string reference keeps the variable's type (e.g. int workspace_id)
+        if full:  # whole-string reference keeps the variable's type (e.g. int workspace_id, list, bool)
             key = full.group(1)
             if key in values:
-                return values[key]
+                return _typed(values[key])
             missing.add(key)
             return s
 
@@ -55,9 +79,9 @@ def resolve_variables(raw: dict, variables: Mapping[str, Any], *, env: str, cata
 
         return _VAR.sub(rep, s)
 
-    # room_name depends on clean_room.name, which may itself use ${var.*}
+    # room_name depends on clean_room.name (or a collaborator manifest's room_name), which may use ${var.*}
     first = _walk(copy.deepcopy(raw), sub)
-    room_name = (first.get("clean_room") or {}).get("name")
+    room_name = (first.get("clean_room") or {}).get("name") or first.get("room_name")
     if isinstance(room_name, str) and not _VAR.search(room_name):
         values["room_name"] = room_name
         missing.discard("room_name")
@@ -67,8 +91,8 @@ def resolve_variables(raw: dict, variables: Mapping[str, Any], *, env: str, cata
     return first
 
 
-def schema_errors(doc: dict) -> list[str]:
-    v = Draft202012Validator(load_schema())
+def schema_errors(doc: dict, schema: str = MANIFEST_SCHEMA) -> list[str]:
+    v = Draft202012Validator(load_schema(schema), registry=_registry())
     return [f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}"
             for e in sorted(v.iter_errors(doc), key=lambda e: list(map(str, e.absolute_path)))]
 
@@ -77,11 +101,8 @@ def manifest_sha256(doc: dict) -> str:
     return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
-def load_manifest(path: str | Path, variables: Mapping[str, Any] | None = None, *,
-                  env: str = "dev", catalog: str | None = None, check_schema: bool = True):
-    """Return a ResolvedManifest. Raises ManifestError on YAML, variable or schema problems (A01)."""
-    from .model import ResolvedManifest
-
+def _read_resolved(path: str | Path, variables: Mapping[str, Any] | None, *, env: str, catalog: str | None,
+                   check_schema: bool, schema: str) -> tuple[Path, dict]:
     p = Path(path)
     try:
         raw = yaml.safe_load(p.read_text())
@@ -90,12 +111,32 @@ def load_manifest(path: str | Path, variables: Mapping[str, Any] | None = None, 
     if not isinstance(raw, dict):
         raise ManifestError("A01 manifest must be a YAML mapping")
     if check_schema:  # validate the unresolved document too, so ${...} placeholders are checked in place
-        errs = schema_errors(raw)
+        errs = schema_errors(raw, schema)
         if errs:
             raise ManifestError("A01 schema validation failed", errs)
     resolved = resolve_variables(raw, variables or {}, env=env, catalog=catalog or f"{env}_cleanrooms")
     if check_schema:
-        errs = schema_errors(resolved)
+        errs = schema_errors(resolved, schema)
         if errs:
             raise ManifestError("A01 schema validation failed after variable resolution", errs)
+    return p, resolved
+
+
+def load_manifest(path: str | Path, variables: Mapping[str, Any] | None = None, *,
+                  env: str = "dev", catalog: str | None = None, check_schema: bool = True):
+    """Return a ResolvedManifest. Raises ManifestError on YAML, variable or schema problems (A01)."""
+    from .model import ResolvedManifest
+
+    p, resolved = _read_resolved(path, variables, env=env, catalog=catalog, check_schema=check_schema,
+                                 schema=MANIFEST_SCHEMA)
     return ResolvedManifest.from_dict(resolved, source=str(p), sha256=manifest_sha256(resolved), env=env)
+
+
+def load_collaborator_manifest(path: str | Path, variables: Mapping[str, Any] | None = None, *,
+                               env: str = "dev", catalog: str | None = None, check_schema: bool = True):
+    """Return a CollaboratorManifest (L200-D subset). Same variable rules and A01 errors as load_manifest."""
+    from .model import CollaboratorManifest
+
+    p, resolved = _read_resolved(path, variables, env=env, catalog=catalog, check_schema=check_schema,
+                                 schema=COLLABORATOR_SCHEMA)
+    return CollaboratorManifest.from_dict(resolved, source=str(p), sha256=manifest_sha256(resolved))
