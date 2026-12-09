@@ -148,8 +148,11 @@ def find_key(d: Any, key: str) -> Any:
 
 
 def pending_actions(plan_doc: Any, output_catalog_skipped: bool) -> list[dict]:
-    """Plan actions left after a re-plan; output_catalog is ignored only after skipped_quota (D4)."""
+    """Plan actions left after a re-plan; output_catalog is ignored only after skipped_quota (D4).
+    ``plan_doc`` is the plan.json document (``plan --json`` prints only the action count)."""
     actions = find_key(plan_doc, "actions") or []
+    if not isinstance(actions, list):
+        raise StepFailed(f"expected the plan.json action list, got {type(actions).__name__}")
     return [a for a in actions
             if not (output_catalog_skipped and "output_catalog" in str(a.get("type", "")) + str(a.get("op", "")))]
 
@@ -216,6 +219,9 @@ class DevCycle:
             detail = fn() or {}
             status, reason = detail.pop("_status", "pass"), detail.pop("_reason", "")
         except Exception as e:  # recorded, never swallowed: the cycle exits non-zero
+            import traceback
+
+            traceback.print_exc()  # the full stack goes to the task log for diagnosis
             status, reason, detail = "fail", f"{type(e).__name__}: {e}", {}
         self.results.append(StepResult(n, name, status, reason, detail, round(time.monotonic() - t0, 1)))
         print(f"[step {n} {name}] {status} {reason}")
@@ -254,10 +260,15 @@ class DevCycle:
 
     def replan(self) -> dict:
         _, plan = self._cli(["plan", *self.common, "--json"])
-        left = pending_actions(plan, self.state.get("output_catalog_skipped", False))
+        plan_dir = find_key(plan, "plan_dir")
+        if not plan_dir:
+            raise StepFailed("plan --json printed no plan_dir")
+        doc = json.loads(Path(str(plan_dir), "plan.json").read_text())
+        left = pending_actions(doc, self.state.get("output_catalog_skipped", False))
         if left:
-            raise StepFailed(f"re-plan not a no-op: {len(left)} action(s): {[a.get('op') for a in left]}")
-        return {"actions": 0}
+            raise StepFailed(f"re-plan not a no-op: {len(left)} action(s): "
+                             f"{[(a.get('op'), a.get('type'), a.get('name'), a.get('note')) for a in left]}")
+        return {"actions": 0, "warnings": list(doc.get("warnings") or [])}
 
     def partner(self) -> dict:
         self._cli(["collaborator", "generate", *self.common])
@@ -283,11 +294,13 @@ class DevCycle:
         return {"partner_room": self.proom, "etag": etag}
 
     def verify(self) -> dict:
-        _, rep = self._cli(["verify", "--room", self.room, "--catalog", self.catalog, "--target", "dev", "--json"])
+        _, rep = self._cli(["verify", "--room", self.room, *self.common, "--json"])
         return {"report": rep}
 
     def run(self) -> dict:
-        _, res = self._cli(["run-notebook", "--room", self.room, "--notebook", NOTEBOOK,
+        # overlap's only runner is partner_a, so the run is submitted from the partner-side securable
+        # (creator-side submit: "Caller collaborator is not permitted to run this notebook", run 899444034866519)
+        _, res = self._cli(["run-notebook", "--room", self.proom, "--notebook", NOTEBOOK,
                             "--etag", self.state["etag"], "--wait-minutes", "60", "--json"])
         state = str(find_key(res, "result_state") or "")
         if "SUCCESS" not in state.upper():
@@ -308,8 +321,8 @@ class DevCycle:
 
     def evidence(self) -> dict:
         self._cli(["evidence", "--room", self.room, *self.common])
-        _, board = self._cli(["status", "--room", self.room, "--manifest", self.manifest,
-                              "--catalog", self.catalog, "--json"])
+        # status resolves the manifest too, so it needs the same --var values (A01 in run 1464350058035)
+        _, board = self._cli(["status", "--room", self.room, *self.common, "--json"])
         rows = board if isinstance(board, list) else (find_key(board, "collaborators") or [])
         row = next((x for x in rows if isinstance(x, dict) and x.get("alias") == PARTNER_ALIAS), None)
         if not row or not row.get("joined"):

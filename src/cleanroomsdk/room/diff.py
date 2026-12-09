@@ -353,28 +353,38 @@ def _rule_name(key: tuple) -> str:
     return f"{author or scope or '*'}->{runner}"
 
 
-def diff_rules(m: ResolvedManifest, live_rules: list[dict]) -> list[Action]:
+UNMANAGED_RULE_WARNING = "unmanaged_auto_approval_rule"
+
+
+def diff_rules(m: ResolvedManifest, live_rules: list[dict]) -> tuple[list[Action], list[str]]:
+    """Rules declared in the manifest are added when missing. D8 (owner, 2026-12-09): a live rule the
+    manifest does not declare (e.g. the platform's ``partner_a->creator`` rule after a same-metastore
+    self-invite) is never deleted; it is reported as an ``unmanaged_auto_approval_rule`` warning."""
     desired = {_rule_key(r.as_dict()): r.as_dict() for r in builders.build_rules(m)}
     live: dict[tuple, dict] = {}
     for r in live_rules:
         live.setdefault(_rule_key(r), r)
-    actions = []
+    actions: list[Action] = []
+    warnings: list[str] = []
     for key in sorted(set(desired) | set(live)):
         detail = {k: v for k, v in zip(_RULE_FIELDS, key) if v}
         if key not in live:
             actions.append(_action("rule.add", phase=PHASE_RULES, op="add", type="rule", name=_rule_name(key),
                                    detail=detail))
         elif key not in desired:
-            detail["rule_id"] = live[key].get("rule_id")
-            actions.append(_action("rule.delete", phase=PHASE_RULES, op="delete", type="rule", name=_rule_name(key),
-                                   detail=detail, note="auto-approval rule not in the manifest"))
-    return actions
+            warnings.append(f"{UNMANAGED_RULE_WARNING}: {_rule_name(key)} (rule_id "
+                            f"{live[key].get('rule_id')}) is on the live room but not in the manifest; "
+                            "left unchanged (D8)")
+    return actions, warnings
 
 
 def diff_grants(m: ResolvedManifest, live_grants: list[dict]) -> list[Action]:
     """Per principal: one ``grant`` (adds) and one destructive ``revoke`` (removals) when needed.
     The room owner holds no grant (it owns the room) and is never revoked."""
     desired = {p: sorted(str(_enum_value(x)) for x in privs) for p, privs in builders.desired_grants(m).items()}
+    # The owner holds every privilege by ownership and the Grants API never lists it, so the owner is
+    # left out on both sides (dev runs every role as the owner; run 118816615249171 attempt 4).
+    desired.pop(m.owner, None)
     live = {g["principal"]: sorted(g.get("privileges") or []) for g in live_grants if g.get("principal") != m.owner}
     actions = []
     for principal in sorted(set(desired) | set(live)):
@@ -421,7 +431,9 @@ def compute_plan(manifest: ResolvedManifest, snapshot: LiveSnapshot, author: str
     oc_actions, oc_warnings = diff_output_catalog(m, snapshot.output_catalog if room is not None else None)
     actions += oc_actions
     warnings += oc_warnings
-    actions += diff_rules(m, list(snapshot.rules) if room is not None else [])
+    rule_actions, rule_warnings = diff_rules(m, list(snapshot.rules) if room is not None else [])
+    actions += rule_actions
+    warnings += rule_warnings
     actions += diff_grants(m, list(snapshot.grants) if room is not None else [])
 
     ordered = order_actions(actions)

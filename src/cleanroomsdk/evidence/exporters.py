@@ -136,10 +136,14 @@ def export_room_snapshot(room_raw: dict | None, live_snapshot_sha256: str | None
 
 def read_assets(w: Any, room: str, retry_opts: Mapping[str, Any] | None = None) -> list[dict]:
     """``clean_room_assets.list`` then ``get`` per asset (get carries etags and the review history)."""
+    from databricks.sdk.service.cleanrooms import CleanRoomAssetAssetType
+
     listed = _call(lambda: [as_dict(a) for a in w.clean_room_assets.list(room)], retry_opts)
     out = []
     for a in listed:
-        full = _call(lambda a=a: as_dict(w.clean_room_assets.get(room, a.get("asset_type"), a.get("name"))),
+        # as_dict() gives the asset type as a string; the SDK's get() needs the enum (it reads .value)
+        atype = CleanRoomAssetAssetType(str(a.get("asset_type")))
+        full = _call(lambda a=a, atype=atype: as_dict(w.clean_room_assets.get(room, atype, a.get("name"))),
                      retry_opts)
         out.append(full or a)
     return sorted(out, key=lambda a: (str(a.get("asset_type", "")), str(a.get("name", ""))))
@@ -164,7 +168,12 @@ def export_revisions(w: Any, room: str, assets: list[dict] | None,
         if str(_enum_value(a.get("asset_type"))) != "NOTEBOOK_FILE":
             continue
         name = a.get("name")
-        out[name] = _call(lambda name=name: [as_dict(r) for r in api.list(room, "NOTEBOOK_FILE", name)], retry_opts)
+        from databricks.sdk.service.cleanrooms import CleanRoomAssetAssetType
+
+        # the SDK builds the URL from asset_type.value, so it needs the enum, not the string
+        # (AttributeError in run 806723165099323 step 7)
+        nb = CleanRoomAssetAssetType.NOTEBOOK_FILE
+        out[name] = _call(lambda name=name: [as_dict(r) for r in api.list(room, nb, name)], retry_opts)
     return present("revisions.json", json_bytes({"revisions": out}))
 
 

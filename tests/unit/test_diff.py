@@ -245,12 +245,15 @@ def test_grants_add_and_revoke(m):
                    ("revoke", "runner@example.com", True, ["BROWSE"])]  # room owner never revoked
 
 
-def test_rule_delete_is_destructive(m):
+def test_undeclared_rule_is_warned_not_deleted(m):
+    # D8 (owner, 2026-12-09): a live auto-approval rule the manifest does not declare is never deleted;
+    # the plan reports it as an unmanaged_auto_approval_rule warning and stays a no-op.
     raw = converged_raw()
     raw["rules"] = [{"rule_id": "r1", "author_collaborator_alias": "creator", "runner_collaborator_alias": "partner_a",
                      "created_at": 5}]
-    (a,) = plan_for(m, raw).actions
-    assert (a.phase, a.op, a.type, a.destructive, a.detail["rule_id"]) == (4, "delete", "rule", True, "r1")
+    plan = plan_for(m, raw)
+    assert plan.actions == ()
+    assert any(w.startswith("unmanaged_auto_approval_rule") and "r1" in w for w in plan.warnings)
 
 
 def test_output_catalog_create_once(m):

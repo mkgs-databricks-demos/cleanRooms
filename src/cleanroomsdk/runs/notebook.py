@@ -130,9 +130,26 @@ def run_notebook(w: Any, room: str, notebook: str, etag: str | None = None,
     except CleanRoomSdkError:
         raise
     except Exception as e:  # noqa: BLE001 - submit / wait failures (including a failed run) are remote
-        raise RemoteError(f"run of notebook '{notebook}' in '{room}' failed: {e}") from e
+        raise RemoteError(f"run of notebook '{notebook}' in '{room}' failed: {e}"
+                          f"{_task_error(w, result.run_id)}") from e
     _fill_from_run(w, run, result)
     return result
+
+
+def _task_error(w: Any, run_id: int | None) -> str:
+    """The failed task's own error text (the wait error only says "see run output"); '' if unreadable."""
+    if not run_id:
+        return ""
+    try:
+        tasks = getattr(w.jobs.get_run(run_id), "tasks", None) or []
+        if not tasks:
+            return ""
+        out = w.jobs.get_run_output(tasks[0].run_id)
+    except Exception as e:  # noqa: BLE001 - diagnostics only; the run failure is still raised
+        return f" (task output unavailable: {e})"
+    err = (getattr(out, "error", None) or "").strip()
+    trace = (getattr(out, "error_trace", None) or "").strip()
+    return (f"; task error: {err}" if err else "") + (f"; trace tail: {trace[-1500:]}" if trace else "")
 
 
 def _fill_from_run(w: Any, run: Any, result: NotebookRunResult) -> None:

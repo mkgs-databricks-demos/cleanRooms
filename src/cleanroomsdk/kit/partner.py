@@ -327,7 +327,17 @@ def collaborator_review(w: Any, room: str, asset: str, decision: str, comment: s
     else:
         kw = {"jar_analysis_review": JarAnalysisVersionReview(etag=use_etag, review_state=JarState(state),
                                                               comment=comment)}
-    resp = _as_dict(retry(lambda: w.clean_room_assets.create_clean_room_asset_review(room, atype, asset, **kw), **opts))
+    from databricks.sdk.errors import BadRequest
+
+    try:
+        resp = _as_dict(retry(lambda: w.clean_room_assets.create_clean_room_asset_review(room, atype, asset, **kw),
+                              **opts))
+    except BadRequest as e:
+        # Already in the requested state for this collaborator (e.g. an auto-approval rule approved it):
+        # the review has converged. Any other bad request is raised.
+        if "matches the current review" not in str(e):
+            raise
+        resp = {}
     after = _as_dict(retry(lambda: w.clean_room_assets.get(room, atype, asset), **opts))
     _, after_body = _version(after)
     new_state = resp.get("notebook_review_state") or resp.get("jar_analysis_review_state") or after_body.get("review_state")

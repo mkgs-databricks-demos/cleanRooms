@@ -170,10 +170,21 @@ class LiveSnapshot:
             room = _as_dict(call(lambda: w.clean_rooms.get(room_name)))
         except NotFound:
             return cls(room=None)
-        assets = call(lambda: [_as_dict(a) for a in w.clean_room_assets.list(room_name)])
+        assets = call(lambda: _read_assets(w, room_name))
         rules = call(lambda: [_as_dict(r) for r in w.clean_room_auto_approval_rules.list(room_name)])
         assignments = call(lambda: _read_grants(w, room_name))
         return cls.from_raw(room, assets, rules, assignments)
+
+
+def _read_assets(w: Any, room_name: str) -> list[dict]:
+    """Every asset in full. ``clean_room_assets.list`` omits the notebook details (runners, etag,
+    content), so each listed asset is re-read with ``get`` (checked live 2026-12-09)."""
+    out: list[dict] = []
+    for a in w.clean_room_assets.list(room_name):
+        listed = _as_dict(a)
+        out.append(_as_dict(w.clean_room_assets.get(room_name, a.asset_type, a.name))
+                   if hasattr(a, "asset_type") else listed)
+    return out
 
 
 def _read_grants(w: Any, room_name: str) -> list[dict]:

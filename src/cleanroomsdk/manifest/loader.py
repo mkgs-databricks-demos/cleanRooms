@@ -23,7 +23,9 @@ MANIFEST_SCHEMA = "cleanroom.schema.json"
 COLLABORATOR_SCHEMA = "cleanroom.collaborator.schema.json"
 # Whole-string variables given as text (e.g. CLI --var) that are JSON literals keep their JSON type,
 # so `--var regulated=false` or `--var expected_compliance_standards=[]` work like typed values.
-_JSON_LITERAL = re.compile(r"^\s*(true|false|null|\[.*\]|\{.*\})\s*$", re.S)
+# Integers too: every --var arrives as a string, and a whole-string ${var.x} for an integer field
+# (collaborators[].workspace_id) must resolve to an int whichever CLI parsed the --var (A01).
+_JSON_LITERAL = re.compile(r"^\s*(true|false|null|-?[0-9]+|\[.*\]|\{.*\})\s*$", re.S)
 
 
 def load_schema(name: str = MANIFEST_SCHEMA) -> dict:

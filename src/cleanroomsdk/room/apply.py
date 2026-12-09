@@ -281,6 +281,10 @@ class _Executor:
         live = self._get_room()
         if live is None:
             request = CleanRoom.from_dict(a.detail)
+            if request.enable_shared_output is not None and request.remote_detailed_info is not None:
+                # The room reports (and honors) enable_shared_output under remote_detailed_info; the
+                # top-level field alone left a created room at false (run 118816615249171 attempt 4).
+                request.remote_detailed_info.enable_shared_output = request.enable_shared_output
             self.call(lambda: self._create_or_wait(request))
             status = APPLIED
         elif str(_value(live.get("status")) or "") == "PROVISIONING":
@@ -328,6 +332,11 @@ class _Executor:
         if not pending:
             return SKIPPED_CONVERGED, {}
         body = CleanRoom(**{k: v for k, v in pending.items()})
+        if "enable_shared_output" in pending:
+            # the live room carries this flag under remote_detailed_info (see snapshot / builders)
+            from databricks.sdk.service.cleanrooms import CleanRoomRemoteDetail
+
+            body.remote_detailed_info = CleanRoomRemoteDetail(enable_shared_output=pending["enable_shared_output"])
         self.call(lambda: self.w.clean_rooms.update(self.room, clean_room=body))
         return APPLIED, {"updated": sorted(pending)}
 
