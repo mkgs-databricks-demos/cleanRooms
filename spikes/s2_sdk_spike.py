@@ -59,6 +59,9 @@ CREATED: list[str] = []
 print(f"sdk={sdkv.__version__} user={ME} metastore={GMID} workspace={WSID} region={REGION} run={RUN}")
 
 
+SHAPES = {}
+
+
 def record(probe, status, summary, **detail):
     FINDINGS[probe] = {"status": status, "summary": summary, "detail": detail,
                        "at": dt.datetime.utcnow().isoformat() + "Z"}
@@ -82,17 +85,32 @@ def egress(mode="RESTRICTED_ACCESS", fqdns=()):
 
 
 def make_room(probe, **remote_kw):
+    """Create a spike room. 2026-12-09 finding: the API requires remote_detailed_info.creator.collaborator_alias
+    (CleanRoomRemoteDetail.creator, present in SDK 0.173.0). Try creator + full collaborator list first; if the
+    API rejects listing the creator twice, retry with only the invitees in `collaborators`. Records the shape used."""
     name = f"crsdk_spike_{RUN}_{probe}"
-    remote = cr.CleanRoomRemoteDetail(cloud_vendor=CLOUD, region=REGION,
-                                      collaborators=[cr.CleanRoomCollaborator(collaborator_alias="creator"), self_collab()],
-                                      egress_network_policy=remote_kw.pop("egress_network_policy", egress()),
-                                      **remote_kw)
-    t0 = time.time()
-    room = w.clean_rooms.create_and_wait(cr.CleanRoom(name=name, remote_detailed_info=remote,
-                                                      comment=f"cleanroomsdk S2 spike {probe}"),
-                                         timeout=timedelta(minutes=25))
-    CREATED.append(name)
-    return room, round(time.time() - t0)
+    egress_policy = remote_kw.pop("egress_network_policy", egress())
+    creator = cr.CleanRoomCollaborator(collaborator_alias="creator")
+    shapes = [("creator+collaborators[creator,invitee]", [cr.CleanRoomCollaborator(collaborator_alias="creator"), self_collab()]),
+              ("creator+collaborators[invitee]", [self_collab()])]
+    last_err = None
+    for label, collabs in shapes:
+        remote = cr.CleanRoomRemoteDetail(cloud_vendor=CLOUD, region=REGION, creator=creator, collaborators=collabs,
+                                          egress_network_policy=egress_policy, **remote_kw)
+        t0 = time.time()
+        try:
+            room = w.clean_rooms.create_and_wait(cr.CleanRoom(name=name, remote_detailed_info=remote,
+                                                              comment=f"cleanroomsdk S2 spike {probe}"),
+                                                 timeout=timedelta(minutes=25))
+            CREATED.append(name)
+            SHAPES[probe] = label
+            return room, round(time.time() - t0)
+        except Exception as e:
+            last_err = e
+            if "InvalidParameterValue" not in type(e).__name__ and "INVALID_PARAMETER" not in str(e):
+                raise
+            print(f"[{probe}] shape '{label}' rejected: {str(e)[:200]}")
+    raise last_err
 
 # COMMAND ----------
 
@@ -235,11 +253,16 @@ else:
         det["volume_asset_name_in_room"] = vol_asset.name
         alias_path = "/Volumes/" + vol_asset.name.replace(".", "/") + "/" + jar1   # in-room alias path
         det["dependencies_path"] = alias_path
-        src = (f"# Databricks notebook source\n"
-               f"spark.sql(\"\"\"CREATE TEMPORARY FUNCTION spike_udf(x STRING) RETURNS STRING LANGUAGE JAVA "
-               f"ENVIRONMENT (DEPENDENCIES = '[\\\"{alias_path}\\\"]', ENVIRONMENT_VERSION = 4) HANDLER \\\"{handler}\\\"\"\"\")\n"
-               f"# COMMAND ----------\n"
-               f"display(spark.sql(\"SELECT spike_udf('hello') AS out\"))\n")
+        # Documented form (Scala and Java UDFs in Unity Catalog): java_dependencies + environment_version '4',
+        # single-quoted HANDLER. TEMPORARY first (no catalog write needed inside the room); failure is itself a finding.
+        ddl = ("CREATE OR REPLACE TEMPORARY FUNCTION spike_udf(x STRING) RETURNS STRING LANGUAGE JAVA DETERMINISTIC "
+               f"ENVIRONMENT (java_dependencies = '[\"{alias_path}\"]', environment_version = '4') "
+               f"HANDLER '{handler}'")
+        det["udf_ddl"] = ddl
+        src = ("# Databricks notebook source\n"
+               f"spark.sql({ddl!r})\n"
+               "# COMMAND ----------\n"
+               "display(spark.sql(\"SELECT spike_udf('clean rooms') AS out\"))\n")
         tmp_path = f"/Users/{ME}/crsdk_spike_{RUN}_udf"
         w.workspace.import_(tmp_path, content=base64.b64encode(src.encode()).decode(),
                             format=ws.ImportFormat.SOURCE, language=ws.Language.PYTHON, overwrite=True)
@@ -304,7 +327,7 @@ else:
 import dataclasses
 EXPECT = {
     cr.CleanRoom: {"name", "owner", "comment", "enable_shared_output", "remote_detailed_info", "access_restricted", "status", "output_catalog"},
-    cr.CleanRoomRemoteDetail: {"cloud_vendor", "region", "collaborators", "egress_network_policy", "package_provider_collaborator_alias", "compliance_security_profile"},
+    cr.CleanRoomRemoteDetail: {"cloud_vendor", "region", "creator", "collaborators", "egress_network_policy", "package_provider_collaborator_alias", "compliance_security_profile"},
     cr.CleanRoomCollaborator: {"collaborator_alias", "global_metastore_id", "invite_recipient_email", "invite_recipient_workspace_id"},
     cr.CleanRoomAssetNotebook: {"notebook_content", "runner_collaborator_aliases", "environment_version", "etag", "review_state"},
     jobs.CleanRoomsNotebookTask: {"clean_room_name", "notebook_name", "etag", "notebook_base_parameters"},
@@ -312,7 +335,9 @@ EXPECT = {
 missing = {c.__name__: sorted(f - {x.name for x in dataclasses.fields(c)}) for c, f in EXPECT.items()}
 missing = {k: v for k, v in missing.items() if v}
 record("contract", "pass" if not missing else "fail", "SDK field shapes match L300" if not missing else f"missing: {missing}",
-       sdk_version=sdkv.__version__, jar_task_type_present=any("jar" in f.name for f in dataclasses.fields(jobs.Task)))
+       sdk_version=sdkv.__version__, clean_rooms_jar_task_present=any(("clean_room" in f.name and "jar" in f.name) for f in dataclasses.fields(jobs.Task)),
+       remote_detail_fields=sorted(f.name for f in dataclasses.fields(cr.CleanRoomRemoteDetail)),
+       create_shapes_used=SHAPES)
 
 # COMMAND ----------
 
