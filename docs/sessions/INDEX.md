@@ -1,5 +1,7 @@
 # Session index
 
+- 2026-12-09 — wave 1-3 · session 13 — [Evidence pack and collaborator status board](2026-12-09_w1-3-13-evidence-status-board.md) · edit · pass
+- 2026-12-09 — wave 1-3 · session 07 — [Apply executor](2026-12-09_w1-3-07-apply-executor.md) · edit · pass
 - 2026-12-09 — wave 1-2 · session 14 — [Copy-out and the room operations bundle](2026-12-09_w1-2-14-copy-out-room-ops.md) · edit · pass
 - 2026-12-09 — wave 1-2 · session 06 — [Diff and deterministic plan](2026-12-09_w1-2-06-diff-and-deterministic-plan.md) · edit · pass
 - 2026-12-09 — wave 1-1 · session 05 — [Desired-state builders](2026-12-09_w1-1-05-desired-state-builders.md) · edit · pass
