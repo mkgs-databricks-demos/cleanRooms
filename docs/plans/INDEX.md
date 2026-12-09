@@ -56,9 +56,10 @@ Manual prerequisites: **P2** S2 SDK spike run on FEVM (W00) ([plan](P2_sdk_spike
 |---|---|---|
 | D1 | Approval flow | Two-run model: run 1 stops at `approval_gate` (exit 30) after writing the plan; a named approver runs `approve`; run 2 applies. One job definition. |
 | D2 | Collaborator kit | Both bundle mode and notebook mode (Build 2). |
-| D3 | Groups | `cr_owners_<env>`, `cr_approvers_<env>`, `cr_runners_<env>`, `cr_reviewers_<env>`. |
-| D4 | Catalog | `<env>_cleanrooms` for SDK state (`dev_cleanrooms` on FEVM); schema `cleanrooms`; data catalogs per manifest. |
+| D3 | Groups | **Account-level** groups `cr_owners_<env>`, `cr_approvers_<env>`, `cr_runners_<env>`, `cr_reviewers_<env>` (UC cannot grant to workspace-local groups; confirmed 2026-12-08). Dev may use user emails per role until the account groups exist. |
+| D4 | Catalog | A `catalog` bundle variable. FEVM dev uses the existing **`hls_fde_dev`** (the FEVM metastore is at its 5,000-catalog quota); schema `cleanrooms` for SDK state, `study` for example data. Other environments follow `<business_function>_<env>`. |
 | D5 | Build 1 done | L100 §10: room created from the manifest with no manual steps; re-run is a no-op (wave 1-5 runtime gate). |
+| D7 | Run-as identity | **FEVM dev and demos:** jobs run as the deploying user (Matt has CREATE CLEAN ROOM; the FEVM Vending Machine grants metastore privileges to users only, not service principals). **Customer tst/prd:** a service principal with CREATE CLEAN ROOM granted by the customer's metastore admin. Demo separation of duties is shown with the `prd` policy rejecting a self-approval, not with a second identity. |
 | D6 | Integration rooms | `crsdk_build_<run>` names, deleted in `finally`, dev only. |
 
 ## Shared Files
@@ -78,4 +79,4 @@ Manual prerequisites: **P2** S2 SDK spike run on FEVM (W00) ([plan](P2_sdk_spike
 - 07 → 09: executor entry point used by the job's wheel tasks.
 
 ## Owner-only steps (never session work)
-Grants and group changes (P1), creating the run-as service principal, `bundle destroy`, and deleting leftover rooms if cleanup ever fails.
+Account-level group creation, grants (P1), creating the run-as service principal, `bundle destroy`, and deleting leftover rooms if cleanup ever fails.

@@ -17,6 +17,7 @@ Implement RunContext, canonical hashing and LiveSnapshot.read() with recorded fi
 Design references for this session: L200-B (state model); L300 §3.1–§3.2.
 
 ## Known issues
+- SDK is now 0.173.0 (spike run 2026-12-09); `CleanRoomRemoteDetail` gained/exposes `creator`, `enable_shared_output`, `central_clean_room_id`. Include `creator` in the snapshot; treat `central_clean_room_id` as volatile-but-identifying.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks
