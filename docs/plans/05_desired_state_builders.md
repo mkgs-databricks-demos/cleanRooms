@@ -17,6 +17,8 @@ Pure functions mapping ResolvedManifest to SDK request objects (L300 §2.1–§2
 Design references for this session: L300 §2.
 
 ## Known issues
+- **Confirmed 2026-12-09 (S2 spike run 1):** `clean_rooms.create` fails with `Missing required field: clean_room.remote_detailed_info.creator.collaborator_alias` unless `CleanRoomRemoteDetail.creator` is set (field present in databricks-sdk 0.173.0). `build_clean_room` must set `creator=CleanRoomCollaborator(collaborator_alias=<creator alias>)`. Whether the creator must also appear in `collaborators` is being settled by spike run 2 (`create_shapes_used` in the findings).
+- Sharing identifier format confirmed: `<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>`; parser updated.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks
