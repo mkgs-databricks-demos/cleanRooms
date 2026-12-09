@@ -84,33 +84,51 @@ def egress(mode="RESTRICTED_ACCESS", fqdns=()):
         allowed_internet_destinations=[Dest(destination=f, type=DT.FQDN, protocol=PR.TCP) for f in fqdns] or None))
 
 
+def _alias_only(alias):
+    return cr.CleanRoomCollaborator(collaborator_alias=alias)
+
+
+def _with_gmid(alias):
+    return cr.CleanRoomCollaborator(collaborator_alias=alias, global_metastore_id=GMID)
+
+
+def _invitee_no_gmid(alias="partner_self"):
+    return cr.CleanRoomCollaborator(collaborator_alias=alias, invite_recipient_email=ME, invite_recipient_workspace_id=WSID)
+
+
+# Run 1 (no `creator`): "Missing required field: ...creator.collaborator_alias".
+# Run 2 (`creator` set):  "Request must leave creator field empty."
+# => `creator` is output-only; the server derives it from `collaborators`. Probe a0 tries candidate
+#    collaborator shapes (each create fails in ~1 s if rejected) and make_room() reuses the winner.
+SHAPE_CANDIDATES = [
+    ("S1 creator(alias)+invitee(gmid,email,ws)",        lambda: [_alias_only("creator"), self_collab()]),
+    ("S2 creator(alias,gmid)+invitee(gmid,email,ws)",   lambda: [_with_gmid("creator"), self_collab()]),
+    ("S3 creator(alias)+invitee(email,ws; no gmid)",    lambda: [_alias_only("creator"), _invitee_no_gmid()]),
+    ("S4 creator(alias,gmid)+invitee(email,ws; no gmid)", lambda: [_with_gmid("creator"), _invitee_no_gmid()]),
+    ("S5 invitee(gmid,email,ws) only",                  lambda: [self_collab()]),
+]
+WINNER = {}
+
+
+def _create(name, collabs, egress_policy, remote_kw, probe):
+    remote = cr.CleanRoomRemoteDetail(cloud_vendor=CLOUD, region=REGION, collaborators=collabs,
+                                      egress_network_policy=egress_policy, **remote_kw)
+    return w.clean_rooms.create_and_wait(cr.CleanRoom(name=name, remote_detailed_info=remote,
+                                                      comment=f"cleanroomsdk S2 spike {probe}"),
+                                         timeout=timedelta(minutes=25))
+
+
 def make_room(probe, **remote_kw):
-    """Create a spike room. 2026-12-09 finding: the API requires remote_detailed_info.creator.collaborator_alias
-    (CleanRoomRemoteDetail.creator, present in SDK 0.173.0). Try creator + full collaborator list first; if the
-    API rejects listing the creator twice, retry with only the invitees in `collaborators`. Records the shape used."""
+    """Create a spike room with the collaborator shape probe a0 found to work (never sets `creator`)."""
+    if not WINNER:
+        raise RuntimeError("no working collaborator shape (probe a0 found none)")
     name = f"crsdk_spike_{RUN}_{probe}"
     egress_policy = remote_kw.pop("egress_network_policy", egress())
-    creator = cr.CleanRoomCollaborator(collaborator_alias="creator")
-    shapes = [("creator+collaborators[creator,invitee]", [cr.CleanRoomCollaborator(collaborator_alias="creator"), self_collab()]),
-              ("creator+collaborators[invitee]", [self_collab()])]
-    last_err = None
-    for label, collabs in shapes:
-        remote = cr.CleanRoomRemoteDetail(cloud_vendor=CLOUD, region=REGION, creator=creator, collaborators=collabs,
-                                          egress_network_policy=egress_policy, **remote_kw)
-        t0 = time.time()
-        try:
-            room = w.clean_rooms.create_and_wait(cr.CleanRoom(name=name, remote_detailed_info=remote,
-                                                              comment=f"cleanroomsdk S2 spike {probe}"),
-                                                 timeout=timedelta(minutes=25))
-            CREATED.append(name)
-            SHAPES[probe] = label
-            return room, round(time.time() - t0)
-        except Exception as e:
-            last_err = e
-            if "InvalidParameterValue" not in type(e).__name__ and "INVALID_PARAMETER" not in str(e):
-                raise
-            print(f"[{probe}] shape '{label}' rejected: {str(e)[:200]}")
-    raise last_err
+    t0 = time.time()
+    room = _create(name, WINNER["build"](), egress_policy, remote_kw, probe)
+    CREATED.append(name)
+    SHAPES[probe] = WINNER["label"]
+    return room, round(time.time() - t0)
 
 # COMMAND ----------
 
@@ -130,13 +148,64 @@ record("h", "captured" if pasted else "partial",
 
 # COMMAND ----------
 
+# MAGIC %md ## a0 — collaborator shape discovery
+# MAGIC Learns the create-request shape two ways: (1) reads the collaborator layout of existing rooms on this metastore
+# MAGIC (emails masked), (2) tries each candidate shape; rejected shapes fail in about a second. The first accepted
+# MAGIC shape is kept for probes a–g. Its room becomes probe a's room (no second create).
+
+# COMMAND ----------
+
+def _mask(s):
+    return None if s is None else (s.split("@")[0][:2] + "***@" + s.split("@")[1] if "@" in s else "***")
+
+observed = []
+try:
+    for r in list(w.clean_rooms.list())[:8]:
+        try:
+            full = w.clean_rooms.get(r.name)
+            rd = full.remote_detailed_info
+            observed.append({
+                "local_alias": full.local_collaborator_alias,
+                "creator": rd.creator.as_dict() if rd and rd.creator else None,
+                "collaborators": [{k: (_mask(v) if k == "invite_recipient_email" else ("<gmid>" if k == "global_metastore_id" else v))
+                                   for k, v in c.as_dict().items()} for c in (rd.collaborators or [])] if rd else None,
+                "package_provider": rd.package_provider_collaborator_alias if rd else None,
+            })
+        except Exception as ex:
+            observed.append({"error": f"{type(ex).__name__}: {str(ex)[:120]}"})
+except Exception as ex:
+    observed.append({"list_error": f"{type(ex).__name__}: {str(ex)[:200]}"})
+
+attempts = []
+for label, build in SHAPE_CANDIDATES:
+    name = f"crsdk_spike_{RUN}_a"
+    t0 = time.time()
+    try:
+        room_a0 = _create(name, build(), egress(), {}, "a")
+        CREATED.append(name)
+        WINNER.update(label=label, build=build, secs=round(time.time() - t0))
+        attempts.append({"shape": label, "result": "ACCEPTED", "secs": WINNER["secs"]})
+        break
+    except Exception as ex:
+        attempts.append({"shape": label, "result": f"{type(ex).__name__}: {str(ex)[:200]}", "secs": round(time.time() - t0)})
+        print(f"[a0] {label}: {str(ex)[:160]}")
+
+record("a0", "pass" if WINNER else "fail",
+       f"accepted shape: {WINNER.get('label')}" if WINNER else "no candidate shape accepted; see attempts + observed",
+       attempts=attempts, observed_existing_rooms=observed)
+
+# COMMAND ----------
+
 # MAGIC %md ## a — same-metastore test room
 
 # COMMAND ----------
 
 try:
-    room_a, secs = make_room("a")
-    record("a", "pass", f"ACTIVE in {secs}s", status=str(room_a.status),
+    if not WINNER:
+        raise RuntimeError("skipped: probe a0 found no accepted collaborator shape")
+    room_a, secs = room_a0, WINNER["secs"]   # a0's accepted create is probe a's room
+    SHAPES["a"] = WINNER["label"]
+    record("a", "pass", f"ACTIVE in {secs}s with shape {WINNER['label']}", status=str(room_a.status),
            access_restricted=str(room_a.access_restricted),
            local_alias=room_a.local_collaborator_alias,
            remote=room_a.remote_detailed_info.as_dict() if room_a.remote_detailed_info else None)
