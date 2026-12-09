@@ -1,8 +1,10 @@
 """Parse a Clean Room sharing identifier.
 
-Docs: "global metastore ID + workspace ID + username (email)". The exact delimiter is not
-documented (L300 §8), so this parser is tolerant: it locates the three parts by shape instead of
-by position. Replace the heuristics with the real format once an FEVM fixture is captured (S1).
+Confirmed format (S2 spike, FEVM, 2026-12-09): colon-delimited
+``<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>``, e.g.
+``aws:us-east-1:c0da88f1-...:7474657291520070:user@example.com``. The global metastore ID is itself
+``cloud:region:uuid``. ``parse_sharing_identifier`` tries the exact format first, then falls back to the
+tolerant shape-based parser for hand-edited values.
 """
 from __future__ import annotations
 import re
@@ -26,8 +28,19 @@ class SharingIdentifierError(ValueError):
     pass
 
 
+_EXACT = re.compile(
+    r"^(?P<cloud>aws|azure|gcp):(?P<region>[a-z0-9-]+):(?P<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+    r":(?P<ws>\d{1,20}):(?P<email>[^\s:@]+@[^\s:@]+\.[A-Za-z]{2,})$", re.I)
+
+
 def parse_sharing_identifier(raw: str) -> SharingIdentifier:
     s = raw.strip()
+    x = _EXACT.match(s)
+    if x:
+        return SharingIdentifier(
+            global_metastore_id=f"{x.group('cloud')}:{x.group('region')}:{x.group('uuid')}".lower(),
+            cloud=x.group("cloud").lower(), region=x.group("region").lower(),
+            workspace_id=int(x.group("ws")), email=x.group("email"))
     m = _METASTORE.search(s)
     if not m:
         raise SharingIdentifierError("no global metastore ID (cloud:region:uuid) found")
