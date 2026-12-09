@@ -1,0 +1,59 @@
+# Partner-side job: preflight, then plan + apply (grants, output catalog, assets) from the cleanroomsdk wheel.
+resources:
+  jobs:
+    collaborator_apply:
+      name: cr-${var.room_name}-${var.alias}-collaborator-apply
+      tags:
+        cleanroomsdk_room: ${var.room_name}
+        cleanroomsdk_alias: ${var.alias}
+      environments:
+        - environment_key: cleanroomsdk
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ${var.cleanroomsdk_wheel}
+      tasks:
+        - task_key: preflight
+          environment_key: cleanroomsdk
+          python_wheel_task:
+            package_name: cleanroomsdk
+            entry_point: cleanroomsdk
+            parameters:
+              - collaborator
+              - preflight
+              - --room
+              - ${var.room_name}
+              - --alias
+              - ${var.alias}
+              - --manifest
+              - ${var.collaborator_manifest}
+              - --same-metastore
+              - ${var.same_metastore}
+              - --catalog
+              - ${var.catalog}
+              - --target
+              - ${bundle.target}
+        - task_key: apply
+          depends_on:
+            - task_key: preflight
+          environment_key: cleanroomsdk
+          python_wheel_task:
+            package_name: cleanroomsdk
+            entry_point: cleanroomsdk
+            parameters:
+              - collaborator
+              - apply
+              - --room
+              - ${var.room_name}
+              - --alias
+              - ${var.alias}
+              - --manifest
+              - ${var.collaborator_manifest}
+              - --same-metastore
+              - ${var.same_metastore}
+              - --catalog
+              - ${var.catalog}
+              - --target
+              - ${bundle.target}
+              - --run-id
+              - "{{job.run_id}}"

@@ -1,0 +1,33 @@
+# Dev integration job (D5 bar + D6 sweep). Runtime target `integration_dev` of the converge
+# session (wave 1-5); development mode names it "[dev <user>] cleanroomsdk integration dev".
+# One task: tests/integration/run_dev_cycle.py with the wheel installed. Dev only: it creates and
+# deletes the room crsdk_build_<job run id> and writes cycle_result.json to the runs volume.
+resources:
+  jobs:
+    cleanroomsdk_integration_dev:
+      name: cleanroomsdk integration dev
+      max_concurrent_runs: 1
+      timeout_seconds: 10800
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: sweep_hours
+          default: "6"
+      environments:
+        - environment_key: cleanroomsdk
+          spec:
+            environment_version: ${var.environment_version}
+            dependencies:
+              - ../../../dist/*.whl   # paths are relative to this file; the wheel builds at the repo root
+      tasks:
+        - task_key: dev_cycle
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../../../tests/integration/run_dev_cycle.py
+            parameters:
+              - --catalog
+              - "{{job.parameters.catalog}}"
+              - --run-tag
+              - "{{job.run_id}}"
+              - --sweep-hours
+              - "{{job.parameters.sweep_hours}}"

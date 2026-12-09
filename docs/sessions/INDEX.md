@@ -1,5 +1,10 @@
 # Session index
 
+- 2026-12-09 — wave 1-4 · session 16 — [`cleanroom-operator` Genie skill](2026-12-09_w1-4-16-cleanroom-operator-skill.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 15 — [Verify suite (V01–V09)](2026-12-09_w1-4-15-verify-suite.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 12 — [Collaborator kit (bundle and notebook mode)](2026-12-09_w1-4-12-collaborator-kit.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 09 — [Bundle 1: room infrastructure, jobs and the dev integration cycle](2026-12-09_w1-4-09-bundle-1-room-infra.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 08 — [CLI wiring for all Build 1 commands](2026-12-09_w1-4-08-cli-wiring.md) · edit · pass
 - 2026-12-09 — wave 1-3 · session 13 — [Evidence pack and collaborator status board](2026-12-09_w1-3-13-evidence-status-board.md) · edit · pass
 - 2026-12-09 — wave 1-3 · session 07 — [Apply executor](2026-12-09_w1-3-07-apply-executor.md) · edit · pass
 - 2026-12-09 — wave 1-2 · session 14 — [Copy-out and the room operations bundle](2026-12-09_w1-2-14-copy-out-room-ops.md) · edit · pass

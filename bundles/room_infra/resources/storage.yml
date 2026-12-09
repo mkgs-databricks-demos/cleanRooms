@@ -1,0 +1,41 @@
+# Schema `cleanrooms` and its volumes (L300 §5). No grants here (D3: the jobs apply principal
+# grants at runtime). In development mode the schema name is prefixed (dev_<user>_cleanrooms); the
+# SDK itself reads /Volumes/<catalog>/cleanrooms/... created by the P1 FEVM setup.
+resources:
+  schemas:
+    cleanrooms:
+      catalog_name: ${var.catalog}
+      name: cleanrooms
+      comment: cleanroomsdk run folders, plans, approvals, evidence, kits and artifacts
+
+  volumes:
+    runs:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: runs
+      comment: Per-run working folders and integration cycle_result.json
+    plans:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: plans
+      comment: plan.json / plan.md (L200-C)
+    approvals:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: approvals
+      comment: approval.json; approvers WRITE, run-as READ only (D3, granted at runtime)
+    evidence:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: evidence
+      comment: Immutable evidence packs (L200-E)
+    kits:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: kits
+      comment: Collaborator kits (L200-D)
+    artifacts:
+      catalog_name: ${resources.schemas.cleanrooms.catalog_name}
+      schema_name: ${resources.schemas.cleanrooms.name}
+      name: artifacts
+      comment: Published cleanroomsdk wheels and JARs

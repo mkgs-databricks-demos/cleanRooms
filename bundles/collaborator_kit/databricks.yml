@@ -1,0 +1,49 @@
+# Collaborator kit, bundle mode (L200-D, D2). A partner deploys this from its kit's bundle/ folder; the job
+# runs `cleanroomsdk collaborator preflight` then `collaborator apply` from the wheel on the partner side.
+# Packaged copy: src/cleanroomsdk/kit/templates/bundle/ (kept identical; tests/unit/test_kit.py checks it).
+# Run-as (D7): dev = the deploying user; prd = a service principal application ID, no default.
+# Matthew Giglia | Field Engineering · cleanroomsdk Build 1 session 12 · 2026-12-09
+bundle:
+  name: cleanroomsdk_collaborator_kit
+
+include:
+  - resources/*.yml
+
+variables:
+  room_name:
+    description: The creator's clean room name
+  alias:
+    description: This collaborator's alias in the room
+  catalog:
+    description: Partner environment catalog; run records go to /Volumes/<catalog>/cleanrooms/
+  collaborator_manifest:
+    description: Workspace path of cleanroom.collaborator.yml
+    default: ${workspace.file_path}/cleanroom.collaborator.yml
+  same_metastore:
+    description: "true on a same-metastore self-invite (partner side is <room_name>_<alias>)"
+    default: "false"
+  run_as:
+    description: Run-as identity (D7). dev = deploying user; prd = service principal application ID (no default)
+  cleanroomsdk_wheel:
+    description: cleanroomsdk wheel the python_wheel_task steps install
+    default: /Volumes/${var.catalog}/cleanrooms/artifacts/cleanroomsdk-0.1.0.dev0-py3-none-any.whl
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      room_name: crsdk_build_example
+      alias: partner_a
+      catalog: hls_fde_dev
+      same_metastore: "true"
+      run_as: ${workspace.current_user.userName}
+    run_as:
+      user_name: ${var.run_as}
+
+  prd:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.run_as}
