@@ -195,7 +195,8 @@ for label, build in SHAPE_CANDIDATES:
         break
     except Exception as ex:
         attempts.append({"shape": label, "result": f"{type(ex).__name__}: {str(ex)[:200]}", "secs": round(time.time() - t0)})
-        print(f"[a0] {label}: {str(ex)[:160]}")
+        tag = "expected rejection (negative control)" if label.startswith("S1") else "rejected"
+        print(f"[a0] {label}: {tag}: {str(ex)[:160]}")
 
 record("a0", "pass" if WINNER else "fail",
        f"accepted shape: {WINNER.get('label')}" if WINNER else "no candidate shape accepted; see attempts + observed",

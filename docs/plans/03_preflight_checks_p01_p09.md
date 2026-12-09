@@ -17,6 +17,8 @@ Implement live preflight checks P01–P09 as pure functions over an injected Wor
 Design references for this session: L200-A (Live preflight checks); L300 §5.1 (P09).
 
 ## Known issues
+- **S2 run 5 (2026-12-09):** overwriting a JAR in place does not reset notebook approval, and a re-run with the old approved etag succeeds. P09 (JAR exists + sha256 + class-file major >= 61) must therefore be callable on its own so the run job can re-verify every JAR's sha256 immediately before each run and fail on mismatch, not just at plan time.
+- P07: the compliance profile is workspace-derived (the create request value is ignored), so P07 compares the workspace CSP with `expected_compliance_standards`.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks

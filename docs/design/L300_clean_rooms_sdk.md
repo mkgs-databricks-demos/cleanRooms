@@ -121,7 +121,7 @@ def build_clean_room(m: ResolvedManifest) -> CleanRoom:
 | `notebook` | `NOTEBOOK_FILE` | — | `notebook=CleanRoomAssetNotebook(notebook_content=<base64 HTML export>, runner_collaborator_aliases, environment_version, description)` |
 | `jar_analysis` | `JAR_ANALYSIS` | — | `jar_analysis=CleanRoomAssetJarAnalysis(main_class_name, central_jar_file_paths, runner_collaborator_aliases, environment_version, description)` |
 
-- **Asset names:** UC assets are `<shared_catalog>.<shared_schema>.<name>` inside the room; notebooks use the file name; JARs use the analysis name. `room/snapshot.py` maps manifest `local_name` to in-room names using the catalog alias assigned at create.
+- **Asset names (confirmed, S2 run 3):** a UC asset's in-room `name` must be `<adding-collaborator-alias>.<schema>.<object>` (e.g. `creator.study.jars`); `*_local_details.local_name` is the real `catalog.schema.object`. Any other catalog is rejected ("catalog name should match collaborator alias"). In-room volume paths are `/Volumes/<alias>/<schema>/<volume>/…`. Notebooks use the file name; JARs use the analysis name.
 - **Notebook content:** `w.workspace.export(path, format=ExportFormat.HTML).content` (base64).
 - **Health:** poll `w.clean_room_assets.get(room, type, name).status` until `ACTIVE` (30 s interval, 10-minute ceiling, since restricted-egress rooms can take up to 10 minutes). `PERMISSION_DENIED` fails with a fix hint; `PENDING` keeps polling.
 - **Fixed per asset:** an existing asset's `local_name` can't change; the diff turns it into remove + add, marked destructive.
@@ -130,11 +130,11 @@ def build_clean_room(m: ResolvedManifest) -> CleanRoom:
 
 | Concern | Call |
 |---|---|
-| Grants | `w.grants.update(securable_type="CLEAN_ROOM", full_name=room, changes=[catalog.PermissionsChange(principal=p, add=[...], remove=[...])])`; read with `w.grants.get(...)`. Fallback: SQL `GRANT MODIFY CLEAN ROOM ON CLEAN ROOM <room> TO <grp>` |
+| Grants | `w.grants.update(securable_type="CLEAN_ROOM", full_name=room, changes=[catalog.PermissionsChange(principal=p, add=[...], remove=[...])])`; read with `w.grants.get(...)`. **No SQL fallback:** `SHOW GRANTS ON CLEAN ROOM` is not valid SQL (S2 d); grant + revoke via the API verified with `EXECUTE_CLEAN_ROOM_TASK` |
 | Privileges in scope | `BROWSE`, `MODIFY_CLEAN_ROOM`, `EXECUTE_CLEAN_ROOM_TASK`, `MANAGE` |
 | Output catalog | `w.clean_rooms.create_output_catalog(room, CleanRoomOutputCatalog(catalog_name=...))`; statuses `CREATED`, `NOT_CREATED`, `NOT_ELIGIBLE` (fail on `NOT_ELIGIBLE`) |
-| Auto-approval rules | `w.clean_room_auto_approval_rules.create(room, CleanRoomAutoApprovalRule(author_scope=... or author_collaborator_alias=..., runner_collaborator_alias=...))`; `list` / `update(rule_id)` / `delete(rule_id)` |
-| Reviews | `w.clean_room_assets.create_clean_room_asset_review(room, asset_type, name, notebook_review=NotebookVersionReview(etag, review_state, comment))` or `jar_analysis_review=JarAnalysisVersionReview(...)`; states `APPROVED`, `PENDING`, `REJECTED` |
+| Auto-approval rules | **Rejected in packaged rooms** (S2 c): validation error at plan time. Otherwise `w.clean_room_auto_approval_rules.create(room, CleanRoomAutoApprovalRule(author_scope=... or author_collaborator_alias=..., runner_collaborator_alias=...))`; `list` / `update(rule_id)` / `delete(rule_id)` |
+| Reviews | **The author's own review does not approve** (accepted by the API, state stays `PENDING`); the *other* collaborator must approve. In same-metastore test rooms that is the partner securable `<room>_<alias>` (S2 f run 5). Re-read the etag after approval before submitting a run. Call: `w.clean_room_assets.create_clean_room_asset_review(room, asset_type, name, notebook_review=NotebookVersionReview(etag, review_state, comment))` or `jar_analysis_review=JarAnalysisVersionReview(...)`; states `APPROVED`, `PENDING`, `REJECTED` |
 
 ### 3. L300-B — Diff and plan engine
 
@@ -250,12 +250,13 @@ resources:
 **Notebook pattern** (SQL cell in the approved clean room notebook):
 
 ```sql
-CREATE TEMPORARY FUNCTION score(x STRING) RETURNS DOUBLE
-LANGUAGE JAVA
+-- verified end to end in a clean room, S2 run 5 (2026-12-09)
+CREATE OR REPLACE TEMPORARY FUNCTION score(x STRING) RETURNS DOUBLE
+LANGUAGE JAVA DETERMINISTIC
 ENVIRONMENT (
-  DEPENDENCIES = '["/Volumes/<catalog-alias>/<schema>/<volume>/score-1.4.2.jar"]',
-  ENVIRONMENT_VERSION = 4)
-HANDLER "com.example.Scorer.score";
+  java_dependencies = '["/Volumes/<collaborator-alias>/<schema>/<volume>/score-1.4.2.jar"]',
+  environment_version = '4')
+HANDLER 'com.example.Scorer.score';
 
 SELECT patient_key, score(features) AS risk FROM <catalog-alias>.study.cohort;
 ```
@@ -282,7 +283,7 @@ assets:
 - **A15:** JAR file names carry a version (`-\d+\.\d+\.\d+\.jar$`).
 - **P09:** the JAR exists, its sha256 matches, and it targets Java 17+ / Scala 2.13+ (class-file major version).
 - **Paths:** `DEPENDENCIES` uses the clean room catalog alias, not the local catalog. `plan.md` shows the local-to-alias mapping.
-- **Immutability:** a replaced JAR may not trigger notebook re-approval (unverified, S2f). The SDK never overwrites a JAR; a new version needs a new file name, which means editing the notebook's `DEPENDENCIES`. That creates a new etag and resets approvals, forcing re-approval through the notebook regardless of volume behavior.
+- **Immutability (confirmed security gap, S2 run 5):** overwriting a JAR in place does **not** change the notebook's etag or review state, and a re-run with the *same approved etag* succeeds with the new bytes. Approval covers the notebook, not its dependencies. So the SDK must: (1) never overwrite a JAR (A14/A15: versioned names; a new version means editing `java_dependencies`, which creates a new etag and forces re-approval); (2) **re-verify each JAR's sha256 before every run** (P09 runs in the run job, not only at plan time) and fail the run on mismatch; (3) recommend volume grants that make the JAR volume read-only to everyone except the provider's release identity; (4) record notebook etag + JAR name + sha256 in the evidence pack for every run.
 - **Evidence:** each run's notebook etag is recorded with the JAR file name and sha256 (`jar_udfs.json`).
 - **Job wiring:** unchanged; `clean_rooms_notebook_task` (etag pinned in regulated rooms) runs the notebook, which calls the UDF.
 
@@ -317,7 +318,7 @@ Build 1 exit criteria (L100 §10): a room created end to end from the manifest o
 
 The contract test is how this L300 was verified; running it in CI means future SDK upgrades can't silently break the field mapping.
 
-### 8. Remaining unknowns (updated after S2 spike runs 1–4, 2026-12-09, `docs/research/`)
+### 8. Remaining unknowns (updated after S2 spike runs 1–5, 2026-12-09, `docs/research/`)
 
 | Item | Status | Evidence / closed in |
 |---|---|---|
@@ -329,9 +330,9 @@ The contract test is how this L300 was verified; running it in CI means future S
 | `w.grants.update` on `CLEAN_ROOM` | **Settled: works** (grant + revoke `EXECUTE_CLEAN_ROOM_TASK`). `SHOW GRANTS ON CLEAN ROOM` is not valid SQL → Grants API only, no SQL fallback | S2 d |
 | Restricted egress + FQDN allowlist | **Settled: round-trips.** Default when no policy is sent is also `RESTRICTED_ACCESS` | S2 e |
 | Asset in-room naming | **Settled.** In-room `name` must be `<adding-collaborator-alias>.<schema>.<object>`; `local_name` = real `catalog.schema.object`; in-room volume path = `/Volumes/<alias>/<schema>/<volume>/…` | S2 f, run 3 |
-| Notebook approval in a two-party room | **Partly settled.** The author's own review is accepted by the API but does **not** approve (run blocked: "PENDING cannot be run"). The other collaborator must approve (run 4 tests approving from `<room>_partner_self`), or an auto-approval rule (non-packaged only) | S2 f run 3 → run 4 |
-| JAR UDF through `clean_rooms_notebook_task` end to end | Open (run never started in run 3) | S2 f run 4 |
-| Does replacing a JAR in the volume reset notebook approval? | Open; mitigated by never-overwrite + versioned names (A14) | S2 f run 4 |
+| Notebook approval in a two-party room | **Settled.** Author's own review is accepted but does not approve; approval by the other collaborator (same-metastore: from `<room>_partner_self`) moves it to `APPROVED` with the etag unchanged | S2 f run 5 |
+| JAR UDF through `clean_rooms_notebook_task` end to end | **Settled: works.** Temporary Java UDF from an in-room volume, serverless env 4, run `SUCCESS` | S2 f run 5 |
+| Does replacing a JAR in the volume reset notebook approval? | **Settled: NO** (etag and APPROVED unchanged; re-run with old etag succeeds). Governance gap → never-overwrite + per-run sha256 verification (§5.1) | S2 f run 5 |
 | Programmatic JAR analysis runs | **Confirmed not supported** (no clean-rooms JAR task in `jobs.Task`, SDK 0.173.0) → JAR UDF in a notebook | contract check |
 | JAR UDF in a packaged room, consumer-triggered | Packaged room accepts the JAR volume; true consumer run needs a **second metastore** (FEVM has others, e.g. aws us-west-2) | S2 g → Build 2 tst |
 | `clean_room_events` coverage of JAR runs | Docs conflict | Build 2 evidence cross-check |
