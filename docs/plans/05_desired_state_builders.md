@@ -17,7 +17,13 @@ Pure functions mapping ResolvedManifest to SDK request objects (L300 §2.1–§2
 Design references for this session: L300 §2.
 
 ## Known issues
-- **S2 spike runs 1–2 (2026-12-09):** run 1 without `CleanRoomRemoteDetail.creator` failed with `Missing required field: ...creator.collaborator_alias`; run 2 with `creator` set failed with `Request must leave creator field empty`. So `creator` is **output-only** and derived from `collaborators`; `build_clean_room` must NOT set it. The accepted `collaborators` shape (whether the creator entry carries `global_metastore_id`, whether same-metastore invitees carry it) is being settled by spike probe a0 (run 3); use the `a0` finding as the contract.
+- **Confirmed by S2 spike run 3 (2026-12-09, `docs/research/2026-12-09_sdk_spike.md`):**
+  - `CleanRoomRemoteDetail.creator` is **output-only**. Never set it.
+  - `collaborators` must contain a creator entry `CleanRoomCollaborator(collaborator_alias=<alias>, global_metastore_id=<own GMID>)` plus each invitee with `global_metastore_id`, `invite_recipient_email` and `invite_recipient_workspace_id` (shape S2). Creator without GMID is rejected.
+  - Asset in-room names must use the **adding collaborator's alias as the catalog**: `name="<alias>.<schema>.<object>"`, with `*_local_details.local_name` = the real `catalog.schema.object` (error otherwise: "catalog name should match collaborator alias").
+  - Packaged rooms: `package_provider_collaborator_alias` alone creates a packaged room; **auto-approval rules are rejected in packaged mode** (add a validation rule).
+  - Compliance profile in the request is **ignored**; the room inherits the workspace's (FEVM: disabled). Treat it as a preflight check, not a create field.
+  - Create takes ~60–110 s to ACTIVE.
 - Sharing identifier format confirmed: `<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>`; parser updated.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 

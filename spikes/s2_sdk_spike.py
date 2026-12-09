@@ -5,7 +5,7 @@
 # MAGIC
 # MAGIC Settles the open L300 §8 unknowns **before** the plan/apply engine is built. Each probe is independent,
 # MAGIC records a finding, and never raises past its own cell. Run top to bottom on **FEVM** (a same-metastore
-# MAGIC test room is supported by the docs). The last cell writes `docs/research/<date>_sdk_spike.md`.
+# MAGIC test room is supported by the docs). The last cell writes `docs/research/<date>_sdk_spike_<run>.md`.
 # MAGIC
 # MAGIC | Probe | Question | L300 ref |
 # MAGIC |---|---|---|
@@ -29,11 +29,11 @@
 # COMMAND ----------
 
 dbutils.widgets.text("region", "", "Central room region (blank = this metastore's region)")
-dbutils.widgets.text("test_group", "", "Probe d: existing group to grant (blank = skip)")
+dbutils.widgets.text("test_group", "account users", "Probe d: existing group to grant (blank = skip)")
 dbutils.widgets.text("egress_fqdn", "pypi.org", "Probe e: FQDN for allowlist")
-dbutils.widgets.text("jar_volume", "", "Probe f/g: volume catalog.schema.volume holding a UDF JAR (blank = skip)")
-dbutils.widgets.text("jar_v1", "", "Probe f: first JAR file name, e.g. hello-1.0.0.jar")
-dbutils.widgets.text("jar_handler", "", "Probe f: handler, e.g. com.example.Hello.greet")
+dbutils.widgets.text("jar_volume", "hls_fde_dev.study.jars", "Probe f/g: volume catalog.schema.volume holding a UDF JAR (blank = skip)")
+dbutils.widgets.text("jar_v1", "crsdk-spike-udf-1.0.0.jar", "Probe f: JAR file name in jar_volume")
+dbutils.widgets.text("jar_handler", "com.databricks.crsdk.spike.HelloUdf.greet", "Probe f: Java handler class.method")
 dbutils.widgets.dropdown("cleanup", "true", ["true", "false"], "Delete spike rooms at the end")
 
 # COMMAND ----------
@@ -57,6 +57,13 @@ FINDINGS: dict[str, dict] = {}
 CREATED: list[str] = []
 
 print(f"sdk={sdkv.__version__} user={ME} metastore={GMID} workspace={WSID} region={REGION} run={RUN}")
+
+
+def in_room_name(local_fqn, alias="creator"):
+    """Run 3 finding: an asset's in-room name must use the adding collaborator's alias as its catalog
+    ("catalog name should match collaborator alias creator"); local_name keeps the real catalog.schema.object."""
+    _, schema, obj = local_fqn.split(".", 2)
+    return f"{alias}.{schema}.{obj}"
 
 
 SHAPES = {}
@@ -139,7 +146,7 @@ def make_room(probe, **remote_kw):
 
 # COMMAND ----------
 
-dbutils.widgets.text("pasted_sharing_identifier", "", "Probe h: paste the UI sharing identifier")
+dbutils.widgets.text("pasted_sharing_identifier", "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d:7474657291520070:matthew.giglia@databricks.com", "Probe h: paste the UI sharing identifier")
 pasted = dbutils.widgets.get("pasted_sharing_identifier").strip()
 record("h", "captured" if pasted else "partial",
        "components recorded" + ("; UI string captured" if pasted else "; paste the UI string to finish"),
@@ -205,7 +212,7 @@ try:
         raise RuntimeError("skipped: probe a0 found no accepted collaborator shape")
     room_a, secs = room_a0, WINNER["secs"]   # a0's accepted create is probe a's room
     SHAPES["a"] = WINNER["label"]
-    record("a", "pass", f"ACTIVE in {secs}s with shape {WINNER['label']}", status=str(room_a.status),
+    record("a", "pass", f"ACTIVE in {secs}s with shape {WINNER['label']}", room_status=str(room_a.status),
            access_restricted=str(room_a.access_restricted),
            local_alias=room_a.local_collaborator_alias,
            remote=room_a.remote_detailed_info.as_dict() if room_a.remote_detailed_info else None)
@@ -316,7 +323,7 @@ if not (vol and jar1 and handler and room_f):
 else:
     det = {}
     try:
-        w.clean_room_assets.create(room_f, cr.CleanRoomAsset(name=vol, asset_type=cr.CleanRoomAssetAssetType.VOLUME,
+        w.clean_room_assets.create(room_f, cr.CleanRoomAsset(name=in_room_name(vol), asset_type=cr.CleanRoomAssetAssetType.VOLUME,
                                    volume_local_details=cr.CleanRoomAssetVolumeLocalDetails(local_name=vol)))
         vol_asset = next(a for a in w.clean_room_assets.list(room_f) if a.asset_type.value == "VOLUME")
         det["volume_asset_name_in_room"] = vol_asset.name
@@ -381,7 +388,7 @@ if not (vol and room_g):
     record("g", "skipped", "needs jar_volume and probe c; full consumer test deferred to Build 2 tst (second metastore)")
 else:
     try:
-        w.clean_room_assets.create(room_g, cr.CleanRoomAsset(name=vol, asset_type=cr.CleanRoomAssetAssetType.VOLUME,
+        w.clean_room_assets.create(room_g, cr.CleanRoomAsset(name=in_room_name(vol), asset_type=cr.CleanRoomAssetAssetType.VOLUME,
                                    volume_local_details=cr.CleanRoomAssetVolumeLocalDetails(local_name=vol)))
         record("g", "partial", "packaged room accepted the JAR volume; consumer-triggered run needs a second metastore")
     except Exception as e:
@@ -418,7 +425,7 @@ import os
 nb_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
 repo_docs = "/Workspace" + nb_path.rsplit("/spikes/", 1)[0] + "/docs/research"
 os.makedirs(repo_docs, exist_ok=True)
-out = f"{repo_docs}/{dt.date.today().isoformat()}_sdk_spike.md"
+out = f"{repo_docs}/{dt.date.today().isoformat()}_sdk_spike_{RUN}.md"
 lines = [f"# S2 SDK spike findings — {dt.date.today().isoformat()}", "",
          f"Matthew Giglia | Field Engineering · databricks-sdk {sdkv.__version__} · metastore region {MS_REGION} · run {RUN}", "",
          "| Probe | Status | Summary |", "|---|---|---|"]

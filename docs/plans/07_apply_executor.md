@@ -17,6 +17,8 @@ Implement the ordered, idempotent apply executor with staleness check, retries, 
 Design references for this session: L200-B; L200-D (kit stub only); L300 §2, §3.4.
 
 ## Known issues
+- S2 run 3: grants on `CLEAN_ROOM` work through `grants.update` (verified with `EXECUTE_CLEAN_ROOM_TASK` to `account users`, grant + revoke). `SHOW GRANTS ON CLEAN ROOM` is **not valid SQL**, so drop the SQL fallback; use the Grants API only.
+- Restricted egress with an FQDN allowlist (`RESTRICTED_ACCESS`, `pypi.org`) is accepted on create.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks
