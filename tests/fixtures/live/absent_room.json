@@ -1,0 +1,8 @@
+{
+  "_comment": "Raw SDK as_dict() payloads for an absent room: clean_rooms.get raises NotFound.",
+  "room_name": "crsdk_fixture_absent",
+  "room": null,
+  "assets": [],
+  "rules": [],
+  "grants": {}
+}

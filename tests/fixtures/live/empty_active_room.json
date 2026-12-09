@@ -1,0 +1,44 @@
+{
+  "_comment": "Raw SDK as_dict() payloads for an ACTIVE room with no assets, rules or grants. Room shape from docs/research/2026-12-09_sdk_spike_1209080189a3.md section a (SDK 0.173.0).",
+  "room_name": "crsdk_fixture_empty",
+  "room": {
+    "name": "crsdk_fixture_empty",
+    "owner": "matthew.giglia@databricks.com",
+    "local_collaborator_alias": "creator",
+    "status": "ACTIVE",
+    "created_at": 1796809340078,
+    "updated_at": 1796809397447,
+    "remote_detailed_info": {
+      "central_clean_room_id": "8da55ffb-a9e5-4e8d-af68-b4297cc7bdfd",
+      "cloud_vendor": "aws",
+      "region": "us-east-1",
+      "collaborators": [
+        {
+          "collaborator_alias": "partner_self",
+          "display_name": "crsdk_fixture_empty_partner_self",
+          "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+          "invite_recipient_email": "matthew.giglia@databricks.com",
+          "organization_name": "fevm-aws-metastore-useast1"
+        },
+        {
+          "collaborator_alias": "creator",
+          "display_name": "crsdk_fixture_empty",
+          "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+          "organization_name": "fevm-aws-metastore-useast1"
+        }
+      ],
+      "compliance_security_profile": {"is_enabled": false},
+      "creator": {
+        "collaborator_alias": "creator",
+        "display_name": "crsdk_fixture_empty",
+        "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+        "organization_name": "fevm-aws-metastore-useast1"
+      },
+      "egress_network_policy": {"internet_access": {"restriction_mode": "RESTRICTED_ACCESS"}},
+      "enable_shared_output": false
+    }
+  },
+  "assets": [],
+  "rules": [],
+  "grants": {}
+}
