@@ -46,7 +46,7 @@ from databricks.sdk import WorkspaceClient
 from databricks.sdk.service import cleanrooms as cr, catalog as uc, jobs, settings, workspace as ws
 
 w = WorkspaceClient()
-RUN = dt.datetime.utcnow().strftime("%m%d%H%M") + uuid.uuid4().hex[:4]
+RUN = dt.datetime.now(dt.timezone.utc).strftime("%m%d%H%M") + uuid.uuid4().hex[:4]
 ME = w.current_user.me().user_name
 MS = w.metastores.summary()
 GMID = MS.global_metastore_id                     # cloud:region:uuid
@@ -71,7 +71,7 @@ SHAPES = {}
 
 def record(probe, status, summary, **detail):
     FINDINGS[probe] = {"status": status, "summary": summary, "detail": detail,
-                       "at": dt.datetime.utcnow().isoformat() + "Z"}
+                       "at": dt.datetime.now(dt.timezone.utc).isoformat()}
     print(f"[{probe}] {status}: {summary}")
 
 
@@ -346,30 +346,84 @@ else:
         w.clean_room_assets.create(room_f, cr.CleanRoomAsset(name="spike_udf", asset_type=cr.CleanRoomAssetAssetType.NOTEBOOK_FILE,
                                    notebook=cr.CleanRoomAssetNotebook(notebook_content=html, environment_version="4",
                                                                       runner_collaborator_aliases=["creator"])))
-        nb = w.clean_room_assets.get(room_f, cr.CleanRoomAssetAssetType.NOTEBOOK_FILE, "spike_udf")
-        det["etag_v1"], det["review_v1"] = nb.notebook.etag, str(nb.notebook.review_state)
+        NB = cr.CleanRoomAssetAssetType.NOTEBOOK_FILE
+        RS = cr.CleanRoomNotebookReviewNotebookReviewState
+
+        def nb_state(room, name="spike_udf"):
+            a = w.clean_room_assets.get(room, NB, name)
+            return a.notebook.etag, str(a.notebook.review_state)
+
+        def review(room, etag, who, name="spike_udf"):
+            try:
+                w.clean_room_assets.create_clean_room_asset_review(room, NB, name,
+                    notebook_review=cr.NotebookVersionReview(etag=etag, review_state=RS.APPROVED, comment=f"S2 spike ({who})"))
+                return "accepted"
+            except Exception as ex:
+                return f"rejected: {type(ex).__name__}: {str(ex)[:200]}"
+
+        def wait_approved(room, secs=90, name="spike_udf"):
+            for _ in range(secs // 10):
+                et, st = nb_state(room, name)
+                if "APPROVED" in st:
+                    return et, st
+                time.sleep(10)
+            return nb_state(room, name)
+
+        det["etag_v1"], det["review_v1"] = nb_state(room_f)
+        # Run 4 finding: the creator's self-review is accepted by the API but does NOT approve the notebook.
+        det["self_review"] = review(room_f, det["etag_v1"], "creator")
+        det["after_self_review"] = nb_state(room_f)
+        # In a same-metastore room the other collaborator is a separate securable: <room>_<alias> (display_name).
+        partner = next((c for c in w.clean_rooms.get(room_f).remote_detailed_info.collaborators
+                        if c.collaborator_alias != "creator"), None)
+        partner_room = partner.display_name if partner else f"{room_f}_partner_self"
+        det["partner_room"] = partner_room
         try:
-            w.clean_room_assets.create_clean_room_asset_review(room_f, cr.CleanRoomAssetAssetType.NOTEBOOK_FILE, "spike_udf",
-                notebook_review=cr.NotebookVersionReview(etag=nb.notebook.etag,
-                    review_state=cr.CleanRoomNotebookReviewNotebookReviewState.APPROVED, comment="S2 spike"))
-            det["self_review"] = "accepted"
-        except Exception as e:
-            det["self_review"] = f"rejected: {type(e).__name__}: {str(e)[:200]}"
-        run = w.jobs.submit_and_wait(run_name=f"crsdk_spike_{RUN}_f", tasks=[jobs.SubmitTask(
-            task_key="udf", clean_rooms_notebook_task=jobs.CleanRoomsNotebookTask(
-                clean_room_name=room_f, notebook_name="spike_udf", etag=nb.notebook.etag))],
-            timeout=timedelta(minutes=30))
-        det["run_result"] = str(run.state.result_state)
-        # overwrite the JAR in place (same name) and re-check review state / etag
+            p_etag, p_state = nb_state(partner_room)
+            det["partner_view"] = {"etag": p_etag, "review_state": p_state}
+            det["partner_review"] = review(partner_room, p_etag, "partner_self")
+        except Exception as ex:
+            det["partner_review"] = f"partner room unusable: {type(ex).__name__}: {str(ex)[:200]}"
+        etag_ok, state_ok = wait_approved(room_f)
+        det["after_partner_review"] = {"etag": etag_ok, "review_state": state_ok}
+        nb_name = "spike_udf"
+        if "APPROVED" not in state_ok:
+            # Fallback B: auto-approval rule (non-packaged rooms only), then re-add the notebook as v2.
+            try:
+                w.clean_room_auto_approval_rules.create(room_f, cr.CleanRoomAutoApprovalRule(
+                    author_scope=cr.CleanRoomAutoApprovalRuleAuthorScope.ANY_AUTHOR, runner_collaborator_alias="creator"))
+                nb_name = "spike_udf_v2"
+                w.clean_room_assets.create(room_f, cr.CleanRoomAsset(name=nb_name, asset_type=NB,
+                    notebook=cr.CleanRoomAssetNotebook(notebook_content=html, environment_version="4",
+                                                       runner_collaborator_aliases=["creator"])))
+                etag_ok, state_ok = wait_approved(room_f, name=nb_name)
+                det["fallback_auto_approval"] = {"etag": etag_ok, "review_state": state_ok}
+            except Exception as ex:
+                det["fallback_auto_approval"] = f"failed: {type(ex).__name__}: {str(ex)[:200]}"
+
+        def run_nb(etag, label):
+            try:
+                r = w.jobs.submit_and_wait(run_name=f"crsdk_spike_{RUN}_f_{label}", tasks=[jobs.SubmitTask(
+                    task_key="udf", clean_rooms_notebook_task=jobs.CleanRoomsNotebookTask(
+                        clean_room_name=room_f, notebook_name=nb_name, etag=etag))], timeout=timedelta(minutes=30))
+                return str(r.state.result_state)
+            except Exception as ex:
+                return f"{type(ex).__name__}: {str(ex)[:200]}"
+
+        det["run_result"] = run_nb(etag_ok, "v1")
+        # Overwrite the JAR in place (same name, different bytes) and see whether approval/etag change.
         local_jar = f"/Volumes/{vol.replace('.', '/')}/{jar1}"
         data = w.files.download(local_jar).contents.read()
-        w.files.upload(local_jar, contents=__import__("io").BytesIO(data + b"\n"), overwrite=True)  # bytes change, name same
-        time.sleep(30)
-        nb2 = w.clean_room_assets.get(room_f, cr.CleanRoomAssetAssetType.NOTEBOOK_FILE, "spike_udf")
-        det["etag_after_jar_overwrite"], det["review_after_jar_overwrite"] = nb2.notebook.etag, str(nb2.notebook.review_state)
-        reset = (nb2.notebook.etag != det["etag_v1"]) or ("APPROVED" not in det["review_after_jar_overwrite"])
+        w.files.upload(local_jar, contents=__import__("io").BytesIO(data + b"\n"), overwrite=True)
+        time.sleep(45)
+        et2, st2 = nb_state(room_f, nb_name)
+        det["after_jar_overwrite"] = {"etag": et2, "review_state": st2}
+        det["rerun_same_etag_after_overwrite"] = run_nb(etag_ok, "v1_again")
+        w.files.upload(local_jar, contents=__import__("io").BytesIO(data), overwrite=True)  # restore original bytes
+        reset = (et2 != etag_ok) or ("APPROVED" not in st2)
         record("f", "pass" if "SUCCESS" in det["run_result"] else "run_failed",
-               f"run={det['run_result']}; JAR overwrite {'RESET' if reset else 'did NOT reset'} notebook approval", **det)
+               f"run={det['run_result']}; approver={'partner' if 'APPROVED' in det['after_partner_review']['review_state'] else 'fallback/none'}; "
+               f"JAR overwrite {'RESET' if reset else 'did NOT reset'} notebook approval", **det)
     except Exception as e:
         det["trace"] = traceback.format_exc()[-1500:]
         record("f", "fail", f"{type(e).__name__}: {e}", **det)
@@ -434,6 +488,11 @@ lines += ["", "## Detail", "```json", json.dumps(FINDINGS, indent=2, default=str
           "## L300 updates to make", "- Q2 (probe b), Q4 (probe d), packaged mode (c), egress (e), JAR UDF + approval reset (f), sharing-id fixture (h)."]
 open(out, "w").write("\n".join(lines))
 print("findings ->", out)
+
+try:  # probe f scratch notebook (workspace file created by this run)
+    w.workspace.delete(f"/Users/{ME}/crsdk_spike_{RUN}_udf")
+except Exception:
+    pass
 
 if dbutils.widgets.get("cleanup") == "true":
     for n in CREATED:

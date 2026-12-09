@@ -85,7 +85,8 @@ def build_clean_room(m: ResolvedManifest) -> CleanRoom:
             Dest(destination=fqdn, type=DestType.FQDN, protocol=Proto.TCP)
             for fqdn in m.egress_allowlist] or None))
     collaborators = [
-        CleanRoomCollaborator(collaborator_alias=m.creator_alias)  # creator: no invite fields
+        CleanRoomCollaborator(collaborator_alias=m.creator_alias,   # creator: alias + OWN global metastore id,
+                              global_metastore_id=m.creator_gmid)  # no invite fields (S2 a0, 2026-12-09)
     ] + [
         CleanRoomCollaborator(
             collaborator_alias=c.alias,
@@ -316,17 +317,24 @@ Build 1 exit criteria (L100 §10): a room created end to end from the manifest o
 
 The contract test is how this L300 was verified; running it in CI means future SDK upgrades can't silently break the field mapping.
 
-### 8. Remaining unknowns
+### 8. Remaining unknowns (updated after S2 spike runs 1–4, 2026-12-09, `docs/research/`)
 
-| Item | Status | Closed in |
+| Item | Status | Evidence / closed in |
 |---|---|---|
-| Sharing-identifier delimiter | Not documented | S1 (real fixture) |
-| Compliance profile on create: accepted, ignored or rejected | Field exists; behavior unverified | S2b |
-| Packaged room via the provider alias only | Field exists; behavior unverified | S2c |
-| `w.grants.update` on `CLEAN_ROOM` end to end | Enum present; unverified live | S2d |
-| Programmatic JAR analysis runs | Not supported in v0.172.0 | Product follow-up; workaround is JAR UDF (§5.1) |
-| JAR UDF through `clean_rooms_notebook_task` end to end | Documented; unverified live | S2f |
-| Does replacing a JAR in the volume reset notebook approval? | Unknown; mitigated by never-overwrite + versioned names | S2f |
-| JAR UDF in a packaged room, consumer-triggered | Expected; unverified | S2g |
+| Create-request collaborator shape | **Settled.** Creator entry = `collaborator_alias` + own `global_metastore_id`; each invitee = `global_metastore_id` + `invite_recipient_email` + `invite_recipient_workspace_id`. `remote_detailed_info.creator` is **output-only** (sending it → "Request must leave creator field empty"; omitting the creator GMID → "Missing required field ... creator.collaborator_alias") | S2 a0 run 3 |
+| Same-metastore self-collaboration test room | **Settled: works.** ACTIVE in ~60–130 s. The invitee side is its own securable named `<room>_<alias>` (`display_name`) | S2 a, run 3 |
+| Sharing-identifier delimiter | **Settled.** `<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>` (colon-delimited); parser `_EXACT` + tests | S2 h, runs 1–3 |
+| Compliance profile on create | **Settled: request value ignored**, room reports the workspace's CSP (FEVM: disabled). Treat CSP as workspace-derived, read-only; preflight compares, never "applies". Cannot yet distinguish ignored vs inherited on a CSP-enabled workspace (re-test on a CSP workspace) | S2 b |
+| Packaged room via provider alias only | **Settled: works.** **Auto-approval rules are rejected in packaged mode** → plan-time validation error | S2 c |
+| `w.grants.update` on `CLEAN_ROOM` | **Settled: works** (grant + revoke `EXECUTE_CLEAN_ROOM_TASK`). `SHOW GRANTS ON CLEAN ROOM` is not valid SQL → Grants API only, no SQL fallback | S2 d |
+| Restricted egress + FQDN allowlist | **Settled: round-trips.** Default when no policy is sent is also `RESTRICTED_ACCESS` | S2 e |
+| Asset in-room naming | **Settled.** In-room `name` must be `<adding-collaborator-alias>.<schema>.<object>`; `local_name` = real `catalog.schema.object`; in-room volume path = `/Volumes/<alias>/<schema>/<volume>/…` | S2 f, run 3 |
+| Notebook approval in a two-party room | **Partly settled.** The author's own review is accepted by the API but does **not** approve (run blocked: "PENDING cannot be run"). The other collaborator must approve (run 4 tests approving from `<room>_partner_self`), or an auto-approval rule (non-packaged only) | S2 f run 3 → run 4 |
+| JAR UDF through `clean_rooms_notebook_task` end to end | Open (run never started in run 3) | S2 f run 4 |
+| Does replacing a JAR in the volume reset notebook approval? | Open; mitigated by never-overwrite + versioned names (A14) | S2 f run 4 |
+| Programmatic JAR analysis runs | **Confirmed not supported** (no clean-rooms JAR task in `jobs.Task`, SDK 0.173.0) → JAR UDF in a notebook | contract check |
+| JAR UDF in a packaged room, consumer-triggered | Packaged room accepts the JAR volume; true consumer run needs a **second metastore** (FEVM has others, e.g. aws us-west-2) | S2 g → Build 2 tst |
 | `clean_room_events` coverage of JAR runs | Docs conflict | Build 2 evidence cross-check |
-| Bundle schema accepts `clean_rooms_notebook_task` | Expected (job resource mirrors Jobs API); unverified | S6 (`bundle validate`) |
+| Bundle schema accepts `clean_rooms_notebook_task` | Expected; unverified | S6 (`bundle validate`) |
+
+SDK baseline moves to **databricks-sdk 0.173.0** (adds `creator`, `enable_shared_output`, `central_clean_room_id` on `CleanRoomRemoteDetail`; `display_name`, `organization_name` on `CleanRoomCollaborator`).
