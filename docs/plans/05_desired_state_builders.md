@@ -24,6 +24,8 @@ Design references for this session: L300 §2.
   - Packaged rooms: `package_provider_collaborator_alias` alone creates a packaged room; **auto-approval rules are rejected in packaged mode** (add a validation rule).
   - Compliance profile in the request is **ignored**; the room inherits the workspace's (FEVM: disabled). Treat it as a preflight check, not a create field.
   - Create takes ~60–110 s to ACTIVE.
+- **D3 (2026-12-09):** no groups. The room `owner` is `ResolvedManifest.owner` (first of `owners`); the other owners get `MANAGE` in `build_grant_changes`. Grant principals are users or service principals as written in the manifest.
+- **D4:** `build_output_catalog(m)` uses `ResolvedManifest.output_catalog` (default `<room>_output`, resolved by session 11).
 - Sharing identifier format confirmed: `<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>`; parser updated.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
@@ -45,3 +47,4 @@ Design references for this session: L300 §2.
 
 ## Dependencies
 - Session 01
+- Session 11: schema 1.2 model (`owners`, `owner`, `output_catalog`).

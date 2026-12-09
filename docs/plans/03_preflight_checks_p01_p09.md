@@ -18,12 +18,14 @@ Design references for this session: L200-A (Live preflight checks); L300 §5.1 (
 
 ## Known issues
 - **S2 run 5 (2026-12-09):** overwriting a JAR in place does not reset notebook approval, and a re-run with the old approved etag succeeds. P09 (JAR exists + sha256 + class-file major >= 61) must therefore be callable on its own so the run job can re-verify every JAR's sha256 immediately before each run and fail on mismatch, not just at plan time.
-- P07: the compliance profile is workspace-derived (the create request value is ignored), so P07 compares the workspace CSP with `expected_compliance_standards`.
+- P07: the compliance profile is workspace-derived (the create request value is ignored), so P07 compares the workspace CSP with `expected_compliance_standards`. FEVM's workspace CSP is disabled (spike b); the dev example passes `expected_compliance_standards: []` (session 11), so P07 passes there. Do not special-case targets in code.
+- **D3 (2026-12-09):** no groups. P06 checks the privileges of the manifest's principals (`owners`, from session 11's `ResolvedManifest`) instead of an owner group; principals are user emails or service principal application IDs.
+- P09 must stay importable as a standalone function: session 14 (`run-notebook`) calls it right before each run.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks
 1. One function per check returning `Finding`s (reuse `manifest/rules.py` Finding/Severity) with a fix hint.
-2. P01 CREATE CLEAN ROOM (or metastore admin) via effective permissions; P02 OpenSharing; P03 serverless probe; P04 supported region list (static, overridable); P05 Delta/managed Iceberg via tables.get; P06 owner-group privileges; P07 compliance profile match vs expected_compliance_standards; P08 notebook/JAR paths; P09 JAR exists + sha256 + class-file major ≥ 61.
+2. P01 CREATE CLEAN ROOM (or metastore admin) via effective permissions; P02 OpenSharing; P03 serverless probe; P04 supported region list (static, overridable); P05 Delta/managed Iceberg via tables.get; P06 owner principals' privileges (D3); P07 compliance profile match vs expected_compliance_standards; P08 notebook/JAR paths; P09 JAR exists + sha256 + class-file major ≥ 61.
 3. Also complete A05 (manifest cloud == creator workspace cloud) as a preflight finding.
 4. `run_preflight(ctx, manifest) -> list[Finding]` and `render_report(findings) -> (dict, markdown)`.
 5. Do not wire the CLI (session 08 does).
@@ -39,3 +41,4 @@ Design references for this session: L200-A (Live preflight checks); L300 §5.1 (
 
 ## Dependencies
 - Session 01
+- Session 11: `ResolvedManifest.owners`, schema 1.2.

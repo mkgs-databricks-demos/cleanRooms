@@ -24,10 +24,15 @@ Matthew Giglia | Field Engineering · v0.1.0.dev0 (Build 1, session S1)
 | Command | State |
 |---|---|
 | `cleanroomsdk validate` | Implemented: JSON Schema (A01) + rules A02–A15, offline |
-| `preflight` | S5 |
-| `plan` | S3 |
-| `approve`, `apply` | S4 |
-| `verify`, `evidence`, `copy-out`, `collaborator` | Build 2 |
+| `preflight` | Build 1, session 03 |
+| `plan` | Build 1, session 06 |
+| `approve`, `apply` | Build 1, sessions 04 and 07 |
+| `evidence`, `status` | Build 1, session 13 |
+| `copy-out`, `run-notebook` | Build 1, session 14 |
+| `collaborator` (kit) | Build 1, session 12 |
+| `verify` | Build 1, session 15 |
+
+Build 1 plan: [`docs/plans/INDEX.md`](docs/plans/INDEX.md) (16 sessions, 6 waves).
 
 ## Quick start
 ```bash

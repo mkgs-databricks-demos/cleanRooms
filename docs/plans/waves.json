@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Clean Rooms SDK (cleanroomsdk) Build 1: deterministic wheel + Bundle 1 deployment job. Build Waves author the code; the SDK runtime contains no Genie/agent calls.",
+  "description": "Clean Rooms SDK (cleanroomsdk) Build 1 (expanded 2026-12-09, decisions D1-D7): deterministic wheel (validate..apply, collaborator kit, verify, evidence/status, copy-out, run-notebook), Bundle 1 deployment + integration jobs, Bundle 2 room_ops, collaborator kit bundle, cleanroom-operator skill. Build Waves author the code; the SDK runtime contains no Genie/agent calls.",
   "workflow": {
     "mode": "git"
   },
@@ -41,11 +41,12 @@
     {
       "wave_id": "1-0",
       "build": "1",
-      "name": "Foundation: tests and CI",
+      "name": "Foundation: tests, CI and manifest schema 1.2",
       "manual_prereqs": [],
       "gate": [
         "All session status files have status: pass",
-        "scripts/run_tests.sh exits 0 (run it from build_root)"
+        "scripts/run_tests.sh exits 0 (run it from build_root)",
+        "cleanroomsdk validate passes for examples/two_party_approval/cleanroom.yml and examples/packaged_jar_provider/cleanroom.yml on targets dev and prd with the dev variables in examples/README.md"
       ],
       "required_checks": [
         "pytest"
@@ -63,6 +64,25 @@
             "tests/contract/**",
             ".gitignore",
             "pyproject.toml"
+          ],
+          "exclude_paths": [],
+          "depends_on": []
+        },
+        {
+          "session_id": "11",
+          "title": "Manifest schema 1.2: principals, approvers and outputs",
+          "plan_file": "11_manifest_schema_1_2_principals_and_outputs.md",
+          "scope": "Schema 1.2 for D3/D4: owners and approval.approvers principal lists (no groups), output_catalog default <room>_output, copy_outputs_to as catalog.schema, rules A16-A18, collaborator manifest subset; make examples/two_party_approval runnable on FEVM dev (self-invite vars, analyses/overlap.ipynb, partner kit manifest). Keep A01-A15.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/manifest/schema/**",
+            "src/cleanroomsdk/manifest/model.py",
+            "src/cleanroomsdk/manifest/loader.py",
+            "src/cleanroomsdk/manifest/rules.py",
+            "src/cleanroomsdk/manifest/__init__.py",
+            "examples/**",
+            "tests/unit/test_schema.py",
+            "tests/unit/test_loader_rules.py"
           ],
           "exclude_paths": [],
           "depends_on": []
@@ -120,7 +140,8 @@
           ],
           "exclude_paths": [],
           "depends_on": [
-            "01"
+            "01",
+            "11"
           ]
         },
         {
@@ -135,7 +156,8 @@
           ],
           "exclude_paths": [],
           "depends_on": [
-            "01"
+            "01",
+            "11"
           ]
         },
         {
@@ -150,7 +172,8 @@
           ],
           "exclude_paths": [],
           "depends_on": [
-            "01"
+            "01",
+            "11"
           ]
         }
       ]
@@ -158,7 +181,7 @@
     {
       "wave_id": "1-2",
       "build": "1",
-      "name": "Plan engine",
+      "name": "Plan engine and copy-out",
       "manual_prereqs": [
         {
           "session_id": "P2",
@@ -193,13 +216,37 @@
             "02",
             "05"
           ]
+        },
+        {
+          "session_id": "14",
+          "title": "Copy-out and the room operations bundle",
+          "plan_file": "14_copy_out_and_room_ops_bundle.md",
+          "scope": "Implement copy-out (skipped, exit 0, on the FEVM catalog-quota error) and run-notebook (clean_rooms_notebook_task, pinned etag, P09 re-check), the runs CLI register() contract, and Bundle 2 bundles/room_ops rendered from manifest jobs[] (L300 \u00a75). No live API calls.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/runs/**",
+            "bundles/room_ops/**",
+            "tests/unit/test_runs.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "02",
+            "03",
+            "05"
+          ]
+        }
+      ],
+      "validate_bundles": [
+        {
+          "root": "bundles/room_ops",
+          "target": "dev"
         }
       ]
     },
     {
       "wave_id": "1-3",
       "build": "1",
-      "name": "Apply executor",
+      "name": "Apply executor and evidence",
       "manual_prereqs": [],
       "gate": [
         "All session status files have status: pass",
@@ -219,11 +266,28 @@
             "src/cleanroomsdk/room/apply.py",
             "src/cleanroomsdk/assets.py",
             "src/cleanroomsdk/governance.py",
-            "src/cleanroomsdk/kit/**",
             "tests/unit/test_apply.py"
           ],
           "exclude_paths": [],
           "depends_on": [
+            "04",
+            "06"
+          ]
+        },
+        {
+          "session_id": "13",
+          "title": "Evidence pack and collaborator status board",
+          "plan_file": "13_evidence_pack_and_status_board.md",
+          "scope": "Implement evidence (every L200-E artifact, immutable per run, summary.md with hashes, system tables skipped with reason when unreadable) and the collaborator status board, plus the evidence CLI register() contract (evidence, status). No live API calls.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/evidence/**",
+            "tests/unit/test_evidence.py",
+            "tests/golden/evidence_summary.md"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "02",
             "04",
             "06"
           ]
@@ -233,12 +297,13 @@
     {
       "wave_id": "1-4",
       "build": "1",
-      "name": "CLI and Bundle 1",
+      "name": "CLI, Bundle 1, collaborator kit, verify and operator skill",
       "manual_prereqs": [],
       "gate": [
         "All session status files have status: pass",
         "scripts/run_tests.sh exits 0",
-        "cleanroomsdk --help lists validate, preflight, plan, approve, apply"
+        "cleanroomsdk --help lists validate, preflight, plan, approve, apply, verify, evidence, status, copy-out, run-notebook, collaborator",
+        "skills/cleanroom-operator/SKILL.md exists and tests/unit/test_operator_skill.py passes"
       ],
       "required_checks": [
         "pytest"
@@ -246,9 +311,9 @@
       "sessions": [
         {
           "session_id": "08",
-          "title": "CLI wiring for preflight, plan, approve, apply",
+          "title": "CLI wiring for all Build 1 commands",
           "plan_file": "08_cli_wiring_for_preflight_plan_approve_ap.md",
-          "scope": "Wire the preflight, plan, approve and apply commands to the modules from sessions 03, 04, 06, 07. Keep validate unchanged; leave Build 2 commands stubbed.",
+          "scope": "Wire preflight, plan, approve, apply (D1: --approved-plan-sha256 job-parameter path) to sessions 03/04/06/07, and call the register(subparsers) contract of evidence (13), runs (14), kit (12) and verify (15). Keep validate unchanged; no stubs remain.",
           "mode": "edit",
           "owned_paths": [
             "src/cleanroomsdk/cli.py",
@@ -259,14 +324,16 @@
             "03",
             "04",
             "06",
-            "07"
+            "07",
+            "13",
+            "14"
           ]
         },
         {
           "session_id": "09",
-          "title": "Bundle 1: room infrastructure and deployment job",
+          "title": "Bundle 1: room infrastructure, jobs and the dev integration cycle",
           "plan_file": "09_bundle_1_room_infrastructure_and_deploym.md",
-          "scope": "Author Bundle 1 (schemas, volumes, wheel artifact, the deployment job and an integration-test job) and the integration tests the job runs. Do not deploy.",
+          "scope": "Author Bundle 1 (schema, volumes, wheel artifact, cleanroomsdk_deploy with D1 job parameters, cleanroomsdk_integration_dev; D7 run_as variable) and tests/integration/run_dev_cycle.py implementing the D6 sweep plus the 8-step D5 cycle with a dry-run mode. Do not deploy.",
           "mode": "edit",
           "owned_paths": [
             "bundles/room_infra/**",
@@ -274,13 +341,70 @@
           ],
           "exclude_paths": [],
           "depends_on": [
-            "07"
+            "07",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "session_id": "12",
+          "title": "Collaborator kit (bundle and notebook mode)",
+          "plan_file": "12_collaborator_kit.md",
+          "scope": "Implement the kit generator, collaborator preflight/plan/apply/review reusing builders and the apply engine on the partner-side room, the bundles/collaborator_kit template, the notebook-mode notebook and the kit CLI register() contract. No live API calls.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/kit/**",
+            "bundles/collaborator_kit/**",
+            "tests/unit/test_kit.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "05",
+            "07",
+            "11"
+          ]
+        },
+        {
+          "session_id": "15",
+          "title": "Verify suite (V01\u2013V09)",
+          "plan_file": "15_verify_suite.md",
+          "scope": "Implement verify V01-V09 with disposable, always-cleaned-up probe assets, a target/room applicability matrix (dev subset; V03/V07 not_applicable on dev; V04/V05 skipped on the catalog quota), verify_report.json and the verify CLI register() contract. No live API calls.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/verify/**",
+            "tests/unit/test_verify.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "07",
+            "14"
+          ]
+        },
+        {
+          "session_id": "16",
+          "title": "`cleanroom-operator` Genie skill",
+          "plan_file": "16_cleanroom_operator_skill.md",
+          "scope": "Write skills/cleanroom-operator (SKILL.md + helper scripts that call only the wheel CLI; D1 approval rules; never approves) and the offline test tests/unit/test_operator_skill.py.",
+          "mode": "edit",
+          "owned_paths": [
+            "skills/cleanroom-operator/**",
+            "tests/unit/test_operator_skill.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": [
+            "07",
+            "13",
+            "14"
           ]
         }
       ],
       "validate_bundles": [
         {
           "root": "bundles/room_infra",
+          "target": "dev"
+        },
+        {
+          "root": "bundles/collaborator_kit",
           "target": "dev"
         }
       ]
@@ -292,7 +416,9 @@
       "manual_prereqs": [],
       "gate": [
         "All session status files have status: pass",
-        "scripts/run_tests.sh exits 0"
+        "scripts/run_tests.sh exits 0",
+        "The latest cleanroomsdk_integration_dev run in this build run succeeded, and its cycle_result.json on the runs volume shows steps 0-8 pass (step 6 copy-out may be skipped with reason catalog quota)",
+        "No clean room named crsdk_build_* exists after the run"
       ],
       "required_checks": [
         "pytest"
@@ -302,28 +428,40 @@
           "session_id": "10",
           "title": "Converge: deploy Bundle 1 to dev and run the integration cycle",
           "plan_file": "10_converge_deploy_bundle_1_to_dev_and_run_.md",
-          "scope": "Deploy bundles/room_infra to dev, run cleanroomsdk_integration_dev, read its output, fix code within owned paths and redeploy until the run succeeds (room created, re-run is a no-op, room deleted).",
+          "scope": "Deploy bundles/room_infra to dev, run cleanroomsdk_integration_dev, read cycle_result.json, fix code within owned paths and redeploy until one run passes the D5 bar: plan 09 steps 0-8 all pass (step 6 copy-out may be skipped on the catalog quota), room deleted; plus the offline bundle validates and run_tests.sh.",
           "mode": "converge",
           "owned_paths": [
-            "bundles/room_infra/**",
+            "bundles/**",
             "src/cleanroomsdk/**",
-            "tests/integration/**"
+            "tests/integration/**",
+            "examples/**"
           ],
           "exclude_paths": [],
           "depends_on": [
             "08",
-            "09"
+            "09",
+            "12",
+            "15",
+            "16"
           ],
           "runtime_targets": [
             "integration_dev"
           ],
-          "max_attempts": 4,
-          "timeout_minutes": 150
+          "max_attempts": 5,
+          "timeout_minutes": 180
         }
       ],
       "validate_bundles": [
         {
           "root": "bundles/room_infra",
+          "target": "dev"
+        },
+        {
+          "root": "bundles/collaborator_kit",
+          "target": "dev"
+        },
+        {
+          "root": "bundles/room_ops",
           "target": "dev"
         }
       ],
