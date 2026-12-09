@@ -3,7 +3,7 @@
 **Matthew Giglia | Field Engineering** · 2026-12-07 · Framework: `mbp/genie-build-waves` (git mode) · Manifest: [`waves.json`](waves.json) · Vars: [`build-waves.vars.json`](build-waves.vars.json)
 
 ## Overview
-Build 1 delivers the deterministic `cleanroomsdk` wheel (validate, preflight, plan, approve, apply) and Bundle 1 (schemas, volumes, deployment job, integration job), proven on FEVM dev by a converge wave that creates a same-metastore room from `examples/two_party_approval`, re-runs as a no-op, and deletes it. Build Waves author the code; the SDK runtime contains no Genie or agent calls (L100 §5.3). Build 2 and Build 3 are appended later as new waves (see `docs/build/BUILD_PLAN.md`).
+Build 1 delivers the deterministic `cleanroomsdk` wheel (validate, preflight, plan, approve, apply) and Bundle 1 (schemas, volumes, deployment job, integration job), proven on FEVM dev by a converge wave that creates a same-metastore room from `examples/two_party_approval`, re-runs as a no-op, and deletes it. Build Waves author the code; the SDK runtime contains no Genie or agent calls (L100 §5.3). Build 2 and Build 3 are appended later as new waves in this manifest.
 
 Branch: `mg-clean-rooms-sdk-build` (create from `mg-clean-rooms-sdk-docs`). Target: `dev` only.
 

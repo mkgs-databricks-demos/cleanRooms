@@ -11,7 +11,7 @@ Databricks Clean Rooms demos and the **Clean Rooms SDK** (`cleanroomsdk`).
 | `spikes/` | Throwaway notebooks that settle design unknowns (S2 spike) |
 | `setup/` | `fevm_dev_setup.py`: one-time FEVM dev setup (catalog, volumes, groups, grants, example data) |
 | `skills/` | Genie skills, including the `cleanroomsdk-builder` build skill |
-| `docs/` | Design (L100, L200 A–F, L300), diagrams, Build Waves plan (`docs/plans/`, framework format), roadmap (`docs/build/`), session logs |
+| `docs/` | Design (L100, L200 A–F, L300), diagrams, Build Waves plan (`docs/plans/`, framework format), spike research (`docs/research/`), session logs |
 
 ## Clean Rooms SDK
 

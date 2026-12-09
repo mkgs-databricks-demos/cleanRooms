@@ -17,7 +17,7 @@ Pure functions mapping ResolvedManifest to SDK request objects (L300 §2.1–§2
 Design references for this session: L300 §2.
 
 ## Known issues
-- **Confirmed by S2 spike run 3 (2026-12-09, `docs/research/2026-12-09_sdk_spike.md`):**
+- **Confirmed by S2 spike runs 3 and 5 (2026-12-09; final run 5 = `docs/research/2026-12-09_sdk_spike_1209080189a3.md`):**
   - `CleanRoomRemoteDetail.creator` is **output-only**. Never set it.
   - `collaborators` must contain a creator entry `CleanRoomCollaborator(collaborator_alias=<alias>, global_metastore_id=<own GMID>)` plus each invitee with `global_metastore_id`, `invite_recipient_email` and `invite_recipient_workspace_id` (shape S2). Creator without GMID is rejected.
   - Asset in-room names must use the **adding collaborator's alias as the catalog**: `name="<alias>.<schema>.<object>"`, with `*_local_details.local_name` = the real `catalog.schema.object` (error otherwise: "catalog name should match collaborator alias").

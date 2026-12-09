@@ -4,6 +4,8 @@
   "build_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms",
   "build_branch": "mg-clean-rooms-sdk-build",
   "manifest_path": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms/docs/plans/waves.json",
-  "skills_catalog": "TBD_CATALOG",
-  "skills_schema": "genie_build_skills"
+  "skills_catalog": "hls_fde_dev",
+  "skills_schema": "dev_matthew_giglia_build_waves",
+  "monitor_principal": "72bab3e9-303d-4443-b43e-9eaab474d8bb",
+  "monitor_job_level": "CAN_MANAGE_RUN"
 }

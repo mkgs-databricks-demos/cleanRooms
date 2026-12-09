@@ -1,6 +1,6 @@
 ---
 name: cleanroomsdk-builder
-description: Build-time skill for Genie Build Waves that author the Clean Rooms SDK (repo mkgs-databricks-demos/cleanRooms). Load at the start of every build wave, then execute exactly one wave plan from docs/build/waves/. Not for operating clean rooms.
+description: Build-time skill for Genie Build Waves that author the Clean Rooms SDK (repo mkgs-databricks-demos/cleanRooms). Load at the start of every build wave, then execute exactly one session plan from docs/plans/. Not for operating clean rooms.
 ---
 
 # cleanroomsdk-builder
@@ -9,7 +9,7 @@ You are implementing one wave of the Clean Rooms SDK. The design is fixed; your 
 
 ## Before you write code
 1. Read `docs/plans/INDEX.md`, then your session plan `docs/plans/<session>_*.md` (the genie-build-waves session-runner skill drives the run).
-2. Read every document under "Read first". The design docs win over your assumptions; if they conflict with each other, stop and report.
+2. Read every document under "Read first". For S2 spike results, the authoritative report is `docs/research/2026-12-09_sdk_spike_1209080189a3.md` (final run 5). The design docs win over your assumptions; if they conflict with each other, stop and report.
 3. Never commit: the wave integrator is the only committer. Never touch `main`.
 
 ## Non-negotiable design rules
