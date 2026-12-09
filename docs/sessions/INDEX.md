@@ -1,5 +1,7 @@
 # Session index
 
+- 2026-12-09 — wave 1-2 · session 14 — [Copy-out and the room operations bundle](2026-12-09_w1-2-14-copy-out-room-ops.md) · edit · pass
+- 2026-12-09 — wave 1-2 · session 06 — [Diff and deterministic plan](2026-12-09_w1-2-06-diff-and-deterministic-plan.md) · edit · pass
 - 2026-12-09 — wave 1-1 · session 05 — [Desired-state builders](2026-12-09_w1-1-05-desired-state-builders.md) · edit · pass
 - 2026-12-09 — wave 1-1 · session 04 — [Approval gate](2026-12-09_w1-1-04-approval-gate.md) · edit · pass
 - 2026-12-09 — wave 1-1 · session 03 — [Preflight checks P01–P09](2026-12-09_w1-1-03-preflight-checks.md) · edit · pass

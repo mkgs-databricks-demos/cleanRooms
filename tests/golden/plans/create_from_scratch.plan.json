@@ -1,0 +1,208 @@
+{
+  "actions": [
+    {
+      "destructive": false,
+      "detail": {
+        "comment": "Cohort overlap study between creator and partner_a",
+        "enable_shared_output": true,
+        "name": "study_xyz",
+        "owner": "owner@example.com",
+        "remote_detailed_info": {
+          "cloud_vendor": "aws",
+          "collaborators": [
+            {
+              "collaborator_alias": "creator",
+              "global_metastore_id": "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+            },
+            {
+              "collaborator_alias": "partner_a",
+              "global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111",
+              "invite_recipient_email": "steward@partner-a.example.com",
+              "invite_recipient_workspace_id": 1234567890123456
+            }
+          ],
+          "egress_network_policy": {
+            "internet_access": {
+              "restriction_mode": "RESTRICTED_ACCESS"
+            }
+          },
+          "region": "us-east-1"
+        }
+      },
+      "field_class": [
+        "MUTABLE_ROOM"
+      ],
+      "name": "study_xyz",
+      "note": "create_and_wait, then assert fixed settings",
+      "op": "create",
+      "phase": 0,
+      "rank": 0,
+      "seq": 1,
+      "type": "room"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "asset_type": "TABLE",
+        "local_name": "main_cr.study.cohort"
+      },
+      "field_class": [
+        "MUTABLE_ASSET"
+      ],
+      "name": "creator.study.cohort",
+      "note": "",
+      "op": "add",
+      "phase": 2,
+      "rank": 0,
+      "seq": 2,
+      "type": "TABLE"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "asset_type": "VIEW",
+        "local_name": "main_cr.study.cohort_summary"
+      },
+      "field_class": [
+        "MUTABLE_ASSET"
+      ],
+      "name": "creator.study.cohort_summary",
+      "note": "",
+      "op": "add",
+      "phase": 2,
+      "rank": 0,
+      "seq": 3,
+      "type": "VIEW"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "asset_type": "NOTEBOOK_FILE",
+        "content_sha256": "633d3ac6aab86f3977eb48a82d48573f6a785355e2f0248865fe04df156e3094",
+        "description": "Patient-key overlap counts with small-cell suppression",
+        "environment_version": "4",
+        "runners": [
+          "partner_a"
+        ]
+      },
+      "field_class": [
+        "MUTABLE_ASSET"
+      ],
+      "name": "overlap",
+      "note": "",
+      "op": "add",
+      "phase": 2,
+      "rank": 2,
+      "seq": 4,
+      "type": "NOTEBOOK_FILE"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "catalog_name": "study_xyz_output"
+      },
+      "field_class": [
+        "MUTABLE_GOV"
+      ],
+      "name": "study_xyz_output",
+      "note": "create-once; skipped (not failed) on the FEVM catalog quota",
+      "op": "create",
+      "phase": 3,
+      "rank": 0,
+      "seq": 5,
+      "type": "output_catalog"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "add": [
+          "BROWSE"
+        ],
+        "principal": "browser@example.com"
+      },
+      "field_class": [
+        "MUTABLE_GOV"
+      ],
+      "name": "browser@example.com",
+      "note": "",
+      "op": "grant",
+      "phase": 5,
+      "rank": 0,
+      "seq": 6,
+      "type": "grant"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "add": [
+          "MODIFY_CLEAN_ROOM"
+        ],
+        "principal": "reviewer@example.com"
+      },
+      "field_class": [
+        "MUTABLE_GOV"
+      ],
+      "name": "reviewer@example.com",
+      "note": "",
+      "op": "grant",
+      "phase": 5,
+      "rank": 0,
+      "seq": 7,
+      "type": "grant"
+    },
+    {
+      "destructive": false,
+      "detail": {
+        "add": [
+          "EXECUTE_CLEAN_ROOM_TASK"
+        ],
+        "principal": "runner@example.com"
+      },
+      "field_class": [
+        "MUTABLE_GOV"
+      ],
+      "name": "runner@example.com",
+      "note": "",
+      "op": "grant",
+      "phase": 5,
+      "rank": 0,
+      "seq": 8,
+      "type": "grant"
+    }
+  ],
+  "allow_destructive": false,
+  "author": "planner@example.com",
+  "created_at": "2026-12-09T12:00:00Z",
+  "destructive_actions": [],
+  "fixed_drift": [],
+  "fixed_settings": {
+    "name": "study_xyz",
+    "remote_detailed_info.cloud_vendor": "aws",
+    "remote_detailed_info.collaborators": [
+      {
+        "alias": "creator",
+        "global_metastore_id": "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+      },
+      {
+        "alias": "partner_a",
+        "email": "steward@partner-a.example.com",
+        "global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111"
+      }
+    ],
+    "remote_detailed_info.egress_network_policy": {
+      "allowed_internet_destinations": [],
+      "restriction_mode": "RESTRICTED_ACCESS"
+    },
+    "remote_detailed_info.package_provider_collaborator_alias": null,
+    "remote_detailed_info.region": "us-east-1"
+  },
+  "live_snapshot_sha256": "24afdf2fab56e1f7ca290d9648ff6e9fad51bcc9d5353b781d6c118287d3c7b3",
+  "manifest_sha256": "794ef2696ab6c395f09c183bd55dac7a3f13c7fa198e1d0a37ed3575916f2610",
+  "plan_id": "2026-12-09T12-00-00Z_e012e1",
+  "plan_sha256": "e012e1349d6bc1231b288e6c6a1658c4a162314fc7a38dfcb57bba24b7a1831d",
+  "plan_version": 1,
+  "room": "study_xyz",
+  "room_exists": false,
+  "target": "dev",
+  "warnings": []
+}

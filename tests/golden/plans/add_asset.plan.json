@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "destructive": false,
+      "detail": {
+        "asset_type": "VIEW",
+        "local_name": "main_cr.study.cohort_summary"
+      },
+      "field_class": [
+        "MUTABLE_ASSET"
+      ],
+      "name": "creator.study.cohort_summary",
+      "note": "",
+      "op": "add",
+      "phase": 2,
+      "rank": 0,
+      "seq": 1,
+      "type": "VIEW"
+    }
+  ],
+  "allow_destructive": false,
+  "author": "planner@example.com",
+  "created_at": "2026-12-09T12:00:00Z",
+  "destructive_actions": [],
+  "fixed_drift": [],
+  "fixed_settings": {
+    "name": "study_xyz",
+    "remote_detailed_info.cloud_vendor": "aws",
+    "remote_detailed_info.collaborators": [
+      {
+        "alias": "creator",
+        "global_metastore_id": "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+      },
+      {
+        "alias": "partner_a",
+        "email": "steward@partner-a.example.com",
+        "global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111"
+      }
+    ],
+    "remote_detailed_info.egress_network_policy": {
+      "allowed_internet_destinations": [],
+      "restriction_mode": "RESTRICTED_ACCESS"
+    },
+    "remote_detailed_info.package_provider_collaborator_alias": null,
+    "remote_detailed_info.region": "us-east-1"
+  },
+  "live_snapshot_sha256": "c65a048dcc5347c2c6f7b168703901167cd91fad53650cec71d5b7e1f8b3c848",
+  "manifest_sha256": "794ef2696ab6c395f09c183bd55dac7a3f13c7fa198e1d0a37ed3575916f2610",
+  "plan_id": "2026-12-09T12-00-00Z_11a2e1",
+  "plan_sha256": "11a2e15247c20cb8ec67b7029d741733b4300259b332d168316113bebf4475e7",
+  "plan_version": 1,
+  "room": "study_xyz",
+  "room_exists": true,
+  "target": "dev",
+  "warnings": []
+}
