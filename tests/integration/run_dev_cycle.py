@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import inspect
 import io
 import json
 import re
@@ -35,7 +36,17 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+
+def _this_file() -> Path:
+    """Path of this script. Serverless spark_python_task execs the file without ``__file__``,
+    but the compiled code object still carries the real filename."""
+    try:
+        return Path(__file__).resolve()
+    except NameError:
+        return Path(inspect.currentframe().f_code.co_filename).resolve()
+
+
+REPO_ROOT = _this_file().parents[2]
 EXAMPLE_DIR = REPO_ROOT / "examples" / "two_party_approval"
 SWEEP_PREFIXES = ("crsdk_build_", "crsdk_spike_", "crsdk_probe_")
 PARTNER_ALIAS = "partner_a"
@@ -314,6 +325,11 @@ class DevCycle:
 
         gone = {}
         for name in (self.proom, self.room):
+            # Delete only rooms that exist: deleting a missing room returns PermissionDenied, not NotFound.
+            try:
+                self.w.clean_rooms.get(name)
+            except NotFound:
+                continue
             try:
                 self.w.clean_rooms.delete(name)
             except NotFound:

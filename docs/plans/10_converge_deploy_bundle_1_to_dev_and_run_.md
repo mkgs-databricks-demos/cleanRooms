@@ -17,6 +17,9 @@ Deploy bundles/room_infra to dev, run cleanroomsdk_integration_dev, read its out
 Design references for this session: L100 §10 Build 1 exit criteria; docs/plans/INDEX.md D4, D5, D6; plan 09 task 4 (the cycle steps).
 
 ## Known issues
+- **D8 (owner, 2026-12-09):** run 118816615249171 attempt 4's re-plan proposed deleting an auto-approval rule `partner_a -> creator` that is on the live room but not in the manifest. Decision: the diff ignores undeclared auto-approval rules (warning `unmanaged_auto_approval_rule` in plan and evidence, never a delete, not counted against the no-op). Implement it in `src/cleanroomsdk/room/diff.py` with a unit test.
+- Remaining attempt-4 failures to fix (from `.build-status/118816615249171/10.json`): create should set `enable_shared_output` as the manifest wants; notebook asset runners `[] -> [partner_a]` and the three clean room grants are re-proposed (fix apply or snapshot read-back so they converge); `pending_actions` reads the action count from `plan --json` instead of `plan.json`; `workspace_id` from a string `${var}` fails schema A01 in `collaborator generate` and `evidence` (coerce or relax the type); `run_dev_cycle.py` must pass `--manifest` to `verify`.
+- Attempts 1-3 fixes (`run_dev_cycle.py` `__file__` fallback and room-only cleanup, room volume created on first write in `approval/file_provider.py`, raw `.ipynb` FILE export via a temporary notebook in `room/apply.py`) are committed on the branch.
 - **D4 probe (2026-12-09):** `create_output_catalog` fails on FEVM's 5,000-catalog quota; expect apply `skipped_quota` and copy-out `skipped (catalog quota)`. Do not try to free catalogs or change quotas.
 - Partner reviews must come from the partner-side securable `<room>_partner_a` (spike f).
 - `system.access.clean_room_events` may be unreadable: the evidence pack records it as skipped, which is acceptable.

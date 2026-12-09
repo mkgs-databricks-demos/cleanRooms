@@ -75,8 +75,28 @@ class VolumeFileStore:
         return resp.contents.read().decode("utf-8")
 
     def write_text(self, path: str, text: str) -> None:
-        self._w.files.create_directory(posixpath.dirname(path))
+        from databricks.sdk.errors import NotFound
+        try:
+            self._w.files.create_directory(posixpath.dirname(path))
+        except NotFound:
+            # The room's volume (`<catalog>.cleanrooms.<room>`) is created on first write.
+            self._ensure_volume(path)
+            self._w.files.create_directory(posixpath.dirname(path))
         self._w.files.upload(path, io.BytesIO(text.encode("utf-8")), overwrite=True)
+
+    def _ensure_volume(self, path: str) -> None:
+        """Create the managed volume named by `/Volumes/<catalog>/<schema>/<volume>/...` if it is missing."""
+        from databricks.sdk.errors import AlreadyExists, ResourceAlreadyExists
+        from databricks.sdk.service.catalog import VolumeType
+        parts = path.split("/")
+        if len(parts) < 5 or parts[0] != "" or parts[1] != "Volumes":
+            raise ValueError(f"not a UC volume path: {path!r}")
+        catalog, schema, volume = parts[2], parts[3], parts[4]
+        try:
+            self._w.volumes.create(catalog_name=catalog, schema_name=schema, name=volume,
+                                   volume_type=VolumeType.MANAGED)
+        except (AlreadyExists, ResourceAlreadyExists):
+            pass
 
 
 # ---------------------------------------------------------------------------------------------- helpers
