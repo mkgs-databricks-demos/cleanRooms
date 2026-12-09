@@ -66,7 +66,9 @@ STEPS: tuple[tuple[int, str, str], ...] = (
 
 
 class StepFailed(Exception):
-    pass
+    def __init__(self, message: str, detail: dict | None = None):
+        super().__init__(message)
+        self.detail = detail or {}
 
 
 @dataclass
@@ -222,7 +224,7 @@ class DevCycle:
             import traceback
 
             traceback.print_exc()  # the full stack goes to the task log for diagnosis
-            status, reason, detail = "fail", f"{type(e).__name__}: {e}", {}
+            status, reason, detail = "fail", f"{type(e).__name__}: {e}", dict(getattr(e, "detail", {}) or {})
         self.results.append(StepResult(n, name, status, reason, detail, round(time.monotonic() - t0, 1)))
         print(f"[step {n} {name}] {status} {reason}")
         return status != "fail"
@@ -300,13 +302,42 @@ class DevCycle:
     def run(self) -> dict:
         # overlap's only runner is partner_a, so the run is submitted from the partner-side securable
         # (creator-side submit: "Caller collaborator is not permitted to run this notebook", run 899444034866519)
-        _, res = self._cli(["run-notebook", "--room", self.proom, "--notebook", NOTEBOOK,
-                            "--etag", self.state["etag"], "--wait-minutes", "60", "--json"])
+        # --manifest merges the job's parameters; min_cell_size is also passed explicitly (an unbound
+        # :min_cell_size failed the overlap run in 1464350058035)
+        try:
+            _, res = self._cli(["run-notebook", "--room", self.proom, "--notebook", NOTEBOOK,
+                                "--etag", self.state["etag"], "--param", "min_cell_size=11",
+                                "--wait-minutes", "60", *self.common, "--json"])
+        except StepFailed as e:
+            raise StepFailed(str(e), {"diagnostics": self.run_diagnostics()}) from e
         state = str(find_key(res, "result_state") or "")
         if "SUCCESS" not in state.upper():
-            raise StepFailed(f"notebook run result_state={state!r}")
+            raise StepFailed(f"notebook run result_state={state!r}", {"diagnostics": self.run_diagnostics()})
         self.state["run"] = res
         return {"result_state": state, "run_id": find_key(res, "run_id")}
+
+    def run_diagnostics(self) -> dict:
+        """Task-run entries and the clean room run's error text, read before cleanup deletes the room."""
+        from cleanroomsdk.runs.notebook import _output_error
+
+        out: dict[str, Any] = {}
+        for name in (self.proom, self.room):
+            try:
+                entries = [r.as_dict() for r in self.w.clean_room_task_runs.list(name, notebook_name=NOTEBOOK)]
+            except Exception as e:  # noqa: BLE001 - diagnostics only
+                out[name] = {"error": f"{type(e).__name__}: {e}"}
+                continue
+            for ent in entries:
+                info = ent.get("collaborator_job_run_info") or {}
+                crun = info.get("collaborator_task_run_id") or info.get("collaborator_job_run_id")
+                if crun:
+                    try:
+                        ent["run_error"] = _output_error(self.w, crun)
+                    except Exception as e:  # noqa: BLE001 - diagnostics only
+                        ent["run_error"] = f"unavailable: {type(e).__name__}: {e}"
+            out[name] = {"task_runs": entries}
+        print(f"[step 5 diagnostics] {json.dumps(out, default=str)[:6000]}")
+        return out
 
     def copy_out(self) -> dict:
         res = self.state.get("run") or {}
@@ -412,4 +443,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Serverless spark_python_task fails the task on any SystemExit, even code 0 (run 1056458548317117:
+    # all steps pass, task FAILED with "SystemExit: 0"), so exit only on failure.
+    _rc = main()
+    if _rc:
+        sys.exit(_rc)

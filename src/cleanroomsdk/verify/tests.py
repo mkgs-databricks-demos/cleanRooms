@@ -227,9 +227,10 @@ def _require_sql(env: VerifyEnv) -> SqlExecutor:
     return env.sql
 
 
-def _approved_probe(env: VerifyEnv, c: Cleanup, test_id: str, **values: str) -> tuple[str, dict]:
+def _approved_probe(env: VerifyEnv, c: Cleanup, test_id: str, probe: str = "v01_probe",
+                    **values: str) -> tuple[str, dict]:
     name = probe_name(env, test_id)
-    live = add_probe_notebook(env, c, name, render_probe("v01_probe", marker=name, **values))
+    live = add_probe_notebook(env, c, name, render_probe(probe, marker=name, **values))
     return name, approve(env, name, live)
 
 
@@ -281,7 +282,8 @@ def v03(env: VerifyEnv, c: Cleanup) -> VerifyResult:
 def v04(env: VerifyEnv, c: Cleanup) -> VerifyResult:
     catalog = output_catalog_or_skip(env)
     sql = _require_sql(env)
-    name, live = _approved_probe(env, c, "V04")
+    # the output probe writes a table: a run that writes nothing records no output schema (run 1464350058035)
+    name, live = _approved_probe(env, c, "V04", probe="v04_output_probe")
     ok, run = trigger(env, name, etag_of(live))
     schema = run.get("output_schema_name")
     ev = {"notebook": name, "output_catalog": catalog, "run": run}
@@ -301,7 +303,7 @@ def v04(env: VerifyEnv, c: Cleanup) -> VerifyResult:
 
 def v05(env: VerifyEnv, c: Cleanup) -> VerifyResult:
     output_catalog_or_skip(env)
-    name, live = _approved_probe(env, c, "V05")
+    name, live = _approved_probe(env, c, "V05", probe="v04_output_probe")
     ok1, r1 = trigger(env, name, etag_of(live))
     ok2, r2 = trigger(env, name, etag_of(live))
     s1, s2 = r1.get("output_schema_name"), r2.get("output_schema_name")

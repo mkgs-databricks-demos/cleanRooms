@@ -108,6 +108,12 @@ def _row_table_name(row: Any) -> str:
     return row[1] if len(row) > 1 else row[0]
 
 
+def _target_schema_missing(err: BaseException | str, catalog: str, schema: str) -> bool:
+    """True for ``SCHEMA_NOT_FOUND`` naming the copy target ``catalog.schema``."""
+    text = str(err)
+    return "SCHEMA_NOT_FOUND" in text and f"{catalog}.{schema}".replace("`", "") in text.replace("`", "")
+
+
 def lineage_properties(room: str, source: str, run_id: str, etag: str | None) -> dict[str, str]:
     props = {"cleanroomsdk.room": room, "cleanroomsdk.source": source, "cleanroomsdk.run_id": run_id}
     if etag:
@@ -181,7 +187,11 @@ def copy_out(ctx: Any, room: str, from_catalog: str | None, from_schema: str | N
         src, tgt = q(from_catalog, from_schema, name), q(to_catalog, to_schema, name)
         props = lineage_properties(room, f"{source}.{name}", run_id, etag)
         last: Exception | None = None
-        for m in ([method] if method == "ctas" else [method, "ctas"]):
+        schema_created = False
+        methods = [method] if method == "ctas" else [method, "ctas"]
+        i = 0
+        while i < len(methods):
+            m = methods[i]
             try:
                 for stmt in copy_statements(src, tgt, m, props):
                     sql(stmt)
@@ -191,7 +201,18 @@ def copy_out(ctx: Any, room: str, from_catalog: str | None, from_schema: str | N
             except Exception as e:  # noqa: BLE001 - try CTAS, then fail
                 if is_quota_or_absent(e, from_catalog):
                     return skipped(str(e))
+                if not schema_created and _target_schema_missing(e, to_catalog, to_schema):
+                    # the governed target schema is created on first use (run-as needs CREATE SCHEMA on
+                    # the catalog, tests/integration/README.md); retry the same method once
+                    # (SCHEMA_NOT_FOUND `hls_fde_dev.study_results` in run 52598361315522)
+                    schema_created = True
+                    try:
+                        sql(f"CREATE SCHEMA IF NOT EXISTS {q(to_catalog, to_schema)}")
+                    except Exception as ce:  # noqa: BLE001 - reported as the copy failure
+                        return failed(f"creating target schema {to}: {ce}")
+                    continue
                 last = e
+                i += 1
         if last is not None:
             return failed(f"copying {source}.{name} to {to}: {last}")
     return res

@@ -10,7 +10,7 @@ import json
 import re
 from importlib import resources
 
-PROBES = ("v01_probe", "v06_egress_probe", "v09_jar_probe")
+PROBES = ("v01_probe", "v04_output_probe", "v06_egress_probe", "v09_jar_probe")
 _PLACEHOLDER_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
 _SAFE_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/\-]*$")
 

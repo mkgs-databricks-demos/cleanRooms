@@ -112,6 +112,9 @@ def run_notebook(w: Any, room: str, notebook: str, etag: str | None = None,
         if has_blocking(findings):
             raise ManifestError(f"P09 failed for notebook '{notebook}'; run not submitted", findings)
         job = find_job(manifest, notebook) or {}
+        # the manifest job's parameters are the defaults; caller --param values win (an unbound
+        # :min_cell_size failed the overlap run as "Workload failed due to a user error", run 1464350058035)
+        params = merge_params(job.get("parameters"), params)
         if not etag and job.get("pin_etag", True):
             try:
                 etag = current_etag(w, room, notebook)
@@ -131,25 +134,79 @@ def run_notebook(w: Any, room: str, notebook: str, etag: str | None = None,
         raise
     except Exception as e:  # noqa: BLE001 - submit / wait failures (including a failed run) are remote
         raise RemoteError(f"run of notebook '{notebook}' in '{room}' failed: {e}"
-                          f"{_task_error(w, result.run_id)}") from e
+                          f"{_task_error(w, result.run_id, room, notebook)}") from e
     _fill_from_run(w, run, result)
     return result
 
 
-def _task_error(w: Any, run_id: int | None) -> str:
-    """The failed task's own error text (the wait error only says "see run output"); '' if unreadable."""
-    if not run_id:
-        return ""
-    try:
-        tasks = getattr(w.jobs.get_run(run_id), "tasks", None) or []
-        if not tasks:
-            return ""
-        out = w.jobs.get_run_output(tasks[0].run_id)
-    except Exception as e:  # noqa: BLE001 - diagnostics only; the run failure is still raised
-        return f" (task output unavailable: {e})"
+def merge_params(defaults: Mapping[str, Any] | None, overrides: Mapping[str, Any] | None) -> dict[str, str]:
+    """Manifest job ``parameters`` under caller values (pure); every key and value as a string."""
+    out = {str(k): str(v) for k, v in (defaults or {}).items()}
+    out.update({str(k): str(v) for k, v in (overrides or {}).items()})
+    return out
+
+
+def _as_dict(x: Any) -> dict:
+    if isinstance(x, dict):
+        return x
+    return x.as_dict() if hasattr(x, "as_dict") else {}
+
+
+def find_task_run(w: Any, room: str, notebook: str, run_id: int | None = None,
+                  task_run_id: int | None = None) -> dict:
+    """The room's task-run entry for one notebook run (``clean_room_task_runs.list``, L300 §5), as a dict.
+
+    Matches the collaborator job/task run id to ``run_id`` / ``task_run_id``; without a match, the most
+    recent entry for the notebook. ``{}`` when the room lists none. The clean room records the output
+    schema and the run's own job run (``collaborator_job_run_info``) here, not on the submitted run.
+    """
+    entries = [_as_dict(r) for r in w.clean_room_task_runs.list(room, notebook_name=notebook)]
+    entries = [e for e in entries if not e.get("notebook_name") or e.get("notebook_name") == notebook]
+    ids = {str(i) for i in (run_id, task_run_id) if i}
+    for e in entries:
+        info = e.get("collaborator_job_run_info") or {}
+        if ids & {str(info.get("collaborator_job_run_id")), str(info.get("collaborator_task_run_id"))}:
+            return e
+    return max(entries, key=lambda e: int(e.get("start_time") or 0), default={})
+
+
+def _output_error(w: Any, run_id: Any) -> str:
+    out = w.jobs.get_run_output(int(run_id))
     err = (getattr(out, "error", None) or "").strip()
     trace = (getattr(out, "error_trace", None) or "").strip()
     return (f"; task error: {err}" if err else "") + (f"; trace tail: {trace[-1500:]}" if trace else "")
+
+
+def _task_error(w: Any, run_id: int | None, room: str | None = None, notebook: str | None = None) -> str:
+    """The failed run's error text (the wait error only says "see run output"); '' if unreadable.
+
+    The notebook executes as the clean room's own job run, so its error is read from the task-run entry's
+    ``collaborator_job_run_info`` as well as from the submitted task.
+    """
+    if not run_id:
+        return ""
+    text = ""
+    task_run_id = None
+    try:
+        tasks = getattr(w.jobs.get_run(run_id), "tasks", None) or []
+        if tasks:
+            task_run_id = tasks[0].run_id
+            text = _output_error(w, task_run_id)
+    except Exception as e:  # noqa: BLE001 - diagnostics only; the run failure is still raised
+        text = f" (task output unavailable: {e})"
+    if room and notebook:
+        try:
+            entry = find_task_run(w, room, notebook, run_id, task_run_id)
+            info = entry.get("collaborator_job_run_info") or {}
+            crun = info.get("collaborator_task_run_id") or info.get("collaborator_job_run_id")
+            state = entry.get("notebook_job_run_state") or {}
+            if state.get("state_message"):
+                text += f"; clean room run state: {state.get('state_message')}"
+            if crun:
+                text += f"; clean room run {crun}{_output_error(w, crun) or ' (no error text)'}"
+        except Exception as e:  # noqa: BLE001 - diagnostics only
+            text += f" (clean room run unavailable: {e})"
+    return text
 
 
 def _fill_from_run(w: Any, run: Any, result: NotebookRunResult) -> None:
@@ -180,3 +237,25 @@ def _fill_from_run(w: Any, run: Any, result: NotebookRunResult) -> None:
         result.output_catalog = osi.catalog_name
         result.output_schema_name = osi.schema_name
         result.output_schema_expiration_time = osi.expiration_time
+    if not result.output_schema_name:
+        _fill_from_task_runs(w, result)
+
+
+def _fill_from_task_runs(w: Any, result: NotebookRunResult) -> None:
+    """Output schema from the room's task-run entry (L300 §5) when the Jobs run output has none."""
+    try:
+        entry = find_task_run(w, result.room, result.notebook, result.run_id, result.task_run_id)
+    except Exception as e:  # noqa: BLE001 - the run itself finished; record and carry on
+        result.state_message = f"{result.state_message or ''} (task runs unavailable: {e})".strip()
+        return
+    name = entry.get("output_schema_name") or entry.get("shared_output_schema_name")
+    if name:
+        result.output_schema_name = name
+        exp = entry.get("output_schema_expiration_time") or entry.get("shared_output_schema_expiration_time")
+        result.output_schema_expiration_time = int(exp) if exp is not None else None
+        if not result.output_catalog:
+            try:  # the task-run entry names only the schema; the catalog is the room's output catalog
+                oc = getattr(w.clean_rooms.get(result.room), "output_catalog", None)
+                result.output_catalog = getattr(oc, "catalog_name", None)
+            except Exception:  # noqa: BLE001 - optional; copy-out then reports the missing catalog
+                pass
