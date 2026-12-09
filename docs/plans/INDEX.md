@@ -51,16 +51,18 @@ Manual prerequisites: **P2** S2 SDK spike run on FEVM (W00) ([plan](P2_sdk_spike
 |---|---|---|---|---|
 | 10 | Converge: deploy Bundle 1 to dev and run the integration cycle | converge | 08, 09 | [10_converge_deploy_bundle_1_to_dev_and_run_.md](10_converge_deploy_bundle_1_to_dev_and_run_.md) |
 
-## Decisions (confirm before the first run)
-| # | Decision | Proposed default |
+## Decisions (confirmed by the owner 2026-12-09)
+| # | Decision | Confirmed |
 |---|---|---|
-| D1 | Approval flow | Two-run model: run 1 stops at `approval_gate` (exit 30) after writing the plan; a named approver runs `approve`; run 2 applies. One job definition. |
-| D2 | Collaborator kit | Both bundle mode and notebook mode (Build 2). |
-| D3 | Groups | **Account-level** groups `cr_owners_<env>`, `cr_approvers_<env>`, `cr_runners_<env>`, `cr_reviewers_<env>` (UC cannot grant to workspace-local groups; confirmed 2026-12-08). Dev may use user emails per role until the account groups exist. |
-| D4 | Catalog | A `catalog` bundle variable. FEVM dev uses the existing **`hls_fde_dev`** (the FEVM metastore is at its 5,000-catalog quota); schema `cleanrooms` for SDK state, `study` for example data. Other environments follow `<business_function>_<env>`. |
-| D5 | Build 1 done | L100 §10: room created from the manifest with no manual steps; re-run is a no-op (wave 1-5 runtime gate). |
-| D7 | Run-as identity | **FEVM dev and demos:** jobs run as the deploying user (Matt has CREATE CLEAN ROOM; the FEVM Vending Machine grants metastore privileges to users only, not service principals). **Customer tst/prd:** a service principal with CREATE CLEAN ROOM granted by the customer's metastore admin. Demo separation of duties is shown with the `prd` policy rejecting a self-approval, not with a second identity. |
-| D6 | Integration rooms | `crsdk_build_<run>` names, deleted in `finally`, dev only. |
+| D1 | Approval flow | Two runs of one job definition. Run 1 writes the plan and stops at `approval_gate` (exit 30). **Run 2 takes the job parameter `approved_plan_sha256`**: the triggering principal is the approver (must be in `approval.approvers`, and not the planner when `separation_of_duties` is on); the gate then writes `approval.json` itself as evidence. `cleanroomsdk approve` stays as the offline alternative (writes `approval.json` that run 2 reads). Dev policy (`required: false`) skips the gate. |
+| D2 | Collaborator kit | **In Build 1.** Bundle mode and notebook mode. Kit generator + `collaborator preflight / plan / apply / review`, both delivery modes. Wave 1-5 runs notebook mode for real on the self-invited partner side (same metastore); bundle mode gets `bundle validate` only; two-metastore test stays in tst. Build 1 also takes **`verify`, `evidence` (with the collaborator status board), `copy-out` and the `cleanroom-operator` skill** (previously Build 2). |
+| D3 | Principals | **No groups in Build 1.** The manifest lists users and service principals per role (owners, approvers, runners, reviewers, browsers); grants target those principals directly. Schema change: `approval.approvers` list and an owners list replacing `owner_group`. |
+| D4 | Catalog and output | A `catalog` bundle variable; FEVM dev uses **`hls_fde_dev`** (schemas `cleanrooms`, `study`); other environments `<business_function>_<env>`. `output_catalog` stays a real catalog name (default `<room>_output`, created right after the room via `create_output_catalog`); `copy_outputs_to` is a `catalog.schema` the SDK reads the output tables into. **Probe 2026-12-09:** on FEVM `create_output_catalog` fails with "estimated count: 5000, limit: 5000". So on that error the integration cycle records copy-out as `skipped (catalog quota)`, not failed, and continues. |
+| D5 | Build 1 done | One wave 1-5 integration run on dev passes all of: (1) preflight, plan, gate (dev policy), apply creates the room; (2) re-plan is a no-op; (3) kit generated, notebook mode runs on the partner side (grants + one partner asset) and `collaborator review` approves the notebook; (4) `verify` passes with no drift; (5) the example notebook runs; (6) copy-out passes or is skipped on the catalog quota; (7) `evidence` writes the bundle and the status board shows partner_self joined with assets contributed; (8) the room is deleted in `finally`. Plus offline checks: the `cleanroom-operator` skill loads and lists its commands; bundle-mode kit passes `bundle validate`. |
+| D6 | Integration rooms | `crsdk_build_<run>` names, deleted in `finally`, dev only. The integration job first sweeps rooms owned by the run-as user named `crsdk_build_*`, `crsdk_spike_*` or `crsdk_probe_*` and older than 6 hours. |
+| D7 | Run-as identity | `run_as` is a **bundle variable**: dev = the deploying user (has CREATE CLEAN ROOM; FEVM grants metastore privileges to users only); tst/prd = a service principal application ID with **no default** (the customer's metastore admin grants CREATE CLEAN ROOM). Demo separation of duties: the `prd` policy rejects a self-approval. |
+
+**Replan pending:** D1–D4, D6 and D7 change plans 04, 05, 07, 08, 09 and 10, and D2/D5 add new sessions (manifest schema 1.2, collaborator kit, verify + evidence, copy-out, operator skill) and a new example notebook asset. Update `waves.json` and these plans before the first run.
 
 ## Shared Files
 | File | Owner | Others |
