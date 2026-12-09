@@ -15,10 +15,6 @@ resources:
         - environment_key: primary
           spec:
             environment_version: ${var.serverless_environment_version}
-        - environment_key: vector_search
-          spec:
-            environment_version: ${var.serverless_environment_version}
-            dependencies: [databricks-vectorsearch]
 
       tasks:
         - task_key: generate_sample_data
@@ -31,7 +27,7 @@ resources:
           disable_auto_optimization: false
           environment_key: primary
 
-        - task_key: metric_veiws
+        - task_key: metric_views
           depends_on: 
             - task_key: generate_sample_data
           notebook_task:
@@ -45,7 +41,7 @@ resources:
 
         - task_key: refresh_dashboard
           depends_on:
-            - task_key: metric_veiws
+            - task_key: metric_views
           dashboard_task:
             dashboard_id: ${resources.dashboards.clean_room_sample_data_bi.id}
             warehouse_id: ${resources.sql_warehouses.aibi_warehouse.id}

@@ -21,22 +21,19 @@ variables:
     description: The schema to use
     default: clean_room_sample_data
   run_as_user:
-    description: The service principal name (application ID) or user email for which the workflows and pipelines should be run as. 
+    description: The service principal name (application ID) or user email for which the jobs should be run as. 
   higher_level_service_principal:
-    description: The service principal name (application ID) for higher level deployments.  Comment this out if you are not using a service_principal for deployments above the dev target.
-    default: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
+    description: The service principal name (application ID) for higher level deployments. Set per target; leave unset if you are not using a service principal for deployments above the dev target.
+    default: ""
   serverless_environment_version:
     description: The serverless environment for which to run the workflows, notebook tasks, etc. 
     default: 4
   dashboard_embed_credentials:
     description: Set to true if the dashboard should use the owner's credentials, or false if the user's credentials should be used to run the dashboard and access Unity Catalog assets.  
     default: false
-  style: 
-    description: "Which type of clean room tasks should be run-- values are: [creator, collaborator]"
-    default: collaborator
 
 targets:
-  # this target may be altered to run in development mode, otherwise its primarily for matthew.giglia@databricks.com's updates.  To run the demo yourself, the recommendation is to use the creator or collab targets depending if you are the creator of the clean room, or an invited collaborator.  
+  # Development target: deploys as the current user with dev_<user>_ prefixes. To run the demo across two workspaces, use the creator or collab targets depending on whether you are the clean room creator or an invited collaborator.
   dev:
     mode: development
     default: true
@@ -61,13 +58,12 @@ targets:
     variables:
       catalog: hls_fde_dev
       schema: clean_room_sample_data
-      run_as_user: matthew.giglia@databricks.com
-      style: creator
+      run_as_user: ${workspace.current_user.userName}
 
 # update the details for the creator or collab workspace as required for your workspace, catalog, schema and run_as_user.  recommended to create a service principal with use catalog and create schema on the target catalog like would be done in a production environment.  
 
   creator: 
-    # the primary use of this target is to run the job that will create the clean room using the Databricks Python SDK.  Must have "create clean room" permission for the run as user to execute.  
+    # Deploys the sample data, metric views and dashboard in the clean room creator's workspace. The clean room itself is not created by this bundle; use the Clean Rooms UI or cleanroomsdk (see README).
     # Pre-req: 
       # - create a workspace folder called "creator" at the path /Workspace/creator and ensure that the run-as user has read and write permissions to the folder.  The notebook code and deployement state files will be deployed here for the workflow to execute.  
       # - to run as a service principal, create the service principal and capture its application id to use and set it in the defaults above or override below with higher_level_service_principal: <application_id>  
@@ -106,8 +102,7 @@ targets:
       schema: clean_room_sample_data
       higher_level_service_principal: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
       run_as_user: ${var.higher_level_service_principal}
-      # run_as_user: matthew.giglia@databricks.com
-      style: creator
+      # run_as_user: <user email>
       dashboard_embed_credentials: true
 
   # Pre-req: 
@@ -149,8 +144,7 @@ targets:
       schema: clean_room_sample_data
       higher_level_service_principal: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
       run_as_user: ${var.higher_level_service_principal}
-      # run_as_user: matthew.giglia@databricks.com
-      style: collaborator
+      # run_as_user: <user email>
       dashboard_embed_credentials: true
 
 
@@ -189,7 +183,6 @@ targets:
       schema: clean_room_sample_data
       higher_level_service_principal: acf021b4-87c6-44ff-b3d7-45c59d63fe4d
       run_as_user: ${var.higher_level_service_principal}
-      # run_as_user: matthew.giglia@databricks.com
-      style: collaborator
+      # run_as_user: <user email>
       dashboard_embed_credentials: true
 
