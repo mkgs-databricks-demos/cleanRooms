@@ -41,7 +41,7 @@ targets:
     mode: development
     default: true
     workspace:
-      host: https://fe-vm-mkgs-databricks-demos.cloud.databricks.com/
+      host: https://fevm-hls-fde.cloud.databricks.com/
       root_path: /Workspace/Users/${var.run_as_user}/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -59,7 +59,7 @@ targets:
             - user_name: ${var.run_as_user}
               level: CAN_MANAGE     
     variables:
-      catalog: mkgs_dev
+      catalog: hls_fde_dev
       schema: clean_room_sample_data
       run_as_user: matthew.giglia@databricks.com
       style: creator
@@ -77,7 +77,7 @@ targets:
     presets:
       name_prefix: "[creator] "
     workspace:
-      host: https://fe-vm-mkgs-databricks-demos.cloud.databricks.com/
+      host: https://fevm-hls-fde.cloud.databricks.com/
       root_path: /Workspace/creator/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -102,7 +102,7 @@ targets:
             # - user_name: ${var.run_as_user}
             #   level: CAN_MANAGE
     variables:
-      catalog: mkgs
+      catalog: hls_fde
       schema: clean_room_sample_data
       higher_level_service_principal: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
       run_as_user: ${var.higher_level_service_principal}
