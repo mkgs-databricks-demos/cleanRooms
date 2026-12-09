@@ -20,7 +20,7 @@ Design references for this session: L100 §5.2, §6; L300 §6 (S6); docs/plans/I
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.
 
 ## Tasks
-1. `bundles/room_infra/databricks.yml`: bundle name `cleanroomsdk_room_infra`; targets dev (development mode), tst, prd; variables catalog (default `${bundle.target}_cleanrooms`), room_manifest, run_as; artifact builds the wheel from the repo root (`../..`).
+1. `bundles/room_infra/databricks.yml`: bundle name `cleanroomsdk_room_infra`; targets dev (development mode), tst, prd; variables catalog (dev target default `hls_fde_dev`; no default elsewhere), room_manifest, run_as_service_principal. **dev target runs jobs as the deploying user** (no `run_as` block; FEVM's reused SP lacks CREATE CLEAN ROOM on the metastore, 2026-12-09); tst/prd set `run_as: service_principal_name: ${var.run_as_service_principal}`; artifact builds the wheel from the repo root (`../..`).
 2. Resources: schema `cleanrooms`; volumes runs, plans, approvals, evidence, kits, artifacts.
 3. Job `cleanroomsdk_deploy`: python_wheel_tasks preflight → plan → approval_gate → create_room → share_assets → governance (entry point `cleanroomsdk`), parameters manifest/target/catalog.
 4. Job `cleanroomsdk_integration_dev`: one python_wheel_task (or spark_python_task) that runs `tests/integration/run_dev_cycle.py`: deploy plan for `examples/two_party_approval` with a `crsdk_build_<run>` room name using the documented same-metastore self-invite, approve (dev policy), apply, re-plan (assert no-op), then delete the room in a finally block. Exit non-zero on any failure.
