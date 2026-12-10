@@ -1,5 +1,6 @@
 # Session index
 
+- 2026-12-10 — Build 1 · monitor — [Build 1 report from the external monitor (Devin): what we built, how it went, next steps](2026-12-10_build1-devin-report.md) · report · BUILD_PASSED
 - 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev (run 3)](2026-12-09_w1-5-10-converge-integration-dev-run3.md) · converge · pass
 - 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev (run 2)](2026-12-09_w1-5-10-converge-integration-dev-run2.md) · converge · fail
 - 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev](2026-12-09_w1-5-10-converge-integration-dev.md) · converge · fail
