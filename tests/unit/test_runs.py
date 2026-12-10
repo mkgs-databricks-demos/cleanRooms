@@ -17,7 +17,8 @@ from cleanroomsdk.manifest import load_manifest
 from cleanroomsdk.manifest.model import JarUdf
 from cleanroomsdk.runs import cli as runs_cli
 from cleanroomsdk.runs.copy_out import copy_out, copy_statements, is_quota_or_absent, split_target
-from cleanroomsdk.runs.notebook import build_submit_task, run_notebook, verify_notebook_jars
+from cleanroomsdk.runs.notebook import (build_submit_task, find_task_run, merge_params, run_notebook,
+                                        verify_notebook_jars)
 from cleanroomsdk.runs.room_ops_render import render_room_ops, render_room_ops_yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -260,6 +261,143 @@ def test_copy_out_rejects_bad_names():
     with pytest.raises(ManifestError):
         copy_out(_ctx(), "example", "example_output", "run`x", "hls_fde_dev.study_results", sql=FakeSql())
     assert "\\'" in copy_statements("`a`", "`b`", "ctas", {"cleanroomsdk.room": "o'brien"})[2]
+
+
+# --------------------------------------------------------------------------- session 10 (Build 1 wave 1-5) fixes
+# Behaviour first proven only by the live integration runs 1464350058035 / 52598361315522 / 1036000276527012.
+
+class FakeJobsNoOutputSchema(FakeJobs):
+    """Run output without ``output_schema_info`` values (seen when a notebook writes nothing)."""
+
+    def get_run_output(self, run_id):
+        assert run_id == 12
+        return jobs.RunOutput(clean_rooms_notebook_output=jobs.CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput(
+            clean_room_job_run_state=jobs.CleanRoomTaskRunState(
+                life_cycle_state=jobs.CleanRoomTaskRunLifeCycleState.TERMINATED,
+                result_state=jobs.CleanRoomTaskRunResultState.SUCCESS),
+            output_schema_info=jobs.OutputSchemaInfo()))
+
+
+class FakeTaskRuns:
+    def __init__(self, entries=()):
+        self.entries, self.calls = list(entries), []
+
+    def list(self, room, notebook_name=None):
+        self.calls.append((room, notebook_name))
+        return iter(self.entries)
+
+
+def _task_run(task_run_id=None, job_run_id=None, start=0, notebook="", **kw):
+    """A room task-run entry shaped like the live API (``notebook_name`` comes back empty)."""
+    return cleanrooms.CleanRoomNotebookTaskRun(
+        notebook_name=notebook, start_time=start,
+        collaborator_job_run_info=cleanrooms.CollaboratorJobRunInfo(
+            collaborator_task_run_id=task_run_id, collaborator_job_run_id=job_run_id, collaborator_alias="creator"),
+        **kw)
+
+
+def test_merge_params_caller_wins_and_stringifies():
+    assert merge_params({"min_cell_size": 11, "a": "x"}, {"a": "y", "b": 2}) == {"min_cell_size": "11", "a": "y", "b": "2"}
+    assert merge_params(None, None) == {} and merge_params({"k": 1}, None) == {"k": "1"}
+    assert merge_params(None, {"k": 1}) == {"k": "1"}
+
+
+def test_run_notebook_passes_manifest_job_parameters(two_party):
+    # unbound :min_cell_size failed overlap as "Workload failed due to a user error" (run 1464350058035)
+    w = FakeW()
+    run_notebook(w, "example", "overlap", "etag-1", manifest=two_party)
+    assert w.jobs.submitted[0]["tasks"][0].clean_rooms_notebook_task.notebook_base_parameters == {"min_cell_size": "11"}
+    w2 = FakeW()
+    run_notebook(w2, "example", "overlap", "etag-1", {"min_cell_size": "5"}, manifest=two_party)
+    assert w2.jobs.submitted[0]["tasks"][0].clean_rooms_notebook_task.notebook_base_parameters == {"min_cell_size": "5"}
+    w3 = FakeW()  # no manifest: only caller parameters
+    run_notebook(w3, "example", "overlap", "etag-1")
+    assert w3.jobs.submitted[0]["tasks"][0].clean_rooms_notebook_task.notebook_base_parameters is None
+
+
+def test_find_task_run_matches_ids_then_latest():
+    w = FakeW()
+    w.clean_room_task_runs = FakeTaskRuns([
+        _task_run(task_run_id=12, job_run_id=11, start=100, shared_output_schema_name="mine"),
+        _task_run(task_run_id=99, job_run_id=98, start=500, shared_output_schema_name="newer"),
+        _task_run(task_run_id=77, start=900, notebook="other_notebook")])
+    assert find_task_run(w, "example", "overlap", task_run_id=12)["shared_output_schema_name"] == "mine"
+    assert find_task_run(w, "example", "overlap", run_id=11)["shared_output_schema_name"] == "mine"
+    # no id match: the most recent entry for this notebook; another notebook's entry is ignored
+    assert find_task_run(w, "example", "overlap", task_run_id=1)["shared_output_schema_name"] == "newer"
+    assert w.clean_room_task_runs.calls[0] == ("example", "overlap")
+    w.clean_room_task_runs = FakeTaskRuns()
+    assert find_task_run(w, "example", "overlap", task_run_id=12) == {}
+
+
+def test_output_schema_falls_back_to_task_runs():
+    w = FakeW(jobs=FakeJobsNoOutputSchema())
+    w.clean_room_task_runs = FakeTaskRuns([_task_run(task_run_id=12, output_schema_name="output_schema_12",
+                                                     output_schema_expiration_time=1799429042106)])
+    r = run_notebook(w, "example", "overlap", "etag-1")
+    assert (r.output_catalog, r.output_schema_name, r.output_schema_expiration_time) == (
+        "example_output", "output_schema_12", 1799429042106)
+    shared = FakeW(jobs=FakeJobsNoOutputSchema())
+    shared.clean_room_task_runs = FakeTaskRuns([_task_run(task_run_id=12, shared_output_schema_name="shared_output_schema_12",
+                                                          shared_output_schema_expiration_time=1799429448055)])
+    r2 = run_notebook(shared, "example", "overlap", "etag-1")
+    assert (r2.output_schema_name, r2.output_schema_expiration_time) == ("shared_output_schema_12", 1799429448055)
+    none = FakeW(jobs=FakeJobsNoOutputSchema())
+    none.clean_room_task_runs = FakeTaskRuns()
+    r3 = run_notebook(none, "example", "overlap", "etag-1")
+    assert r3.ok and r3.output_schema_name is None
+
+
+def test_output_schema_from_run_output_skips_task_runs():
+    w = FakeW()
+    w.clean_room_task_runs = FakeTaskRuns([_task_run(task_run_id=12, output_schema_name="should_not_be_used")])
+    r = run_notebook(w, "example", "overlap", "etag-1")
+    assert r.output_schema_name == "run_abc" and w.clean_room_task_runs.calls == []
+
+
+class OnceSql(FakeSql):
+    """Raises ``exc`` the first time a statement contains ``needle``, then behaves normally."""
+
+    def __init__(self, needle, exc, **kw):
+        super().__init__(**kw)
+        self.needle, self.exc, self.raised = needle, exc, False
+
+    def __call__(self, stmt):
+        if not self.raised and self.needle in stmt:
+            self.statements.append(stmt)
+            self.raised = True
+            raise self.exc
+        return super().__call__(stmt)
+
+
+MISSING_TARGET = RuntimeError("[SCHEMA_NOT_FOUND] The schema `hls_fde_dev`.`study_results` cannot be found.")
+
+
+def test_copy_out_creates_missing_target_schema_and_retries():
+    # run 52598361315522: step 6 failed with SCHEMA_NOT_FOUND hls_fde_dev.study_results
+    sql = OnceSql("DEEP CLONE", MISSING_TARGET, tables=("overlap_counts",))
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    assert r.status == "copied" and [t.method for t in r.tables] == ["deep_clone"]
+    assert sql.statements.count("CREATE SCHEMA IF NOT EXISTS `hls_fde_dev`.`study_results`") == 1
+    i = sql.statements.index("CREATE SCHEMA IF NOT EXISTS `hls_fde_dev`.`study_results`")
+    assert "DEEP CLONE" in sql.statements[i - 1] and "DEEP CLONE" in sql.statements[i + 1]
+
+
+def test_copy_out_schema_retry_limits():
+    # a missing schema that is not the copy target is not created: CTAS fallback, then failure
+    other = RuntimeError("[SCHEMA_NOT_FOUND] The schema `hls_fde_dev`.`elsewhere` cannot be found.")
+    sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": other})
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    assert r.status == "failed" and not any(s.startswith("CREATE SCHEMA") for s in sql.statements)
+    # the schema is created at most once: a still-missing target fails instead of looping
+    sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": MISSING_TARGET})
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    assert r.status == "failed" and sum(s.startswith("CREATE SCHEMA") for s in sql.statements) == 1
+    # CREATE SCHEMA itself denied: reported as the copy failure
+    sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": MISSING_TARGET,
+                                                       "CREATE SCHEMA": RuntimeError("PERMISSION_DENIED: CREATE SCHEMA")})
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    assert r.status == "failed" and r.reason.startswith("creating target schema") and r.exit_code == ExitCode.REMOTE
 
 
 # --------------------------------------------------------------------------- CLI contract
