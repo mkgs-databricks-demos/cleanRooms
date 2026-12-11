@@ -198,7 +198,7 @@ Sort key `(phase, asset_rank, type, name)`:
 }
 ```
 
-- **Location:** `/Volumes/<catalog>/cleanrooms/<room>/approvals/<plan_id>/approval.json`.
+- **Location:** `/Volumes/<catalog>/cleanrooms/approvals/<room>/<plan_id>/approval.json`, in the shared `approvals` volume (owner decision 2026-12-10: grants are per volume, so a dedicated volume keeps approvers' WRITE off the room's plans and evidence).
 - **Write protection:** only `cr_approvers_<env>` has WRITE VOLUME on `approvals/`. The job's run-as SP has READ only, so the job can't approve its own plan.
 - **Verification:** `w.current_user.me()` at write time; at check time, group membership (SCIM) confirms the approver.
 - **Separation of duties:** `approver != plan.author` (author recorded at plan time from `current_user.me()`).

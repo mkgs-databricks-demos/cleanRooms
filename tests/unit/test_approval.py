@@ -78,7 +78,8 @@ def test_provider_satisfies_protocol(provider):
 
 
 def test_approval_path():
-    assert approval_path("c", "r", "p1") == "/Volumes/c/cleanrooms/r/approvals/p1/approval.json"
+    # shared approvals volume (granted to approvers by deploy_task governance), not the room volume
+    assert approval_path("c", "r", "p1") == "/Volumes/c/cleanrooms/approvals/r/p1/approval.json"
 
 
 # ------------------------------------------------------------------------------------------- success

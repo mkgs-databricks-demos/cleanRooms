@@ -1,7 +1,10 @@
 """File-based approval gate (L200-C, L300 §4; D1 job-parameter path, D3 principal lists).
 
-approval.json lives at `/Volumes/<catalog>/cleanrooms/<room>/approvals/<plan_id>/approval.json`. Only the
-manifest's approvers get WRITE VOLUME on `approvals/` (session 09); the job's run-as identity has READ only.
+approval.json lives in the shared approvals volume at
+`/Volumes/<catalog>/cleanrooms/approvals/<room>/<plan_id>/approval.json`. Grants are per volume, so a
+dedicated volume lets only the manifest's approvers have WRITE VOLUME on it (bundle `storage.yml` and
+`deploy_task.py` governance); the job's run-as identity has READ only, and approvers get no write access
+to the room's plans or evidence.
 
 Two ways to approve (D1):
 - **Job parameter (main path):** run 2 of `cleanroomsdk_deploy` passes `approved_plan_sha256`; the run's
@@ -79,7 +82,7 @@ class VolumeFileStore:
         try:
             self._w.files.create_directory(posixpath.dirname(path))
         except NotFound:
-            # The room's volume (`<catalog>.cleanrooms.<room>`) is created on first write.
+            # The target volume (e.g. `<catalog>.cleanrooms.approvals` or a room volume) is created on first write.
             self._ensure_volume(path)
             self._w.files.create_directory(posixpath.dirname(path))
         self._w.files.upload(path, io.BytesIO(text.encode("utf-8")), overwrite=True)
@@ -102,7 +105,7 @@ class VolumeFileStore:
 # ---------------------------------------------------------------------------------------------- helpers
 
 def approval_path(catalog: str, room: str, plan_id: str) -> str:
-    return f"/Volumes/{catalog}/cleanrooms/{room}/approvals/{plan_id}/{APPROVAL_FILE}"
+    return f"/Volumes/{catalog}/cleanrooms/approvals/{room}/{plan_id}/{APPROVAL_FILE}"
 
 
 def approvers_list_sha256(approvers: Sequence[str]) -> str:

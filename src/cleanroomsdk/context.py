@@ -4,9 +4,11 @@ All run artifacts live under ``/Volumes/<catalog>/cleanrooms/<room>/``:
 
 - ``runs/<run_id>/``        per-run working folder (L200 index)
 - ``plans/<plan_id>/``      plan.json / plan.md (L200-C)
-- ``approvals/<plan_id>/``  approval.json (L300 §4)
 - ``evidence/<run_id>/``    evidence pack (L200-E)
 - ``kits/<alias>/``         collaborator kits (L200-D)
+
+Approvals are the exception: approval.json lives in the shared approvals volume,
+``/Volumes/<catalog>/cleanrooms/approvals/<room>/<plan_id>/``, so only approvers can write it (L300 §4).
 
 The catalog sets the environment; nothing else is hardcoded.
 """
@@ -88,7 +90,8 @@ class RunContext:
         return f"{self.room_root}/plans/{_check_part('plan_id', plan_id)}"
 
     def approvals_path(self, plan_id: str) -> str:
-        return f"{self.room_root}/approvals/{_check_part('plan_id', plan_id)}"
+        """Shared approvals volume (approvers WRITE, run-as READ), not the room volume."""
+        return f"/Volumes/{self.catalog}/{VOLUME_SCHEMA}/approvals/{self.room}/{_check_part('plan_id', plan_id)}"
 
     def evidence_path(self, run_id: str | None = None) -> str:
         return f"{self.room_root}/evidence/{_check_part('run_id', run_id or self.run_id)}"

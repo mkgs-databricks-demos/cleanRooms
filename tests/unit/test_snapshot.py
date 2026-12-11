@@ -169,7 +169,7 @@ def test_run_id_format_and_paths():
     assert ctx.room_root == root
     assert ctx.run_dir == f"{root}/runs/{rid}"
     assert ctx.plans_path("p1") == f"{root}/plans/p1"
-    assert ctx.approvals_path("p1") == f"{root}/approvals/p1"
+    assert ctx.approvals_path("p1") == "/Volumes/hls_fde_dev/cleanrooms/approvals/study_xyz/p1"
     assert ctx.evidence_path() == f"{root}/evidence/{rid}"
     assert ctx.kits_path("partner_a") == f"{root}/kits/partner_a"
     assert made == []  # client is lazy
