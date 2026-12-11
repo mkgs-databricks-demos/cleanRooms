@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "destructive": true,
+      "detail": {
+        "asset_type": "TABLE",
+        "local_name": "main_cr.study.legacy"
+      },
+      "field_class": [
+        "MUTABLE_ASSET",
+        "DESTRUCTIVE"
+      ],
+      "name": "creator.study.legacy",
+      "note": "not in the manifest; removing it breaks runs that use it",
+      "op": "remove",
+      "phase": 2,
+      "rank": 0,
+      "seq": 1,
+      "type": "TABLE"
+    }
+  ],
+  "allow_destructive": false,
+  "author": "planner@example.com",
+  "created_at": "2026-12-09T12:00:00Z",
+  "destructive_actions": [
+    {
+      "name": "creator.study.legacy",
+      "op": "remove",
+      "seq": 1,
+      "type": "TABLE"
+    }
+  ],
+  "fixed_drift": [],
+  "fixed_settings": {
+    "name": "study_xyz",
+    "remote_detailed_info.cloud_vendor": "aws",
+    "remote_detailed_info.collaborators": [
+      {
+        "alias": "creator",
+        "global_metastore_id": "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+      },
+      {
+        "alias": "partner_a",
+        "email": "steward@partner-a.example.com",
+        "global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111"
+      }
+    ],
+    "remote_detailed_info.egress_network_policy": {
+      "allowed_internet_destinations": [],
+      "restriction_mode": "RESTRICTED_ACCESS"
+    },
+    "remote_detailed_info.package_provider_collaborator_alias": null,
+    "remote_detailed_info.region": "us-east-1"
+  },
+  "live_snapshot_sha256": "68e4ce234e688c23da621079d3434d7c9b2e99a2e06a74f64dda2c6d524bb24b",
+  "manifest_sha256": "794ef2696ab6c395f09c183bd55dac7a3f13c7fa198e1d0a37ed3575916f2610",
+  "plan_id": "2026-12-09T12-00-00Z_edc836",
+  "plan_sha256": "edc836434dc015341854281c06ec4cdba0bd787ac8b8efb903ffd6cdb0f96858",
+  "plan_version": 1,
+  "room": "study_xyz",
+  "room_exists": true,
+  "target": "dev",
+  "warnings": []
+}

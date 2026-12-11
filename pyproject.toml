@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cleanroomsdk"
+version = "0.1.0.dev0"
+description = "Declarative, deterministic deployment of Databricks Clean Rooms (plan / approve / apply / verify / evidence)."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Matthew Giglia" }]
+dependencies = [
+  "databricks-sdk>=0.172.0",
+  "pyyaml>=6.0",
+  "jsonschema>=4.21",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov"]
+
+[project.scripts]
+cleanroomsdk = "cleanroomsdk.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cleanroomsdk"]
+# Ship every non-Python data file under the package (manifest schemas, kit notebook templates,
+# verify probe notebooks, collaborator schema). Patterns, not per-file entries; `artifacts` also
+# keeps them in the wheel if a .gitignore pattern would otherwise drop them.
+artifacts = [
+  "src/cleanroomsdk/**/*.ipynb",
+  "src/cleanroomsdk/**/*.json",
+  "src/cleanroomsdk/**/*.yml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: requires a live Databricks workspace (FEVM)"]
+addopts = "-p no:cacheprovider"
+
+[tool.databricks.environment]
+environment_version = '6'

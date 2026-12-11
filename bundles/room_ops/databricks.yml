@@ -1,0 +1,51 @@
+# Bundle 2: room operations (L300 §5). One run job per manifest jobs[] entry:
+# run_<notebook> (clean_rooms_notebook_task, etag pinned) -> copy_out (cleanroomsdk copy-out).
+# Job resources are generated from the manifest by cleanroomsdk.runs.room_ops_render; the committed
+# resources/two_party_approval.jobs.yml is the rendered examples/two_party_approval manifest.
+# Run-as (D7): dev = the deploying user; tst/prd = a service principal application ID, no default.
+# Matthew Giglia | Field Engineering · cleanroomsdk Build 1 session 14 · 2026-12-09
+bundle:
+  name: cleanroomsdk_room_ops
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Environment catalog (D4); FEVM dev uses hls_fde_dev
+  room_name:
+    description: Clean room name (dev integration rooms are crsdk_build_<run>, D6)
+  room_manifest:
+    description: Workspace path of the room manifest; used by verify_jars_<notebook> tasks (P09 before every run)
+    default: ""
+  run_as:
+    description: Run-as identity (D7). dev = deploying user; tst/prd = service principal application ID (no default)
+  cleanroomsdk_wheel:
+    description: cleanroomsdk wheel the python_wheel_task steps install (published by Bundle 1 / CI)
+    default: /Volumes/${var.catalog}/cleanrooms/artifacts/cleanroomsdk-0.1.0.dev0-py3-none-any.whl
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: hls_fde_dev
+      room_name: crsdk_build_example
+      run_as: ${workspace.current_user.userName}
+      overlap_etag: ""   # dev may run the current notebook version; tst/prd must pin an approved etag
+    run_as:
+      user_name: ${var.run_as}
+
+  tst:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.run_as}
+
+  prd:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.run_as}

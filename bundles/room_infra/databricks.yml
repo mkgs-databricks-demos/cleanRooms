@@ -1,0 +1,60 @@
+# Bundle 1: room infrastructure (L300 §5, §6 S6). Schema + volumes, the cleanroomsdk wheel, the
+# deployment job (cleanroomsdk_deploy, D1 two-run approval) and the dev integration job
+# (cleanroomsdk_integration_dev, D5 cycle + D6 sweep, tests/integration/run_dev_cycle.py).
+# Run-as (D7): dev = the deploying user (no run_as block); tst/prd = a service principal
+# application ID passed as --var run_as=<application id>, no default.
+# Grants (D3) are applied by the jobs at runtime, never by this bundle.
+# Matthew Giglia | Field Engineering · cleanroomsdk Build 1 session 09 · 2026-12-09
+bundle:
+  name: cleanroomsdk_room_infra
+
+include:
+  - resources/*.yml
+
+# The wheel is built from the repo root; the integration script and the example manifests live
+# outside this bundle root, so they are synced explicitly.
+sync:
+  paths:
+    - .
+    - ../../tests/integration
+    - ../../examples
+
+artifacts:
+  cleanroomsdk_wheel:
+    type: whl
+    path: ../..
+    build: python3 -m pip wheel --no-deps --wheel-dir dist .
+
+variables:
+  catalog:
+    description: Environment catalog (D4). FEVM dev uses hls_fde_dev; other environments <business_function>_<env> (no default)
+  room_manifest:
+    description: Workspace path of the room manifest the deployment job applies
+    default: ${workspace.file_path}/examples/two_party_approval/cleanroom.yml
+  run_as:
+    description: Run-as identity (D7). Unused on dev (jobs run as the deploying user); tst/prd = service principal application ID (no default)
+  environment_version:
+    description: Serverless environment version for the job tasks (Python 3.11+)
+    default: "4"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: hls_fde_dev
+      run_as: ${workspace.current_user.userName}   # informational only; dev has no run_as block (D7)
+
+  tst:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.run_as}
+
+  prd:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.run_as}

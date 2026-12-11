@@ -1,0 +1,27 @@
+# Session index
+
+- 2026-12-11 — Build 1 · pre-merge — [Build 1 pre-merge fixes: SDK-version test fake, shared approvals volume, CI SDK matrix, deploy_task separation of duties, D3 docs, PR #4 CI fix](2026-12-11_build1-premerge-fixes.md) · fix · 406 tests pass, PR #4 checks green
+- 2026-12-10 — Build 1 · monitor — [Build 1 report from the external monitor (Devin): what we built, how it went, next steps](2026-12-10_build1-devin-report.md) · report · BUILD_PASSED
+- 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev (run 3)](2026-12-09_w1-5-10-converge-integration-dev-run3.md) · converge · pass
+- 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev (run 2)](2026-12-09_w1-5-10-converge-integration-dev-run2.md) · converge · fail
+- 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev](2026-12-09_w1-5-10-converge-integration-dev.md) · converge · fail
+- 2026-12-09 — wave 1-4 · session 16 — [`cleanroom-operator` Genie skill](2026-12-09_w1-4-16-cleanroom-operator-skill.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 15 — [Verify suite (V01–V09)](2026-12-09_w1-4-15-verify-suite.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 12 — [Collaborator kit (bundle and notebook mode)](2026-12-09_w1-4-12-collaborator-kit.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 09 — [Bundle 1: room infrastructure, jobs and the dev integration cycle](2026-12-09_w1-4-09-bundle-1-room-infra.md) · edit · pass
+- 2026-12-09 — wave 1-4 · session 08 — [CLI wiring for all Build 1 commands](2026-12-09_w1-4-08-cli-wiring.md) · edit · pass
+- 2026-12-09 — wave 1-3 · session 13 — [Evidence pack and collaborator status board](2026-12-09_w1-3-13-evidence-status-board.md) · edit · pass
+- 2026-12-09 — wave 1-3 · session 07 — [Apply executor](2026-12-09_w1-3-07-apply-executor.md) · edit · pass
+- 2026-12-09 — wave 1-2 · session 14 — [Copy-out and the room operations bundle](2026-12-09_w1-2-14-copy-out-room-ops.md) · edit · pass
+- 2026-12-09 — wave 1-2 · session 06 — [Diff and deterministic plan](2026-12-09_w1-2-06-diff-and-deterministic-plan.md) · edit · pass
+- 2026-12-09 — wave 1-1 · session 05 — [Desired-state builders](2026-12-09_w1-1-05-desired-state-builders.md) · edit · pass
+- 2026-12-09 — wave 1-1 · session 04 — [Approval gate](2026-12-09_w1-1-04-approval-gate.md) · edit · pass
+- 2026-12-09 — wave 1-1 · session 03 — [Preflight checks P01–P09](2026-12-09_w1-1-03-preflight-checks.md) · edit · pass
+- 2026-12-09 — wave 1-1 · session 02 — [Run context, hashing and live snapshot](2026-12-09_w1-1-02-run-context-hashing-snapshot.md) · edit · pass
+- 2026-12-09 — wave 1-0 · session 11 — [Manifest schema 1.2: principals, approvers and outputs](2026-12-09_w1-0-11-manifest-schema-1-2.md) · edit · pass
+- 2026-12-09 — wave 1-0 · session 01 — [Repo bootstrap, CI and contract test](2026-12-09_w1-0-01-repo-bootstrap-ci-contract.md) · edit · pass
+- 2026-12-09 — [Build 1 replan for the expanded scope](2026-12-09_build1-replan.md)
+- 2026-12-09 — [Build 1 readiness review (Build Waves)](2026-12-09_build1-readiness-review.md)
+- 2026-12-09 — [basic_clean_room review and cleanup](2026-12-09_basic-clean-room-review-cleanup.md)
+- 2026-12-07 — [Build 0: design + diagrams](2026-12-07_build0-design-and-diagrams.md)
+- 2026-12-07 — [Build 1 S1: scaffold & manifest](2026-12-07_build1-s1-scaffold.md)

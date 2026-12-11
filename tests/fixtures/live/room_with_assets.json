@@ -1,0 +1,83 @@
+{
+  "_comment": "Raw SDK as_dict() payloads for an ACTIVE room with 2 assets, 1 auto-approval rule and 2 grants. Room/grant shapes from docs/research/2026-12-09_sdk_spike_1209080189a3.md (sections a, d, f); asset names follow <alias>.<schema>.<object> (L300 2.2).",
+  "room_name": "crsdk_fixture_full",
+  "room": {
+    "name": "crsdk_fixture_full",
+    "owner": "matthew.giglia@databricks.com",
+    "local_collaborator_alias": "creator",
+    "status": "ACTIVE",
+    "created_at": 1796809340078,
+    "updated_at": 1796809517184,
+    "output_catalog": {"catalog_name": "crsdk_fixture_full_output", "status": "CREATED"},
+    "remote_detailed_info": {
+      "central_clean_room_id": "0f7e1c2a-3b4d-4e5f-8a9b-c0d1e2f3a4b5",
+      "cloud_vendor": "aws",
+      "region": "us-east-1",
+      "collaborators": [
+        {
+          "collaborator_alias": "creator",
+          "display_name": "crsdk_fixture_full",
+          "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+          "organization_name": "fevm-aws-metastore-useast1"
+        },
+        {
+          "collaborator_alias": "partner_self",
+          "display_name": "crsdk_fixture_full_partner_self",
+          "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+          "invite_recipient_email": "matthew.giglia@databricks.com",
+          "organization_name": "fevm-aws-metastore-useast1"
+        }
+      ],
+      "compliance_security_profile": {"is_enabled": false},
+      "creator": {
+        "collaborator_alias": "creator",
+        "display_name": "crsdk_fixture_full",
+        "global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+        "organization_name": "fevm-aws-metastore-useast1"
+      },
+      "egress_network_policy": {"internet_access": {"restriction_mode": "RESTRICTED_ACCESS"}},
+      "enable_shared_output": false
+    }
+  },
+  "assets": [
+    {
+      "name": "overlap.ipynb",
+      "asset_type": "NOTEBOOK_FILE",
+      "clean_room_name": "crsdk_fixture_full",
+      "owner_collaborator_alias": "creator",
+      "status": "ACTIVE",
+      "added_at": 1796809460001,
+      "notebook": {
+        "etag": "9937883a7f01ad2d10a5a6d31ac5b689afef109f2683c840abdcf49ec668d09b",
+        "notebook_content": "PGh0bWw+b3ZlcmxhcDwvaHRtbD4=",
+        "runner_collaborator_aliases": ["partner_self", "creator"],
+        "review_state": "APPROVED"
+      }
+    },
+    {
+      "name": "creator.study.members",
+      "asset_type": "TABLE",
+      "clean_room_name": "crsdk_fixture_full",
+      "owner_collaborator_alias": "creator",
+      "status": "ACTIVE",
+      "added_at": 1796809450002,
+      "table_local_details": {"local_name": "hls_fde_dev.study.members"}
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "rule-0001",
+      "clean_room_name": "crsdk_fixture_full",
+      "author_collaborator_alias": "creator",
+      "runner_collaborator_alias": "partner_self",
+      "rule_owner_collaborator_alias": "creator",
+      "created_at": 1796809470003
+    }
+  ],
+  "grants": {
+    "privilege_assignments": [
+      {"principal": "cr_runners_dev", "privileges": ["EXECUTE_CLEAN_ROOM_TASK", "BROWSE"]},
+      {"principal": "account users", "privileges": ["BROWSE"]}
+    ]
+  }
+}

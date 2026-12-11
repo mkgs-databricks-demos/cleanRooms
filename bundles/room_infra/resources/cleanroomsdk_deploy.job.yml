@@ -1,0 +1,77 @@
+# Deployment job (L300 §5, D1). Run 1 writes the plan and stops at approval_gate (exit 30).
+# Run 2 passes approved_plan_sha256: the run's triggering principal is the approver (from the Jobs
+# API), the gate writes approval.json as evidence, then the room is applied. The dev policy
+# (approval.required: false) skips the gate. Each task runs src/deploy_task.py --phase <task>
+# with the cleanroomsdk wheel installed; phases call the cleanroomsdk CLI (plan 08 contract).
+resources:
+  jobs:
+    cleanroomsdk_deploy:
+      name: cleanroomsdk deploy
+      max_concurrent_runs: 1
+      parameters:
+        - name: manifest
+          default: ${var.room_manifest}
+        - name: target
+          default: ${bundle.target}
+        - name: catalog
+          default: ${var.catalog}
+        - name: vars
+          default: ""   # optional manifest variables: k=v,k2=v2
+        - name: approved_plan_sha256
+          default: ""
+        - name: allow_destructive
+          default: "false"
+      environments:
+        - environment_key: cleanroomsdk
+          spec:
+            environment_version: ${var.environment_version}
+            dependencies:
+              - ../../../dist/*.whl   # paths are relative to this file; the wheel builds at the repo root
+      tasks:
+        - task_key: preflight
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, preflight, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]
+        - task_key: plan
+          depends_on: [{task_key: preflight}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, plan, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]
+        - task_key: approval_gate
+          depends_on: [{task_key: plan}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, approval_gate, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}", --approved-plan-sha256, "{{job.parameters.approved_plan_sha256}}", --allow-destructive, "{{job.parameters.allow_destructive}}"]
+        - task_key: create_room
+          depends_on: [{task_key: approval_gate}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, create_room, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}", --approved-plan-sha256, "{{job.parameters.approved_plan_sha256}}", --allow-destructive, "{{job.parameters.allow_destructive}}"]
+        - task_key: share_assets
+          depends_on: [{task_key: create_room}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, share_assets, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]
+        - task_key: governance
+          depends_on: [{task_key: share_assets}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, governance, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]
+        - task_key: kits
+          depends_on: [{task_key: governance}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, kits, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]
+        - task_key: evidence
+          depends_on: [{task_key: kits}]
+          environment_key: cleanroomsdk
+          spark_python_task:
+            python_file: ../src/deploy_task.py
+            parameters: [--phase, evidence, --manifest, "{{job.parameters.manifest}}", --target, "{{job.parameters.target}}", --catalog, "{{job.parameters.catalog}}", --vars, "{{job.parameters.vars}}", --job-run-id, "{{job.run_id}}"]

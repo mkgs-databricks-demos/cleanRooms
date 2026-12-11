@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mkgs-databricks-demos/cleanRooms/schema/cleanroom.collaborator.schema.json",
+  "title": "Clean Rooms SDK collaborator manifest (cleanroom.collaborator.yml)",
+  "description": "L200-D manifest subset for one invited collaborator's side of a room: what the partner grants, contributes and where its output catalog lives. Asset and principal definitions are shared with cleanroom.schema.json.",
+  "x-schema-version": "1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "room_name",
+    "alias"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.2"
+      ],
+      "default": "1.2"
+    },
+    "room_name": {
+      "type": "string",
+      "pattern": "^(\\$\\{[^}]+\\}|[A-Za-z0-9_-])+$",
+      "maxLength": 255,
+      "description": "The creator's room name (A10 rules). On a same-metastore self-invite the partner-side securable is <room_name>_<alias> (resolved by the kit, not here)."
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+      "description": "This collaborator's alias in the creator's manifest; in-room asset names use it as catalog."
+    },
+    "assets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "cleanroom.schema.json#/$defs/asset"
+      }
+    },
+    "grants": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "principal",
+          "privileges"
+        ],
+        "properties": {
+          "principal": {
+            "$ref": "cleanroom.schema.json#/$defs/principal"
+          },
+          "privileges": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "BROWSE",
+                "MODIFY CLEAN ROOM",
+                "EXECUTE CLEAN ROOM TASK",
+                "MANAGE"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "output_catalog": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The partner's output catalog. Default <room_name>_<alias>_output (resolved in the loader), so a same-metastore self-invite does not collide with the creator's <room_name>_output. A17: no dots."
+    }
+  }
+}

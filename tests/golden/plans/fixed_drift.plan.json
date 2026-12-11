@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "allow_destructive": false,
+  "author": "planner@example.com",
+  "created_at": "2026-12-09T12:00:00Z",
+  "destructive_actions": [],
+  "fixed_drift": [
+    {
+      "desired": "us-east-1",
+      "field_class": "FIXED",
+      "live": "us-west-2",
+      "path": "remote_detailed_info.region"
+    },
+    {
+      "desired": {
+        "allowed_internet_destinations": [],
+        "restriction_mode": "RESTRICTED_ACCESS"
+      },
+      "field_class": "FIXED",
+      "live": {
+        "allowed_internet_destinations": [],
+        "restriction_mode": "FULL_ACCESS"
+      },
+      "path": "remote_detailed_info.egress_network_policy"
+    }
+  ],
+  "fixed_settings": {
+    "name": "study_xyz",
+    "remote_detailed_info.cloud_vendor": "aws",
+    "remote_detailed_info.collaborators": [
+      {
+        "alias": "creator",
+        "global_metastore_id": "aws:us-east-1:00000000-0000-0000-0000-000000000000"
+      },
+      {
+        "alias": "partner_a",
+        "email": "steward@partner-a.example.com",
+        "global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111"
+      }
+    ],
+    "remote_detailed_info.egress_network_policy": {
+      "allowed_internet_destinations": [],
+      "restriction_mode": "RESTRICTED_ACCESS"
+    },
+    "remote_detailed_info.package_provider_collaborator_alias": null,
+    "remote_detailed_info.region": "us-east-1"
+  },
+  "live_snapshot_sha256": "d7b96d43257375d2ec9ca3f2df09ebe5396a689f6a5bcc418a56824539188f87",
+  "manifest_sha256": "794ef2696ab6c395f09c183bd55dac7a3f13c7fa198e1d0a37ed3575916f2610",
+  "plan_id": "2026-12-09T12-00-00Z_53c14c",
+  "plan_sha256": "53c14cb9146e59807fe5578c0b5cd5515d1a4961ac09b6205125e3e3f2fa7d88",
+  "plan_version": 1,
+  "room": "study_xyz",
+  "room_exists": true,
+  "target": "dev",
+  "warnings": []
+}

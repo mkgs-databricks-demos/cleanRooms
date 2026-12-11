@@ -1,0 +1,19 @@
+# Collaborator kit manifest for partner_a (L200-D subset, schema src/cleanroomsdk/manifest/schema/cleanroom.collaborator.schema.json)
+# The partner contributes one table and grants its runner. On FEVM dev the partner is a same-metastore
+# self-invite, so ${catalog} is the creator's catalog and the partner-side room is <room_name>_partner_a.
+# In the room the table appears as partner_a.study.reference_features (the alias is the in-room catalog).
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-09
+schema_version: "1.2"
+room_name: ${var.room_name}
+alias: partner_a
+
+assets:
+  - type: table
+    local_name: ${catalog}.study.reference_features
+    description: Partner reference features joined to the creator's cohort summary
+
+grants:                                   # D3: principals, not groups
+  - principal: ${var.partner_a_principal}
+    privileges: [EXECUTE CLEAN ROOM TASK]
+
+# output_catalog omitted: defaults to <room_name>_partner_a_output

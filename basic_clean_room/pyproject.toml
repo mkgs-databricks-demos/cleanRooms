@@ -2,28 +2,16 @@
 name = "basic_clean_room"
 version = "0.0.1"
 authors = [{ name = "matthew.giglia@databricks.com" }]
-requires-python = ">=3.10,<=3.13"
-dependencies = [
-    # Any dependencies for jobs and pipelines in this project can be added here
-    # See also https://docs.databricks.com/dev-tools/bundles/library-dependencies
-    #
-    # LIMITATION: for pipelines, dependencies are cached during development;
-    # add dependencies to the 'environment' section of your pipeline.yml file instead
-]
+requires-python = ">=3.12,<3.13"
+# No runtime dependencies: the bundle only runs notebooks on serverless (environment version 4).
+dependencies = []
 
 [dependency-groups]
+# Local development only. databricks-connect 17.3 matches serverless environment version 4 (Python 3.12).
 dev = [
     "pytest",
-    "databricks-dlt",
-    "databricks-connect>=15.4,<15.5",
+    "databricks-connect>=17.3,<17.4",
 ]
-
-[project.scripts]
-main = "basic_clean_room.main:main"
-
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
 
 [tool.black]
 line-length = 125

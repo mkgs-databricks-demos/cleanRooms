@@ -1,0 +1,836 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mkgs-databricks-demos/cleanRooms/schema/cleanroom.schema.json",
+  "title": "Clean Rooms SDK manifest (cleanroom.yml)",
+  "description": "Single source of truth for one Databricks clean room. Cross-field rules (A03 unique aliases, A04 region count, A05 cloud match, A08 runner aliases exist, A14 UDF JAR volume is an asset) are enforced in cleanroomsdk.manifest.rules, not here. Schema 1.2 (D3/D4): clean_room.owners and approval.approvers principal lists (no groups), per-target policies, output_catalog default <room>_output (A16-A18 in rules). 1.0/1.1 manifests with owner_group still load.",
+  "x-schema-version": "1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "clean_room",
+    "collaborators"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.1",
+        "1.2"
+      ]
+    },
+    "regulated": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/var_ref"
+        }
+      ],
+      "default": false,
+      "description": "A11: when true, expected_compliance_standards must be non-empty."
+    },
+    "clean_room": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "cloud",
+        "region",
+        "egress"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^(\\$\\{[^}]+\\}|[A-Za-z0-9_-])+$",
+          "maxLength": 255,
+          "x-fixed": true,
+          "description": "A10: no spaces, periods or '/'. Fixed after create."
+        },
+        "type": {
+          "enum": [
+            "approval",
+            "packaged"
+          ],
+          "x-fixed": true
+        },
+        "package_provider": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          ],
+          "x-fixed": true,
+          "description": "Alias of the package provider: the creator alias or the single invited collaborator; required when type=packaged."
+        },
+        "cloud": {
+          "enum": [
+            "aws",
+            "azure",
+            "gcp"
+          ],
+          "x-fixed": true
+        },
+        "region": {
+          "type": "string",
+          "minLength": 3,
+          "x-fixed": true,
+          "examples": [
+            "eu-west-1",
+            "us-east-1",
+            "eastus2"
+          ]
+        },
+        "egress": {
+          "enum": [
+            "restricted",
+            "full"
+          ],
+          "x-fixed": true
+        },
+        "egress_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "items": {
+            "type": "string",
+            "pattern": "^(?=.{1,253}$)(\\*\\.)?([A-Za-z0-9-]{1,63}\\.)+[A-Za-z]{2,63}$"
+          },
+          "description": "A07: FQDNs (restricted egress only)."
+        },
+        "shared_output": {
+          "type": "boolean",
+          "default": false
+        },
+        "owners": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/principal"
+          },
+          "description": "Schema 1.2 (D3): user emails or service principal application IDs. The first is the room owner; the rest get MANAGE through grants."
+        },
+        "owner_group": {
+          "type": "string",
+          "minLength": 1,
+          "deprecated": true,
+          "description": "Schema 1.0/1.1 only; loads as owners: [owner_group] with a deprecation warning (A01)."
+        },
+        "comment": {
+          "type": "string"
+        },
+        "expected_compliance_standards": {
+          "default": [],
+          "anyOf": [
+            {
+              "$ref": "#/$defs/var_ref"
+            },
+            {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "CANADA_PROTECTED_B",
+              "CYBER_ESSENTIAL_PLUS",
+              "FEDRAMP_HIGH",
+              "FEDRAMP_IL5",
+              "FEDRAMP_MODERATE",
+              "GERMANY_C5",
+              "GERMANY_TISAX",
+              "HIPAA",
+              "HITRUST",
+              "IRAP_PROTECTED",
+              "ISMAP",
+              "ITAR_EAR",
+              "KSA_ECC_CCC_DCC",
+              "K_FSI",
+              "NONE",
+              "PCI_DSS"
+            ]
+          }
+            }
+          ],
+          "description": "Preflight assertion (P07). May be a whole ${var.*} reference that resolves to a list. Values from databricks-sdk settings.ComplianceStandard (v0.172.0). Never set on create."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "packaged"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "package_provider"
+            ],
+            "properties": {
+              "package_provider": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "approval"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "package_provider": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "egress": {
+                "const": "full"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "egress_allowlist": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "creator_alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+      "default": "creator"
+    },
+    "collaborators": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "x-fixed": true,
+      "description": "A02: 1-9 invited collaborators (10 parties max incl. creator).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alias"
+        ],
+        "properties": {
+          "alias": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "role": {
+            "enum": [
+              "collaborator",
+              "package_provider"
+            ],
+            "default": "collaborator"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "sharing_identifier": {
+            "type": "string",
+            "minLength": 10,
+            "description": "As copied from the Clean Rooms UI; parsed by sharing_id.py."
+          },
+          "global_metastore_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(aws|azure|gcp):[a-z0-9-]+:[0-9a-f-]{36}$"
+              },
+              {
+                "$ref": "#/$defs/var_ref"
+              }
+            ]
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "^\\$\\{var\\.[A-Za-z0-9_]+\\}$"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "$ref": "#/$defs/var_ref"
+              }
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "sharing_identifier"
+            ]
+          },
+          {
+            "required": [
+              "global_metastore_id",
+              "workspace_id",
+              "email"
+            ]
+          }
+        ]
+      }
+    },
+    "assets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "grants": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "principal",
+          "privileges"
+        ],
+        "properties": {
+          "principal": {
+            "type": "string",
+            "minLength": 1
+          },
+          "privileges": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "BROWSE",
+                "MODIFY CLEAN ROOM",
+                "EXECUTE CLEAN ROOM TASK",
+                "MANAGE"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "auto_approval_rules": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runner_collaborator_alias"
+        ],
+        "properties": {
+          "author_scope": {
+            "enum": [
+              "ANY_AUTHOR"
+            ]
+          },
+          "author_collaborator_alias": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "runner_collaborator_alias": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "author_scope"
+            ]
+          },
+          {
+            "required": [
+              "author_collaborator_alias"
+            ]
+          }
+        ]
+      }
+    },
+    "output_catalog": {
+      "type": "string",
+      "minLength": 1,
+      "description": "D4: a real catalog name created right after the room. Default <clean_room.name>_output (resolved in the loader). A17: plain UC identifier, no dots."
+    },
+    "jobs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "notebook"
+        ],
+        "properties": {
+          "notebook": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "description": "Quartz cron"
+              }
+            ]
+          },
+          "pin_etag": {
+            "type": "boolean",
+            "default": true
+          },
+          "copy_outputs_to": {
+            "type": "string",
+            "description": "A18: exactly catalog.schema; the SDK copies the output tables there before the 30-day output expiry."
+          }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approvers": {
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/principal"
+          },
+          "description": "D1/D3: principals allowed to approve a plan. A16: non-empty when the resolved policy requires approval."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "separation_of_duties": {
+          "type": "boolean"
+        },
+        "ttl_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "allow_destructive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-target approval policy overrides. Resolution order: built-in target defaults, then approval, then policies.<target>.",
+      "properties": {
+        "dev": {
+          "$ref": "#/$defs/approval_overrides"
+        },
+        "tst": {
+          "$ref": "#/$defs/approval_overrides"
+        },
+        "uat": {
+          "$ref": "#/$defs/approval_overrides"
+        },
+        "prd": {
+          "$ref": "#/$defs/approval_overrides"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "volume": {
+          "type": "string"
+        },
+        "include_audit_logs": {
+          "type": "boolean",
+          "default": true
+        },
+        "retention_days": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "acknowledgements": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "A12_auto_approval_on_regulated_room"
+        ]
+      },
+      "description": "Explicit acknowledgement of warnings that would otherwise block."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "enum": [
+              "1.0",
+              "1.1"
+            ]
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "clean_room": {
+            "required": [
+              "owner_group"
+            ],
+            "properties": {
+              "owners": false
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "clean_room": {
+            "required": [
+              "owners"
+            ],
+            "properties": {
+              "owner_group": false
+            }
+          }
+        }
+      },
+      "description": "1.0/1.1 use owner_group; 1.2 uses owners (D3)."
+    },
+    {
+      "if": {
+        "properties": {
+          "regulated": {
+            "const": true
+          }
+        },
+        "required": [
+          "regulated"
+        ]
+      },
+      "then": {
+        "properties": {
+          "clean_room": {
+            "required": [
+              "expected_compliance_standards"
+            ],
+            "properties": {
+              "expected_compliance_standards": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "clean_room": {
+            "properties": {
+              "type": {
+                "const": "packaged"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "auto_approval_rules": {
+            "maxItems": 0
+          },
+          "collaborators": {
+            "maxItems": 1
+          }
+        }
+      },
+      "description": "A06: packaged rooms are two-party (provider + consumer) and cannot have auto-approval rules."
+    }
+  ],
+  "$defs": {
+    "var_ref": {
+      "type": "string",
+      "pattern": "^\\$\\{var\\.[A-Za-z0-9_]+\\}$",
+      "description": "A whole-string ${var.*} reference, checked again after resolution."
+    },
+    "principal": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A user email or service principal application ID (D3: no groups in Build 1)."
+    },
+    "approval_overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "separation_of_duties": {
+          "type": "boolean"
+        },
+        "ttl_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "allow_destructive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "table",
+            "view",
+            "metric_view",
+            "foreign_table",
+            "volume",
+            "notebook",
+            "jar_analysis"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "table",
+                  "view",
+                  "metric_view",
+                  "foreign_table",
+                  "volume"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "local_name"
+            ],
+            "properties": {
+              "type": true,
+              "local_name": {
+                "type": "string",
+                "pattern": "^[^.\\s]+\\.[^.\\s]+\\.[^.\\s]+$"
+              },
+              "partitions": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "notebook"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path",
+              "runners"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "path": {
+                "type": "string",
+                "pattern": "\\.(ipynb|py|sql|scala)$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "runners": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                }
+              },
+              "environment_version": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "jar_udfs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/jar_udf"
+                }
+              }
+            },
+            "if": {
+              "required": [
+                "jar_udfs"
+              ]
+            },
+            "then": {
+              "required": [
+                "environment_version"
+              ],
+              "properties": {
+                "environment_version": {
+                  "pattern": "^([4-9]|[1-9][0-9]+)$"
+                }
+              },
+              "description": "A13"
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "jar_analysis"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "volume_path",
+              "main_class",
+              "runners"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              "volume_path": {
+                "type": "string",
+                "pattern": "^/Volumes/.+\\.jar$"
+              },
+              "main_class": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+              },
+              "runners": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                }
+              },
+              "environment_version": {
+                "type": "string",
+                "default": "4-scala-preview"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "jar_udf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jar",
+        "handler",
+        "sha256"
+      ],
+      "properties": {
+        "jar": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+-\\d+\\.\\d+\\.\\d+\\.jar$",
+          "description": "A15: versioned, never overwritten."
+        },
+        "volume": {
+          "type": "string",
+          "description": "Local volume name (catalog.schema.volume); must also be a volume asset (A14)."
+        },
+        "handler": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_$]*)+$"
+        },
+        "language": {
+          "enum": [
+            "JAVA",
+            "SCALA"
+          ],
+          "default": "JAVA"
+        },
+        "function_name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{64}|\\$\\{var\\.[A-Za-z0-9_]+\\})$"
+        }
+      }
+    }
+  }
+}
