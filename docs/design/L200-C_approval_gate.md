@@ -8,8 +8,8 @@ A fail-closed human sign-off between `plan` and any change. Each approval is tie
 ## Mechanism
 1. `plan` writes `plan.json`, `plan.md` and `plan_sha256` to `/Volumes/<catalog>/cleanrooms/<room>/plans/<plan_id>/`.
 2. The approver reviews `plan.md` (often through the `cleanroom-operator` skill) and approves in one of two ways:
-   - **Approval file:** `approve --plan-id <id>` writes `approval.json` with `plan_id`, `plan_sha256`, `approver`, `approved_at`, `comment`, `allow_destructive`. Only `cr_approvers_<env>` can write it (WRITE VOLUME on a dedicated `approvals/` path).
-   - **Job parameter (CI):** `approved_plan_sha256=<hash>`, accepted only when a principal in `cr_approvers_<env>` triggers the job.
+   - **Approval file:** `approve --plan-id <id>` writes `approval.json` with `plan_id`, `plan_sha256`, `approver`, `approvers_list_sha256`, `approved_at`, `comment`, `allow_destructive` to `/Volumes/<catalog>/cleanrooms/approvals/<room>/<plan_id>/approval.json`. Only the user or service-principal identities listed in `approval.approvers` can write that shared approvals volume.
+   - **Job parameter (CI):** `approved_plan_sha256=<hash>`, accepted only when a principal listed in `approval.approvers` triggers the job.
 3. The `approval_gate` task checks that:
    - an approval exists
    - its `plan_sha256` matches
@@ -34,12 +34,12 @@ A fail-closed human sign-off between `plan` and any change. Each approval is tie
 - Swappable for a ServiceNow/Jira check later behind the same `ApprovalProvider` interface.
 
 ## Security
-- The job's run-as service principal has READ only on `approvals/`, so the job can't approve its own plan.
-- Approver identity comes from `w.current_user.me()` at write time; group membership is re-checked at gate time.
+- The job's run-as identity has READ only on the shared `approvals` volume, so the job can't approve its own plan.
+- Approver identity comes from the principal that wrote `approval.json`, or for the CI path, the principal that triggered the approving job run. The gate checks that principal against `approval.approvers`; no SCIM group lookup is part of D3.
 - File contract details are in the L300 (section 4).
 
 ## Dependencies
-L200-B (plan, plan_sha256), UC volumes, SCIM groups.
+L200-B (plan, plan_sha256), UC volumes, manifest `approval.approvers` principal lists.
 
 ## Testing
 - Unit tests for each rejection reason: missing, hash mismatch, expired, unauthorized, separation of duties, destructive mismatch.

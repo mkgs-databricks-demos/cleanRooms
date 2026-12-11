@@ -191,7 +191,7 @@ Sort key `(phase, asset_rank, type, name)`:
   "room": "study_xyz",
   "target": "prd",
   "approver": "jane.doe@example.com",
-  "approver_groups": ["cr_approvers_prd"],
+  "approvers_list_sha256": "sha256(casefolded sorted approval.approvers)",
   "approved_at": "2026-12-07T15:20:44Z",
   "allow_destructive": false,
   "comment": "Reviewed fixed settings and 6 asset actions"
@@ -199,9 +199,9 @@ Sort key `(phase, asset_rank, type, name)`:
 ```
 
 - **Location:** `/Volumes/<catalog>/cleanrooms/approvals/<room>/<plan_id>/approval.json`, in the shared `approvals` volume (owner decision 2026-12-10: grants are per volume, so a dedicated volume keeps approvers' WRITE off the room's plans and evidence).
-- **Write protection:** only `cr_approvers_<env>` has WRITE VOLUME on `approvals/`. The job's run-as SP has READ only, so the job can't approve its own plan.
-- **Verification:** `w.current_user.me()` at write time; at check time, group membership (SCIM) confirms the approver.
-- **Separation of duties:** `approver != plan.author` (author recorded at plan time from `current_user.me()`).
+- **Write protection:** only the user or service-principal identities listed in `approval.approvers` get WRITE VOLUME on the shared `approvals` volume. The job's run-as identity gets READ only, so the job can't approve its own plan, and approvers get no write access to the room's plans or evidence.
+- **Verification:** the approver identity is the principal that wrote the file (or, for the CI path, the principal that triggered the approving job run). The record stores `approvers_list_sha256`, a hash of the case-folded sorted `approval.approvers` list, so the gate can prove the reviewed policy matched the manifest without relying on groups.
+- **Separation of duties:** `approver != plan.author`; for the job path, the planner is the triggering principal of the first run that produced the plan hash, not the job's run-as identity.
 - **Time-to-live:** `approved_at` compared with the gate's UTC clock.
 
 ### 5. L300-D — Runs, jobs and bundle wiring
