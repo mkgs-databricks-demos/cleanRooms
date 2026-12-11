@@ -506,7 +506,7 @@ wheels = [
 
 [[package]]
 name = "databricks-sdk"
-version = "0.173.0"
+version = "0.175.0"
 source = { registry = "http://package-proxy.host.local:8184/pypi/v1/simple/" }
 dependencies = [
     { name = "certifi" },
@@ -515,9 +515,9 @@ dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "http://package-proxy.host.local:8184/pypi/v1/packages/databricks-sdk/0.173.0/databricks_sdk-0.173.0.tar.gz", hash = "sha256:4a0c29ea050c429e0f013868df7ed87da5e2433d58c81d84639c4b7f160a06a6", size = 1402671, upload-time = "2026-12-07T11:23:27.505Z" }
+sdist = { url = "http://package-proxy.host.local:8184/pypi/v1/packages/databricks-sdk/0.175.0/databricks_sdk-0.175.0.tar.gz", hash = "sha256:b1e570bd9a43676f09aec3a12797a07b759bf4ee570359751b1291b225312b99", size = 1406899, upload-time = "2026-12-10T04:31:01.15Z" }
 wheels = [
-    { url = "http://package-proxy.host.local:8184/pypi/v1/packages/databricks-sdk/0.173.0/databricks_sdk-0.173.0-py3-none-any.whl", hash = "sha256:22f44a7c1e8f7e4a36836140540a38732be8372c3e227302ddd16941428b9e13", size = 1343230, upload-time = "2026-12-07T11:23:26.029Z" },
+    { url = "http://package-proxy.host.local:8184/pypi/v1/packages/databricks-sdk/0.175.0/databricks_sdk-0.175.0-py3-none-any.whl", hash = "sha256:3c2ca26cf32091c56a52c2ec23582bf198d2af916cb24ac2d7bfb112d7ebf2f0", size = 1347825, upload-time = "2026-12-10T04:30:59.664Z" },
 ]
 
 [[package]]
