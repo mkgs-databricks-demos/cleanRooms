@@ -9,7 +9,9 @@ D1: run 1 writes the plan and stops at approval_gate with exit 30. Run 2 passes
 approver and must be in `approval.approvers` (and not the planner with separation of duties); the
 gate then writes approval.json itself as evidence. The dev policy (`required: false`) skips the gate.
 The plan id is handed from `plan` to later tasks through `runs/job-<job run id>/plan_ref.json` under
-the room folder. No LLM/agent calls (deterministic).
+the room folder. Run 2 re-plans (new plan id, same plan_sha256), so the planner used for separation of
+duties is recorded once per plan hash in `plans/by-sha256/<plan_sha256>.json`: the triggering principal
+of the first run that produced that plan (normally run 1). No LLM/agent calls (deterministic).
 
 Matthew Giglia | Field Engineering - cleanroomsdk Build 1 session 09 - 2026-12-09
 """
@@ -104,6 +106,27 @@ def triggering_principal(w, job_run_id: str) -> str:
     return w.jobs.get_run(int(job_run_id)).creator_user_name or ""
 
 
+def _planner_path(catalog: str, room: str, plan_sha256: str) -> str:
+    from cleanroomsdk.context import VOLUME_SCHEMA
+
+    return f"/Volumes/{catalog}/{VOLUME_SCHEMA}/{room}/plans/by-sha256/{plan_sha256}.json"
+
+
+def record_planner(w, path: str, rec: dict) -> dict:
+    """Keep the first planner of a plan hash: return the existing record, or write ``rec`` and return it.
+
+    Run 1 writes it; run 2 re-plans the same content and must not replace run 1's planner, or the
+    approver of run 2 would always be "the planner" and separation of duties could never pass.
+    """
+    from databricks.sdk.errors import NotFound
+
+    try:
+        return read_ref(w, path)
+    except NotFound:
+        write_ref(w, path, rec)
+        return rec
+
+
 def gate(a, manifest, ref: dict, w) -> int:
     """approval_gate phase. Returns 0 (not required / approved) or 30."""
     policy = manifest.approval
@@ -123,13 +146,24 @@ def gate(a, manifest, ref: dict, w) -> int:
     if approver not in approvers:
         print(f"approval_gate: triggering principal {approver!r} is not in approval.approvers")
         return APPROVAL
-    if getattr(policy, "separation_of_duties", False) and approver == ref.get("planner"):
-        print("approval_gate: separation of duties - the planner cannot approve their own plan")
+    if getattr(policy, "separation_of_duties", False):
+        planner = str(ref.get("planner") or "").strip()
+        if not planner:
+            print("approval_gate: separation of duties is on but the plan has no recorded planner")
+            return APPROVAL
+        if approver.casefold() == planner.casefold():
+            print(f"approval_gate: separation of duties - {approver} planned this plan "
+                  f"(job run {ref.get('planner_job_run_id')}) and cannot approve it")
+            return APPROVAL
+    if not ref.get("plan_path"):
+        # fail closed: without plan.json the TTL and staleness fields (created_at, live_snapshot_sha256)
+        # are unknown, so the approval record would not be evidence of the reviewed plan
+        print("approval_gate: plan_ref.json has no plan_path; cannot record the approval")
         return APPROVAL
     from cleanroomsdk.approval.file_provider import VolumeFileStore, approval_path, record_job_parameter_approval
 
     path = approval_path(a.catalog, manifest.name, ref["plan_id"])
-    plan = json.loads(w.files.download(ref["plan_path"]).contents.read().decode()) if ref.get("plan_path") else ref
+    plan = json.loads(w.files.download(ref["plan_path"]).contents.read().decode())
     record_job_parameter_approval(VolumeFileStore(w), path, plan, room=manifest.name, target=a.target,
                                   approver=approver, approvers=approvers, allow_destructive=a.allow_destructive,
                                   job_run_id=a.job_run_id, now=datetime.now(timezone.utc))
@@ -181,10 +215,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.phase == "plan":
         rc, out = run_cli(["plan", *common, "--json"])
         doc = parse_json(out)
+        plan_dir = find_key(doc, "plan_dir")  # `plan --json` emits plan_dir; plan.json is inside it
         ref = {"plan_id": find_key(doc, "plan_id"), "plan_sha256": find_key(doc, "plan_sha256"),
-               "plan_path": find_key(doc, "plan_path"), "planner": w.current_user.me().user_name,
+               "plan_path": f"{plan_dir}/plan.json" if plan_dir else None,
                "job_run_id": a.job_run_id, "exit_code": rc}
         if rc == 0:
+            # D1 separation of duties: the planner is the human or SP who triggered the planning run,
+            # not the job's run-as identity (which is the same principal for every run)
+            first = record_planner(w, _planner_path(a.catalog, manifest.name, ref["plan_sha256"]),
+                                   {"planner": triggering_principal(w, a.job_run_id), "job_run_id": a.job_run_id,
+                                    "plan_id": ref["plan_id"], "plan_sha256": ref["plan_sha256"]})
+            ref["planner"], ref["planner_job_run_id"] = first.get("planner"), first.get("job_run_id")
             write_ref(w, ref_path, ref)
             print(f"plan {ref['plan_id']} sha256={ref['plan_sha256']}; approve run 2 with approved_plan_sha256")
         return rc
