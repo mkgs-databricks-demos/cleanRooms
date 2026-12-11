@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import dataclasses
+import json
+import pathlib
 
 import pytest
 from databricks.sdk.service.cleanrooms import CleanRoomAssetAssetType as T
@@ -12,12 +14,10 @@ from cleanroomsdk.manifest.model import Asset, AutoApprovalRule
 
 CREATOR_GMID_US = "aws:us-east-1:00000000-0000-0000-0000-000000000000"
 CREATOR_GMID_EU = "aws:eu-west-1:00000000-0000-0000-0000-000000000000"
-PARTNER_A_GMID = "aws:us-east-1:11111111-1111-1111-1111-111111111111"
-TWO_PARTY_VARS = dict(
-    owner_principal="owner@example.com", approver_principal="approver@example.com",
-    runner_principal="runner@example.com", reviewer_principal="reviewer@example.com",
-    browser_principal="browser@example.com", partner_a_global_metastore_id=PARTNER_A_GMID,
-    partner_a_email="steward@partner-a.example.com", regulated=True, expected_compliance_standards=["HIPAA"])
+# Same values as CI 'Validate examples' (single source: tests/fixtures/example_vars.json).
+TWO_PARTY_VARS = json.loads((pathlib.Path(__file__).resolve().parents[1] / "fixtures" / "example_vars.json")
+                            .read_text(encoding="utf-8"))["two_party_approval"]
+PARTNER_A_GMID = TWO_PARTY_VARS["partner_a_global_metastore_id"]
 
 
 def fake_exporter(path: str) -> str:

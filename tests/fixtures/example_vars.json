@@ -1,0 +1,20 @@
+{
+  "_comment": "Fictitious offline variables for every examples/*/cleanroom.yml. Used by CI 'Validate examples' and the README quick start (via scripts/example_vars.py) and by tests/unit/test_builders.py. 'shared' applies to every example; a key named after an example folder adds or overrides. tests/contract/test_example_vars.py fails if an example uses a ${var.*} not listed here. Real dev values are in examples/README.md.",
+  "shared": {
+    "room_name": "study_xyz",
+    "partner_a_workspace_id": 1234567890123456,
+    "partner_b_workspace_id": 3456789012345678,
+    "score_jar_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "two_party_approval": {
+    "owner_principal": "owner@example.com",
+    "approver_principal": "approver@example.com",
+    "runner_principal": "runner@example.com",
+    "reviewer_principal": "reviewer@example.com",
+    "browser_principal": "browser@example.com",
+    "partner_a_global_metastore_id": "aws:us-east-1:11111111-1111-1111-1111-111111111111",
+    "partner_a_email": "steward@partner-a.example.com",
+    "regulated": true,
+    "expected_compliance_standards": ["HIPAA"]
+  }
+}

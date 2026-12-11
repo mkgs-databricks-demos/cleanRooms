@@ -37,10 +37,13 @@ Build 1 plan: [`docs/plans/INDEX.md`](docs/plans/INDEX.md) (16 sessions, 6 waves
 ## Quick start
 ```bash
 pip install -e ".[dev]"
-cleanroomsdk validate -m examples/two_party_approval/cleanroom.yml -t prd --catalog main_cr \
-  --var room_name=study_xyz --var partner_a_workspace_id=1234567890123456
+# offline check with the fictitious values in tests/fixtures/example_vars.json (same as CI)
+mapfile -t VARS < <(python scripts/example_vars.py two_party_approval)
+cleanroomsdk validate -m examples/two_party_approval/cleanroom.yml -t prd --catalog main_cr "${VARS[@]}"
 pytest
 ```
+
+For the real dev values of each variable, see [examples/README.md](examples/README.md).
 
 ## Layout
 - `src/cleanroomsdk/` — wheel (`manifest/` loader, model, rules, sharing-id parser, JSON Schema; `cli.py`; `errors.py`)

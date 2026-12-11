@@ -45,15 +45,16 @@ jobs:
         run: pytest -q tests/unit tests/contract
 
       - name: Validate examples
-        # --var values match tests/conftest.py (VARS) and the load fixture (target prd, catalog main_cr).
+        # --var values come from tests/fixtures/example_vars.json (shared + per example) via
+        # scripts/example_vars.py; tests/contract/test_example_vars.py fails if an example uses a
+        # ${var.*} the fixture lacks. Both targets, as in examples/README.md.
         run: |
+          set -euo pipefail
           for m in examples/*/cleanroom.yml; do
-            echo "validate ${m}"
-            cleanroomsdk validate -m "${m}" -t prd --catalog main_cr \
-              --var room_name=study_xyz \
-              --var partner_a_workspace_id=1234567890123456 \
-              --var vendor_x_workspace_id=2345678901234567 \
-              --var partner_b_workspace_id=3456789012345678 \
-              --var partner_c_workspace_id=4567890123456789 \
-              --var score_jar_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+            ex=$(basename "$(dirname "${m}")")
+            mapfile -t VARS < <(python scripts/example_vars.py "${ex}")
+            for t in dev prd; do
+              echo "validate ${m} -t ${t}"
+              cleanroomsdk validate -m "${m}" -t "${t}" --catalog main_cr "${VARS[@]}"
+            done
           done
