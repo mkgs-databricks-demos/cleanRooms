@@ -1,8 +1,8 @@
 # Build 1 pre-merge fixes
 
-**Date:** 2026-12-11 · **Branch:** `mg-clean-rooms-sdk-build` · **Commits:** `ffc70bc`, `452f2db`, `28f18cf`, `28fed4e`, `4cec769` · **Author:** Genie Code with Matthew Giglia · **Builds run:** none (no build or integration job runs; unit/contract tests only)
+**Date:** 2026-12-11 · **Branch:** `mg-clean-rooms-sdk-build` · **Commits:** `ffc70bc`, `452f2db`, `28f18cf`, `28fed4e`, `4cec769`, `b5063ea`, `c7fe675` · **PR:** [#4](https://github.com/mkgs-databricks-demos/cleanRooms/pull/4) · **Author:** Genie Code with Matthew Giglia · **Builds run:** none (no build or integration job runs; unit/contract tests only)
 
-Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`). All P0 items from section 3 of that report, plus P1 item 5, are fixed and pushed. The branch is clean and matches `origin`; `scripts/run_tests.sh` passes 402 tests.
+Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`). All P0 items from section 3 of that report, plus P1 item 5, are fixed and pushed. PR #4 (`mg-clean-rooms-sdk-build` -> `main`) was then opened; its CI checks failed and were fixed in `b5063ea` (item 7), and all 4 CI jobs pass on that commit. `scripts/run_tests.sh` passes 406 tests.
 
 ## Summary
 
@@ -13,6 +13,8 @@ Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`)
 | `28f18cf` | follow-up to P0-1 | `uv.lock` at databricks-sdk 0.175.0; CI tests the SDK floor and latest |
 | `28fed4e` | P1-5 | `deploy_task.py` plan path handoff and separation-of-duties planner |
 | `4cec769` | follow-up to P0-2/P0-3 | L300 section 4 and L200-C approver text follow D3 |
+| `b5063ea` | PR #4 CI checks | CI 'Validate examples' passes every example variable from one fixture, on dev and prd |
+| `c7fe675` | Devin PR review rec 4 | Unused variables removed from `tests/conftest.py` |
 
 ## Problems, root causes and changes
 
@@ -57,11 +59,30 @@ Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`)
 * **Problem:** `docs/design/L300_clean_rooms_sdk.md` section 4 and `docs/design/L200-C_approval_gate.md` said `cr_approvers_<env>` controls approvals, with SCIM group checks and an `approver_groups` field.
 * **Change:** both docs now say approvers are the user and service-principal identities in `approval.approvers`, which alone have WRITE on the shared approvals volume; the run-as identity has READ only. The L300 example record shows `approvers_list_sha256` (what the code writes) instead of `approver_groups`, and the job-path planner is described as in item 5. A search found no remaining group or SCIM wording in either doc.
 
+### 7. PR #4 CI checks failed at 'Validate examples' — `b5063ea`
+
+* **Problem:** after PR #4 was opened, all 4 CI jobs (Python 3.11/3.12 x SDK min/latest) failed about 30 s in (Actions run 48808041766 on `6370b30`; the earlier run on `4cec769` failed the same way). Install, the SDK step and the unit/contract tests passed; `cleanroomsdk validate examples/two_party_approval/cleanroom.yml` failed with `A01 unresolved variables` (9 variables) and exit code 10.
+* **Diagnosis:** by Devin (read-only review session `devin-8682e76fe13441589f3bbdffab894fbe`, issues and recommendations only), reproduced by Genie Code with the exact `ci.yml` `--var` list.
+* **Root cause:** commit `b384071` moved `two_party_approval` to manifest schema 1.2, adding `owner_principal`, `approver_principal`, `runner_principal`, `reviewer_principal`, `browser_principal`, `partner_a_global_metastore_id`, `partner_a_email`, `regulated` and `expected_compliance_standards`. The `--var` list in `.github/workflows/ci.yml` was not updated. CI had never run on this branch before the PR, and `scripts/run_tests.sh` does not run that step (the unit tests supply their own variables), so nothing caught it.
+* **Change (Devin recs 1-3, user approved):**
+  * One source of offline example variables: new `tests/fixtures/example_vars.json` (`shared` plus one block per example), using separate principals, `regulated: true` and `["HIPAA"]`, so prd validation has no A16 self-approval warning. These are the values `tests/unit/test_builders.py` already used; it now reads them from the fixture.
+  * New `scripts/example_vars.py` prints the `--var` arguments for an example.
+  * CI 'Validate examples' validates every example on both dev and prd with those arguments, under `set -euo pipefail`. The unused `vendor_x_workspace_id` and `partner_c_workspace_id` are no longer passed.
+  * New `tests/contract/test_example_vars.py` fails if an example uses a `${var.*}` the fixture lacks, naming the missing variable.
+  * `README.md` quick start uses the same script, so its command works, and points to `examples/README.md` for real dev values.
+* **Verified:** the validate step run from `ci.yml` passes both examples on dev and prd with no warnings; the README quick start passes; CI's test command passes 400 tests; `scripts/run_tests.sh` passes 406; removing a variable from the fixture fails the contract test. On GitHub, all 4 jobs pass on `b5063ea`.
+
+### 8. Unused test variables (Devin PR review rec 4) — `c7fe675`
+
+* **Change:** removed `vendor_x_workspace_id` and `partner_c_workspace_id` from `VARS` in `tests/conftest.py`. Nothing outside `docs/` used them (other `partner_c` / `partner_cat` matches are an alias and a catalog name). `scripts/run_tests.sh` still passes 406 tests.
+
 ## Decisions
 
 * **Shared approvals volume** (owner, 2026-12-10), item 3.
 * **SDK range:** keep the `>=0.172.0` floor (no code needs 0.175-only features), lock to the latest release, and test both ends in CI (user approved).
 * **Planner of record** for separation of duties on the job path is the first triggering principal per plan hash (item 5).
+* **Example variables** (item 7): one fixture for CI, the README and `test_builders.py`. `tests/unit/test_loader_rules.py` keeps its own dev self-invite values (owner is also approver, as in `examples/README.md`), which its rule checks use.
+* **External review of the PR #4 checks** (user instruction): Devin reviewed read-only and reported issues and recommendations only; Genie Code verified them and applied recs 1-3, then 4, after the user approved each.
 
 ## Corrections
 
@@ -73,6 +94,7 @@ Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`)
 * None of these fixes has run live. The dev policy skips the approval gate, and the `cleanroomsdk_deploy`, `room_ops` and `collaborator_kit` jobs have only passed `bundle validate`.
 * The run-as identity is assumed to have write access to the room's `plans` folder for the planner record; it already writes plans and plan references there.
 * No job YAML changed, so `bundle validate` was not re-run.
+* Python 3.11 was tested only by GitHub Actions (item 7), not in the workspace.
 
 ## Still open (from the Build 1 report)
 
@@ -81,7 +103,7 @@ Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`)
 * P1-7: `tests/integration/run_dev_cycle.py` step 7 passes no `--warehouse-id`, so evidence `events.parquet`/`audit.parquet` are skipped.
 * P2-8: live two-run approval on tst with a run-as service principal and a second approver.
 * P2-9: true two-party run across two workspaces/metastores, so V03 and V07 execute.
-* PR from `mg-clean-rooms-sdk-build` to `main` (45 commits ahead); a demo runbook.
+* PR #4 to `main`: checks pass; review and manual merge pending. A demo runbook.
 
 ## Files modified
 
@@ -97,3 +119,9 @@ Follow-up to the [Build 1 report](2026-12-10_build1-devin-report.md) (`0be5909`)
 * `tests/unit/test_deploy_task.py` (new)
 * `docs/design/L300_clean_rooms_sdk.md`
 * `docs/design/L200-C_approval_gate.md`
+* `tests/fixtures/example_vars.json` (new)
+* `scripts/example_vars.py` (new)
+* `tests/contract/test_example_vars.py` (new)
+* `tests/unit/test_builders.py`
+* `README.md`
+* `tests/conftest.py`
