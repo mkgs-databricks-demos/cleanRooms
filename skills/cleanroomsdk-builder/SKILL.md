@@ -30,7 +30,7 @@ You are implementing one wave of the Clean Rooms SDK. The design is fixed; your 
 ## Live-workspace safety
 - Edit sessions never call live clean room APIs. Only the converge session (wave 1-5) touches the workspace, and only through its runtime target job on `dev`. Never touch prd.
 - Name every room `crsdk_build_<wave>_<run>`; delete it in a `finally` block.
-- Never create grants for real end users; use the `cr_*_<env>` groups.
+- Never grant to anyone the manifest does not list. Grants go only to the principals named per role (D3: users or service principals in `clean_room.owners`, `approval.approvers` and `grants[].principal`; no groups in Build 1). On dev the example variables set every role to the deploying user.
 
 ## When you're stuck
 End with status `blocked` per the session-runner skill, stating what you tried, the exact error, and the smallest decision a human needs to make. Record cross-session changes as `requests`. Do not widen your owned paths to get unstuck.

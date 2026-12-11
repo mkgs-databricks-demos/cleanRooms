@@ -105,7 +105,9 @@ class FakeAssets:
 
     def get(self, room, asset_type, name):
         self.calls.append((room, asset_type, name))
-        return cleanrooms.CleanRoomAsset(name=name, asset_type=asset_type, notebook=cleanrooms.CleanRoomAssetNotebook(etag=self.etag))
+        # from_dict: some databricks-sdk versions make notebook_content a required constructor argument
+        nb = cleanrooms.CleanRoomAssetNotebook.from_dict({"etag": self.etag})
+        return cleanrooms.CleanRoomAsset(name=name, asset_type=asset_type, notebook=nb)
 
 
 class FakeRooms:
