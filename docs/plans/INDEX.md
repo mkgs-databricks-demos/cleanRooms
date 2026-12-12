@@ -106,7 +106,7 @@ Grants outside a session's own runtime target (P1), creating the tst/prd run-as 
 
 **Decisions:** D9: the customer OQ demonstration prep is wave 2-0, run interactively because it depends on live colleague actions, Sunday timing and confidentiality rules. D10: no customer or attendee names, protocol title or row text in any repo file; cite steps as "OQ 2.4". D11: research recommendations R1, R2, R3, R6 and R7 in Build 2; R4 and R5 with the tst work. D12: a second principal acts as approver (D1 run 2) and for the negative OQ steps.
 
-Branch: Build 2 waves 2-1 to 2-4 run on the manifest `branch` (`mg-clean-rooms-sdk-build`) unless the owner changes it; wave 2-0 work is on `mg-genie-demo-prep`. 7 sessions in 4 waves, plus wave 2-0.
+Branch: Build 2 waves 2-1 to 2-4 run on the manifest `branch` (`mg-clean-rooms-sdk-build`) unless the owner changes it; wave 2-0 work is on `mg-genie-demo-prep`. 6 sessions in 3 runnable waves (2-1, 2-2, 2-4), plus wave 2-0; Build 1 waves are marked `archived` in `waves.json`.
 
 ### Wave 2-0: Customer OQ demonstration prep (interactive, done 2026-12-11/12; not in `waves.json`)
 
@@ -127,9 +127,9 @@ Record: [`docs/sessions/2026-12-12_demo-prep.md`](../sessions/2026-12-12_demo-pr
 | 24 | Residency preflight checks | edit | 23 | [24_residency_preflight_checks.md](24_residency_preflight_checks.md) |
 | 25 | Residency evidence | edit | 23 | [25_residency_evidence_and_coverage.md](25_residency_evidence_and_coverage.md) |
 
-### Wave 2-3: tst on two metastores (gated)
+### Wave 2-3: tst on two metastores (deferred to Build 3; not in `waves.json`)
 
-Manual prerequisites: a second metastore and workspace; the tst run-as service principal and a separate approver. Moves to Build 3 if not ready.
+Deferred 2026-12-12 (owner decision): Build 2 runs waves 2-1, 2-2 and 2-4 without the second collaborator. Plan 26 is kept for Build 3. Manual prerequisites: a second metastore and workspace; the tst run-as service principal and a separate approver.
 
 | Session | Title | Mode | Depends On | Plan |
 |---|---|---|---|---|
