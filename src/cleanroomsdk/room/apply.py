@@ -203,12 +203,16 @@ def fixed_settings_mismatch(desired: Mapping[str, Any], room: Mapping[str, Any])
 
 def _default_exporter(w: Any) -> Callable[[str], str]:
     """Export a notebook as HTML (base64). A raw ``.ipynb`` FILE (e.g. in a Git folder with files-as-files)
-    cannot be exported as HTML, so it is imported into a temporary notebook first and deleted after."""
+    cannot be exported as HTML, so it is imported into a temporary notebook first and deleted after.
+    The manifest path may name ``x.ipynb`` while the workspace holds a NOTEBOOK at ``x`` (a Git folder
+    re-materializes committed notebooks on pull), so the path is resolved first."""
 
     def export(path: str) -> str:
         from databricks.sdk.service.workspace import ExportFormat, ImportFormat, ObjectType
 
-        status = retry(lambda: w.workspace.get_status(path))
+        from cleanroomsdk.util.workspace_paths import resolve_notebook
+
+        path, status = resolve_notebook(w, path)
         if status.object_type != ObjectType.FILE:
             return retry(lambda: w.workspace.export(path, format=ExportFormat.HTML).content)
         raw = retry(lambda: w.workspace.export(path, format=ExportFormat.AUTO).content)

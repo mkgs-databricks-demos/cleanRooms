@@ -468,6 +468,183 @@
       "runtime_gate": [
         "integration_dev"
       ]
+    },
+    {
+      "wave_id": "2-1",
+      "build": "2",
+      "name": "Held-over items, default rules and schema 1.3",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0"
+      ],
+      "required_checks": ["pytest"],
+      "sessions": [
+        {
+          "session_id": "21",
+          "title": "Held-over example notebook and integration-cycle evidence",
+          "plan_file": "21_held_over_examples_and_cycle_evidence.md",
+          "scope": "P1-6 score_cohort.ipynb for examples/packaged_jar_provider; P1-7 --warehouse-id in run_dev_cycle step 7; evidence coverage matching for partner-run task runs and the audit join.",
+          "mode": "edit",
+          "owned_paths": [
+            "examples/packaged_jar_provider/**",
+            "tests/integration/**",
+            "src/cleanroomsdk/evidence/exporters.py",
+            "tests/unit/test_evidence_run_ids.py",
+            "tests/unit/test_evidence_coverage_partner.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": []
+        },
+        {
+          "session_id": "22",
+          "title": "study_results provisioning and platform default auto-approval rules",
+          "plan_file": "22_study_results_and_platform_default_rules.md",
+          "scope": "P1-4 study_results schema resource in Bundle 1; classify and report platform default auto-approval rules in plan and evidence (never delete, D8); evidence warehouse job parameter.",
+          "mode": "edit",
+          "owned_paths": [
+            "bundles/room_infra/**",
+            "src/cleanroomsdk/room/diff.py",
+            "src/cleanroomsdk/room/default_rules.py",
+            "tests/unit/test_default_rules.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": []
+        },
+        {
+          "session_id": "23",
+          "title": "Manifest schema 1.3 with data residency and an approved-region catalogue",
+          "plan_file": "23_manifest_schema_1_3_data_residency.md",
+          "scope": "R1 optional data_residency block (schema 1.3, 1.2 unchanged); R7 versioned approved-region catalogue and region rule.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/manifest/**",
+            "tests/unit/test_manifest_1_3.py",
+            "tests/fixtures/example_vars.json",
+            "examples/two_party_approval/cleanroom.yml",
+            "examples/demo_oq/cleanroom.yml"
+          ],
+          "exclude_paths": ["src/cleanroomsdk/manifest/preflight.py"],
+          "depends_on": []
+        }
+      ],
+      "validate_bundles": [
+        {"root": "bundles/room_infra", "target": "dev"},
+        {"root": "bundles/collaborator_kit", "target": "dev"},
+        {"root": "bundles/room_ops", "target": "dev"}
+      ]
+    },
+    {
+      "wave_id": "2-2",
+      "build": "2",
+      "name": "Residency checks and evidence",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0"
+      ],
+      "required_checks": ["pytest"],
+      "sessions": [
+        {
+          "session_id": "24",
+          "title": "Residency preflight checks",
+          "plan_file": "24_residency_preflight_checks.md",
+          "scope": "R2/R3 preflight checks: room and collaborator regions against data_residency; volume storage in the same cloud and region.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/manifest/preflight.py",
+            "tests/unit/test_preflight_residency.py"
+          ],
+          "exclude_paths": [],
+          "depends_on": ["23"]
+        },
+        {
+          "session_id": "25",
+          "title": "Residency evidence",
+          "plan_file": "25_residency_evidence_and_coverage.md",
+          "scope": "R6 residency.json in the evidence pack and a residency section in summary.md.",
+          "mode": "edit",
+          "owned_paths": [
+            "src/cleanroomsdk/evidence/pack.py",
+            "tests/unit/test_evidence_residency.py",
+            "tests/golden/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": ["23"]
+        }
+      ]
+    },
+    {
+      "wave_id": "2-3",
+      "build": "2",
+      "name": "tst on two metastores (gated)",
+      "manual_prereqs": [
+        "Second metastore and workspace for the collaborator",
+        "tst run-as service principal with CREATE CLEAN ROOM (D7) and a separate approver principal"
+      ],
+      "gate": [
+        "All session status files have status: pass",
+        "verify --target tst passes including V03 and V07"
+      ],
+      "required_checks": ["pytest"],
+      "sessions": [
+        {
+          "session_id": "26",
+          "title": "tst on two metastores, live approval and compliance checks",
+          "plan_file": "26_tst_two_metastore_and_live_approval.md",
+          "scope": "P2-8 live D1 two-run approval on tst; P2-9 two-party V03/V07 and second-metastore OQ steps; R4 compliance-profile preflight; R5 output policy.",
+          "mode": "converge",
+          "owned_paths": [
+            "bundles/**",
+            "src/cleanroomsdk/**",
+            "tests/integration/**",
+            "examples/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": ["21", "22", "24", "25"],
+          "max_attempts": 5,
+          "timeout_minutes": 180
+        }
+      ]
+    },
+    {
+      "wave_id": "2-4",
+      "build": "2",
+      "name": "Converge Build 2",
+      "manual_prereqs": [],
+      "gate": [
+        "All session status files have status: pass",
+        "scripts/run_tests.sh exits 0",
+        "The latest cleanroomsdk_integration_dev run succeeded with steps 0-8 pass and events.parquet and audit.parquet present",
+        "No clean room named crsdk_build_* exists after the run"
+      ],
+      "required_checks": ["pytest"],
+      "sessions": [
+        {
+          "session_id": "27",
+          "title": "Converge Build 2 on dev (and tst when wave 2-3 ran)",
+          "plan_file": "27_converge_dev_and_tst.md",
+          "scope": "Deploy Bundle 1 to dev, pass the integration cycle with full evidence, pass all 8 deploy-job tasks with examples/demo_oq; repeat on tst when wave 2-3 ran.",
+          "mode": "converge",
+          "owned_paths": [
+            "bundles/**",
+            "src/cleanroomsdk/**",
+            "tests/integration/**",
+            "examples/**"
+          ],
+          "exclude_paths": [],
+          "depends_on": ["21", "22", "23", "24", "25"],
+          "runtime_targets": ["integration_dev"],
+          "max_attempts": 5,
+          "timeout_minutes": 180
+        }
+      ],
+      "validate_bundles": [
+        {"root": "bundles/room_infra", "target": "dev"},
+        {"root": "bundles/collaborator_kit", "target": "dev"},
+        {"root": "bundles/room_ops", "target": "dev"}
+      ],
+      "runtime_gate": ["integration_dev"]
     }
   ]
 }

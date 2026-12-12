@@ -312,17 +312,37 @@ def export_verify_report(data: bytes | None) -> Artifact:
 
 # ---------------------------------------------------------------------------------------------- run coverage
 
+_RUN_ID_PREFIX = re.compile(r"^[A-Za-z]*RunId-")
+
+
+def _norm_run_id(v: Any) -> str:
+    """``TaskRunId-236885531169526`` (system.access.clean_room_events) -> ``236885531169526`` (task runs API)."""
+    return _RUN_ID_PREFIX.sub("", str(v).strip())
+
+
 def _ids_under(obj: Any, out: set[str]) -> None:
-    """Collect values of every key ending in ``run_id`` (any depth; maps may be dicts or key/value lists)."""
+    """Collect values of every key ending in ``run_id`` (any depth; maps may be dicts or key/value lists).
+
+    clean_room_events keeps run details in JSON *string* columns (``run_notebook_started_metadata``), so a
+    string that parses as a JSON object is searched too; ids are normalized (``TaskRunId-<n>`` -> ``<n>``).
+    """
+    if isinstance(obj, str):
+        s = obj.strip()
+        if s.startswith("{"):
+            try:
+                _ids_under(json.loads(s), out)
+            except ValueError:
+                pass
+        return
     if isinstance(obj, Mapping):
         for k, v in obj.items():
             if str(k).endswith("run_id") and v not in (None, "") and not isinstance(v, (Mapping, list)):
-                out.add(str(v))
+                out.add(_norm_run_id(v))
             else:
                 _ids_under(v, out)
     elif isinstance(obj, (list, tuple)):
         if len(obj) == 2 and isinstance(obj[0], str) and obj[0].endswith("run_id") and obj[1] not in (None, ""):
-            out.add(str(obj[1]))
+            out.add(_norm_run_id(obj[1]))
             return
         for v in obj:
             _ids_under(v, out)

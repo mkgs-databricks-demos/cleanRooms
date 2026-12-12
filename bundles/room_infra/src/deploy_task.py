@@ -241,10 +241,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_cli(argv)[0]
     if a.phase == "share_assets":
         from cleanroomsdk.assets import wait_active
-        from cleanroomsdk.builders import build_assets
 
-        for asset in build_assets(manifest):
-            wait_active(w, manifest.name, asset.asset_type, asset.name)
+        for asset_type, name in manifest_asset_keys(manifest):
+            wait_active(w, manifest.name, asset_type, name)
         print(f"share_assets: {len(manifest.assets)} manifest asset(s) ACTIVE")
         return 0
     if a.phase == "governance":
@@ -255,5 +254,22 @@ def main(argv: list[str] | None = None) -> int:
     return run_cli(["evidence", "--room", manifest.name, *common, "--plan-id", ref["plan_id"]])[0]
 
 
+def manifest_asset_keys(manifest) -> list[tuple]:
+    """``(asset_type, name)`` of every manifest asset, in add order. Only names are needed to wait for the
+    assets, so notebooks are not exported (deploy run 187031066407525: share_assets failed with
+    "build_assets needs a notebook_exporter for notebook assets")."""
+    from cleanroomsdk.builders import build_assets
+
+    return [(x.asset_type, x.name) for x in build_assets(manifest, notebook_exporter=lambda _path: "")]
+
+
+def entrypoint(argv: list[str] | None = None) -> None:
+    """Serverless spark_python_task fails the task on any SystemExit, even code 0 (deploy run
+    733004480964290: preflight PASS, task FAILED with "SystemExit: 0"), so exit only on a non-zero code."""
+    rc = main(argv)
+    if rc:
+        sys.exit(rc)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    entrypoint()
