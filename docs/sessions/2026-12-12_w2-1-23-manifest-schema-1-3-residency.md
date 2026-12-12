@@ -1,8 +1,25 @@
 # Session 23 (wave 2-1): Manifest schema 1.3 with data residency and an approved-region catalogue
 
-Build 2 · run 430887185384271 · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-12
+Build 2 · runs 430887185384271 and 859924645062431 · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-12
 
-Status: **blocked**. The scope is done, but `scripts/run_tests.sh` fails 2 tests in `tests/unit/test_schema.py`. That file pins schema 1.2 and is outside this session's `owned_paths`. See Requests.
+## Run 859924645062431 (re-run after owner fix bfde2d4)
+
+Status: **blocked**, but not by session 23 code. The 7 files from run 430887185384271 were still uncommitted in `owned_paths`. This run inherited them and made no further changes.
+
+The owner fix bfde2d4 is present: `tests/unit/test_schema.py` now pins 1.3, and the unknown-version case uses 1.4.
+
+Checks run in this run:
+* `scripts/run_tests.sh` on a clean copy of the tracked tree (`git ls-files -co --exclude-standard`): **pass**, 477 passed, exit 0. `tests/unit/test_manifest_1_3.py` plus `test_schema.py`: 91 passed.
+* `scripts/run_tests.sh` in place on the Git folder: **fail**, 1 test. `tests/unit/test_kit.py::test_packaged_bundle_matches_repo_bundle` sees the gitignored, untracked `bundles/collaborator_kit/.databricks/` cache (created 2026-12-12 21:51 by a bundle command, not by this session). The repo side contains `.databricks/.gitignore` and the packaged kit does not. No session 23 file is involved. The schema failures from the earlier run are gone.
+* CI 'Validate examples' equivalent (`scripts/example_vars.py` vars, `--catalog main_cr`) for demo_oq, packaged_jar_provider and two_party_approval on dev, tst and prd: **pass**, 9/9 exit 0, no A19/A20 findings.
+* Negative case (two_party_approval as 1.3, with `data_residency` zone eu, region ap-south-2, prd): **pass**. Exit 10, with A19 error naming catalogue 2026.12.09.
+* `bundle validate`: skipped, no YAML touched.
+
+Request (owner, high): remove the stray `bundles/collaborator_kit/.databricks/` directory before the gate runs `scripts/run_tests.sh`. Or have `test_kit.py` (or the kit packager comparison) ignore gitignored paths. Neither is in session 23's `owned_paths`.
+
+## Run 430887185384271
+
+Status: **blocked**. The scope is done, but `scripts/run_tests.sh` fails 2 tests in `tests/unit/test_schema.py`. That file pins schema 1.2 and is outside this session's `owned_paths`. See Requests. (Resolved by owner commit bfde2d4.)
 
 ## Scope
 R1: optional `data_residency` block (schema 1.3; 1.2 unchanged). R7: versioned approved-region catalogue and a region rule (plan 23, research note 2026-12-09 sections 3 and 7).

@@ -40,3 +40,14 @@ Build 2 · run 430887185384271 · mode edit · branch mg-clean-rooms-sdk-build �
 ## Files modified
 
 `src/cleanroomsdk/room/default_rules.py`, `src/cleanroomsdk/room/diff.py`, `tests/unit/test_default_rules.py`, `bundles/room_infra/databricks.yml`, `bundles/room_infra/resources/storage.yml`, `bundles/room_infra/resources/cleanroomsdk_integration_dev.job.yml`. Nothing deployed (edit mode); the schema resource exists after the next deploy (wave 2-4).
+
+## Re-validation in run 859924645062431 (already completed)
+
+The owner's fresh run of wave 2-1 (after fix bfde2d4) ran this session again. The session 22 work was already committed in the wave commit bf50cbb (`wave(2-1): 21, 22`). `git status` shows no uncommitted changes in this session's owned paths; the only uncommitted files belong to session 23. Nothing was edited in this run.
+
+* Branch: the Git folder is on `mg-clean-rooms-sdk-build` (checked read-only with runGit status).
+* `bundle validate --strict --target dev` in `bundles/room_infra`: Validation OK.
+* `scripts/run_tests.sh tests/unit/test_default_rules.py tests/unit/test_diff.py`: 73 passed, exit 0.
+* Full `scripts/run_tests.sh`: 477 passed, exit 0. I ran it on a /tmp copy of the working tree that leaves out `.git`, `.build-status`, `dist` and `.databricks` caches, because an in-place run trips on the gitignored `bundles/collaborator_kit/.databricks` cache. `tar` warned that some folders changed while it copied them, because other wave 2-1 sessions were writing at the time. The copy may therefore have missed in-flight edits from session 23. The gate's own run is the authoritative one.
+
+The requests above to sessions 25 and 27 and to the owner still stand.
