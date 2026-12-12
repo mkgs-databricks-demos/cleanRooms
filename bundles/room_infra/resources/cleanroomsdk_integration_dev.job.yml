@@ -13,6 +13,10 @@ resources:
           default: ${var.catalog}
         - name: sweep_hours
           default: "6"
+        - name: warehouse_id   # evidence step reads system tables here (plan 21 P1-7)
+          default: ${var.evidence_warehouse_id}
+        - name: copy_out_to    # governed copy-out target provisioned by storage.yml (P1-4)
+          default: ${resources.schemas.study_results.catalog_name}.${resources.schemas.study_results.name}
       environments:
         - environment_key: cleanroomsdk
           spec:
@@ -31,3 +35,5 @@ resources:
               - "{{job.run_id}}"
               - --sweep-hours
               - "{{job.parameters.sweep_hours}}"
+              - --warehouse-id
+              - "{{job.parameters.warehouse_id}}"

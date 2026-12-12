@@ -7,6 +7,14 @@ resources:
       catalog_name: ${var.catalog}
       name: cleanrooms
       comment: cleanroomsdk run folders, plans, approvals, evidence, kits and artifacts
+    # P1-4 (Build 2 session 22): the governed copy-out target <catalog>.<study_results_schema>, so
+    # copy-out no longer relies on a hand-made schema. Consumers reference
+    # ${resources.schemas.study_results.*} (development mode prefixes the name). Bundles cannot gate a
+    # resource on a variable: to manage the schema elsewhere, drop this block in a target-specific copy.
+    study_results:
+      catalog_name: ${var.catalog}
+      name: ${var.study_results_schema}
+      comment: cleanroomsdk copy-out target for clean room outputs (before the 30-day output expiry)
 
   volumes:
     runs:

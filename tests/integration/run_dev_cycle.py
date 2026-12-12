@@ -13,7 +13,8 @@ Steps (examples/two_party_approval, room ``crsdk_build_<run tag>``, same-metasto
 4. verify      ``verify --target dev`` (dev subset, plan 15) exits 0
 5. run         ``run-notebook --notebook overlap --etag <approved etag>`` ends SUCCESS
 6. copy_out    ``copy-out`` to ``<catalog>.study_results``: pass, or skipped (catalog quota)
-7. evidence    ``evidence`` then ``status --json``: partner_a joined with >= 1 asset contributed
+7. evidence    ``evidence --warehouse-id <W>`` then ``status --json``: partner_a joined with >= 1 asset
+               contributed; with ``--warehouse-id``, ``events.parquet`` and ``audit.parquet`` must be present
 8. cleanup     ``finally``: delete the room and the partner-side securable; assert both are gone
 
 ``cycle_result.json`` (one entry per step: pass/skipped/fail + reason) is written to
@@ -173,7 +174,26 @@ def sweep_candidates(rooms: list[dict], owner: str, now_ms: int, hours: float, k
     return out
 
 
-def step_plan(catalog: str, room: str) -> list[dict]:
+SYSTEM_TABLE_ARTIFACTS = ("events.parquet", "audit.parquet")
+
+
+def system_table_artifacts(pack: Any) -> dict:
+    """``{artifact: {status, reason}}`` for the system-table artifacts of an ``evidence --json`` result."""
+    arts = pack.get("artifacts") if isinstance(pack, dict) else None
+    by_name = {a.get("name"): a for a in arts or [] if isinstance(a, dict)}
+    return {n: {"status": (by_name.get(n) or {}).get("status", "missing"),
+                "reason": (by_name.get(n) or {}).get("reason", "not in evidence output")}
+            for n in SYSTEM_TABLE_ARTIFACTS}
+
+
+def missing_system_tables(system: dict) -> list[str]:
+    """System-table artifacts that are not present. ``audit.parquet`` disabled by the manifest
+    (``include_audit_logs: false``) is not missing."""
+    return [n for n, s in system.items()
+            if s["status"] != "present" and not str(s.get("reason", "")).startswith("disabled")]
+
+
+def step_plan(catalog: str, room: str, warehouse_id: str = "") -> list[dict]:
     """The dry-run plan: steps 0-8 in order."""
     proom = partner_room(room)
     cmds = {
@@ -185,7 +205,8 @@ def step_plan(catalog: str, room: str) -> list[dict]:
         4: [f"verify --room {room} --catalog {catalog} --target dev"],
         5: [f"run-notebook --room {room} --notebook {NOTEBOOK} --etag <approved etag>"],
         6: [f"copy-out --room {room} --to {catalog}.study_results"],
-        7: [f"evidence --room {room}", f"status --room {room} --json"],
+        7: [f"evidence --room {room} --warehouse-id {warehouse_id or '<none: system tables skipped>'} --json",
+            f"status --room {room} --json"],
         8: [f"delete {room}", f"delete {proom}", "assert both are gone"],
     }
     return [{"step": n, "name": name, "what": what, "commands": cmds[n]} for n, name, what in STEPS]
@@ -194,7 +215,7 @@ def step_plan(catalog: str, room: str) -> list[dict]:
 # ------------------------------------------------------------------------------------------- cycle
 
 class DevCycle:
-    def __init__(self, w: Any, catalog: str, run_tag: str, sweep_hours: float = 6.0,
+    def __init__(self, w: Any, catalog: str, run_tag: str, sweep_hours: float = 6.0, warehouse_id: str = "",
                  manifest: Path = EXAMPLE_DIR / "cleanroom.yml",
                  partner_manifest: Path = EXAMPLE_DIR / "partner_a.collaborator.yml"):
         self.w = w
@@ -202,6 +223,7 @@ class DevCycle:
         self.room = room_name(run_tag)
         self.proom = partner_room(self.room)
         self.sweep_hours = sweep_hours
+        self.warehouse_id = warehouse_id or ""
         self.manifest = str(manifest)
         self.partner_manifest = str(partner_manifest)
         self.user = w.current_user.me().user_name
@@ -351,7 +373,16 @@ class DevCycle:
         return {"copied": find_key(doc, "tables")}
 
     def evidence(self) -> dict:
-        self._cli(["evidence", "--room", self.room, *self.common])
+        # P1-7: without --warehouse-id the system tables are skipped (no SQL executor), so events.parquet
+        # and audit.parquet were missing from every cycle before Build 2
+        argv = ["evidence", "--room", self.room, *self.common, "--json"]
+        if self.warehouse_id:
+            argv += ["--warehouse-id", self.warehouse_id]
+        _, pack = self._cli(argv)
+        system = system_table_artifacts(pack)
+        missing = missing_system_tables(system) if self.warehouse_id else []
+        if missing:
+            raise StepFailed(f"evidence: {', '.join(missing)} not present", {"system_tables": system})
         # status resolves the manifest too, so it needs the same --var values (A01 in run 1464350058035)
         _, board = self._cli(["status", "--room", self.room, *self.common, "--json"])
         rows = board if isinstance(board, list) else (find_key(board, "collaborators") or [])
@@ -362,7 +393,7 @@ class DevCycle:
         n = len(n) if isinstance(n, list) else int(n or 0)
         if n < 1:
             raise StepFailed(f"status board: {PARTNER_ALIAS} contributed {n} assets")
-        return {"partner_assets": n}
+        return {"partner_assets": n, "system_tables": system}
 
     def cleanup(self) -> dict:
         from databricks.sdk.errors import NotFound
@@ -422,6 +453,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--catalog", default="hls_fde_dev")
     p.add_argument("--run-tag", default="local")
     p.add_argument("--sweep-hours", type=float, default=6.0)
+    p.add_argument("--warehouse-id", default="",
+                   help="SQL warehouse for evidence system tables (events.parquet, audit.parquet); step 7 "
+                        "fails when it is set and either is skipped")
     p.add_argument("--dry-run", action="store_true", help="print the step plan; no API calls")
     return p
 
@@ -431,12 +465,13 @@ def main(argv: list[str] | None = None) -> int:
     room = room_name(a.run_tag)
     if a.dry_run:
         print(json.dumps({"dry_run": True, "room": room, "catalog": a.catalog,
-                          "steps": step_plan(a.catalog, room)}, indent=2))
+                          "warehouse_id": a.warehouse_id,
+                          "steps": step_plan(a.catalog, room, a.warehouse_id)}, indent=2))
         return 0
     from databricks.sdk import WorkspaceClient
 
     w = WorkspaceClient()
-    cycle = DevCycle(w, a.catalog, a.run_tag, a.sweep_hours)
+    cycle = DevCycle(w, a.catalog, a.run_tag, a.sweep_hours, warehouse_id=a.warehouse_id)
     results = cycle.execute()
     write_result(w, a.catalog, cycle.room, results)
     return 1 if any(r.status == "fail" for r in results) else 0

@@ -22,6 +22,7 @@ from typing import Any, Mapping
 from cleanroomsdk import builders
 from cleanroomsdk.errors import ManifestError
 from cleanroomsdk.manifest.model import ResolvedManifest
+from cleanroomsdk.room import default_rules
 from cleanroomsdk.room.plan import (
     PHASE_ASSETS,
     PHASE_CREATE_ROOM,
@@ -353,28 +354,34 @@ def _rule_name(key: tuple) -> str:
     return f"{author or scope or '*'}->{runner}"
 
 
-UNMANAGED_RULE_WARNING = "unmanaged_auto_approval_rule"
+UNMANAGED_RULE_WARNING = default_rules.UNMANAGED_RULE_WARNING
 
 
 def diff_rules(m: ResolvedManifest, live_rules: list[dict]) -> tuple[list[Action], list[str]]:
     """Rules declared in the manifest are added when missing. D8 (owner, 2026-12-09): a live rule the
     manifest does not declare (e.g. the platform's ``partner_a->creator`` rule after a same-metastore
-    self-invite) is never deleted; it is reported as an ``unmanaged_auto_approval_rule`` warning."""
+    self-invite) is never deleted; it is reported as an ``unmanaged_auto_approval_rule`` warning.
+    Session 22: each such rule is classified ``platform_default`` or ``undeclared``
+    (``cleanroomsdk.room.default_rules``, by shape: the snapshot carries no rule timestamps); platform
+    defaults are listed first, then undeclared rules, then one removal runbook note."""
     desired = {_rule_key(r.as_dict()): r.as_dict() for r in builders.build_rules(m)}
     live: dict[tuple, dict] = {}
     for r in live_rules:
         live.setdefault(_rule_key(r), r)
     actions: list[Action] = []
-    warnings: list[str] = []
+    unmanaged: list[dict] = []
     for key in sorted(set(desired) | set(live)):
         detail = {k: v for k, v in zip(_RULE_FIELDS, key) if v}
         if key not in live:
             actions.append(_action("rule.add", phase=PHASE_RULES, op="add", type="rule", name=_rule_name(key),
                                    detail=detail))
         elif key not in desired:
-            warnings.append(f"{UNMANAGED_RULE_WARNING}: {_rule_name(key)} (rule_id "
-                            f"{live[key].get('rule_id')}) is on the live room but not in the manifest; "
-                            "left unchanged (D8)")
+            unmanaged.append(live[key])
+    aliases = {m.creator_alias, *(c.alias for c in m.collaborators)}
+    classified = default_rules.classify_rules(unmanaged, aliases=aliases)
+    warnings = [default_rules.warning_for(c) for c in classified]
+    if warnings:
+        warnings.append(default_rules.removal_warning())
     return actions, warnings
 
 
