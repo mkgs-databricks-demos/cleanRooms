@@ -1,5 +1,6 @@
 # Session index
 
+- 2026-12-13 — wave 2-4 · session 27 — [Converge Build 2 on dev](2026-12-13_w2-4-27-converge-dev.md) · converge · blocked
 - 2026-12-13 — wave 2-2 · session 25 — [Residency evidence](2026-12-13_w2-2-25-residency-evidence.md) · edit · pass
 - 2026-12-13 — wave 2-2 · session 24 — [Residency preflight checks](2026-12-13_w2-2-24-residency-preflight-checks.md) · edit · pass
 - 2026-12-13 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency (re-validation, run 598033224056625)](2026-12-13_w2-1-23-revalidation.md) · edit · pass
