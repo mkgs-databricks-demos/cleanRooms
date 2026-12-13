@@ -140,3 +140,76 @@ Deferred 2026-12-12 (owner decision): Build 2 runs waves 2-1, 2-2 and 2-4 withou
 | Session | Title | Mode | Depends On | Plan |
 |---|---|---|---|---|
 | 27 | Converge Build 2 on dev (and tst when wave 2-3 ran) | converge | 21, 22, 23, 24, 25 | [27_converge_dev_and_tst.md](27_converge_dev_and_tst.md) |
+
+---
+
+# Build 3
+
+**Goal:** installing the SDK also installs its skills into a Unity Catalog skills library in a catalog and schema the installer chooses, so people with the right privileges can use the SDK from Genie One, including on the OQ demonstration rooms. Plus the tst two-metastore work deferred from Build 2. Design: [L200-G Unity Catalog skills library](../design/L200-G_uc_skills_library.md).
+
+**Status:** planned 2026-12-13, not started. Build 2 merged to `main` (PR #6, e139259).
+
+**Decisions to confirm (details in L200-G):** D13 approval stays out of skills; D14 action channel (job, sandbox or app tools) chosen from P3; D15 skills catalog and schema are required variables, dev `hls_fde_dev.cleanroomsdk_skills`; D16 the deploy identity owns the skills; D17 workspace copy for Genie Code; D18 `cleanroom-*` names; D19 skills stop on a wheel version mismatch.
+
+## Before the build (owner)
+1. **Branch:** create a new feature branch (for example `mg-clean-rooms-sdk-build-3`) from `main`. The build job and `waves.json` still point at the deleted `mg-clean-rooms-sdk-build`; retarget as in the genie-build-waves README "Retarget after merge".
+2. **`waves.json`:** archive waves 2-1, 2-2 and 2-4; add waves 3-1 to 3-5 below with their `owned_paths`; add the session 38 owner authorizations (listed in plan 38); then re-run the setup job (authorizations are rendered at setup).
+3. **Previews:** account "Enhanced Unity AI Gateway" and workspace "Unity Gateway skills in Genie".
+4. **P3 spike** ([plan](P3_genie_one_skills_spike.md)) before wave 3-2.
+5. **Skills library schema** (if not created by the bundle) with managed storage, and the reader principal or group for `skills_readers`.
+6. **tst prerequisites** for wave 3-4 (plan 26): a second metastore and workspace, the tst run-as service principal with CREATE CLEAN ROOM, a separate approver.
+7. **Protected resources:** the three `crsdk_demo_*` rooms stay off-limits to every session (as in plan 27).
+
+### Wave 3-1: Foundations (parallel)
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 31 | Room registry and recorded inputs | edit | — | [31_room_registry.md](31_room_registry.md) |
+| 32 | Evidence and status as governed tables | edit | — | [32_evidence_and_status_tables.md](32_evidence_and_status_tables.md) |
+| 33 | Skills source tree and renderer | edit | — | [33_skills_source_tree_and_renderer.md](33_skills_source_tree_and_renderer.md) |
+
+### Wave 3-2: Publisher and skills
+
+Manual prerequisite: **P3** Genie One and UC skills spike ([plan](P3_genie_one_skills_spike.md)) for sessions 36 and 37.
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 34 | `cleanroomsdk skills publish` | edit | 33 | [34_skills_publish_cli.md](34_skills_publish_cli.md) |
+| 36 | `cleanroom-author` and `cleanroom-operator` skills, and the ops job | edit | 31, 32, 33 | [36_author_and_operator_skills.md](36_author_and_operator_skills.md) |
+| 37 | `cleanroom-runner`, `cleanroom-auditor` and `cleanroom-collaborator` skills | edit | 31, 32, 33 | [37_runner_auditor_collaborator_skills.md](37_runner_auditor_collaborator_skills.md) |
+
+### Wave 3-3: Install skills with the SDK
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 35 | Install skills with the SDK (Bundle 1) | edit | 32, 34, 36 | [35_bundle_skills_install.md](35_bundle_skills_install.md) |
+
+### Wave 3-4: tst on two metastores (gated; carried over from Build 2 wave 2-3)
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 26 | tst on two metastores, live approval and compliance checks | converge | 21, 22, 24, 25 | [26_tst_two_metastore_and_live_approval.md](26_tst_two_metastore_and_live_approval.md) |
+
+Runs only when the tst prerequisites are ready; otherwise wave 3-5 runs without it.
+
+### Wave 3-5: Converge Build 3
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 38 | Converge Build 3 on dev (skills installed with the SDK) | converge | 31–37 | [38_converge_build_3.md](38_converge_build_3.md) |
+
+## Shared files (Build 3)
+| File | Owner | Others |
+|---|---|---|
+| `src/cleanroomsdk/cli.py` | Session 31 (adds the `rooms` and `skills` register calls) | 33 and 34 put their commands in `src/cleanroomsdk/skills/cli.py` |
+| `src/cleanroomsdk/skills/cli.py` | Session 33 (render) | 34 extends it in wave 3-2 (publish, list, verify, unpublish) |
+| `bundles/room_infra/resources/storage.yml` | Session 32 (evidence schema) | — |
+| `bundles/room_infra/databricks.yml` | Session 35 | 32 may add `evidence_schema`; 36 adds the ops job in its own resource file |
+| `skills/templates/**` | 33 (tree and operator port) | 36, 37 own their skill folders |
+
+## Carry-over and backlog (not sessions yet)
+* **Spare demo room:** its partner side has no `reference_features` and no runs (status check 2026-12-13), so it is not a full fallback. Owner decision.
+* **`jar_greet` across metastores:** failed in the two-party room (task run 844503844731861) but passes in the same-metastore primary room; needs the error text from the partner side. Feeds plan 26.
+* **OQ coverage matrix:** evidence coverage was 6/12 rows at Build 2; update after wave 3-4.
+* **Genie Build Waves framework lessons:** authorizations for jobs that are not a session's runtime target; protected resources; owned-path gaps; in-place tests with ignored caches (proposals in `mbp/genie-build-waves/docs/plans/2026-12-13_build-efficiency-proposals.md`).
+* **Local branches:** `mg-clean-rooms-sdk-build` and `mg-genie-demo-prep` are merged and can be deleted from the Git folder.
