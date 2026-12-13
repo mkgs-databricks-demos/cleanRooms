@@ -25,12 +25,17 @@ def _class(major: int) -> bytes:
     return b"\xca\xfe\xba\xbe" + (0).to_bytes(2, "big") + major.to_bytes(2, "big") + b"\x00" * 8
 
 
+# Fixed zip entry time so the same arguments always give the same bytes (and sha256);
+# writestr(name, ...) would stamp the current time.
+ZIP_TIME = (2026, 1, 1, 0, 0, 0)
+
+
 def make_jar(major: int = 61, n_classes: int = 1) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
+        z.writestr(zipfile.ZipInfo("META-INF/MANIFEST.MF", date_time=ZIP_TIME), "Manifest-Version: 1.0\n")
         for i in range(n_classes):
-            z.writestr(f"com/provider/C{i}.class", _class(major))
+            z.writestr(zipfile.ZipInfo(f"com/provider/C{i}.class", date_time=ZIP_TIME), _class(major))
     return buf.getvalue()
 
 

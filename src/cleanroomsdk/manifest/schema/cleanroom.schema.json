@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mkgs-databricks-demos/cleanRooms/schema/cleanroom.schema.json",
   "title": "Clean Rooms SDK manifest (cleanroom.yml)",
-  "description": "Single source of truth for one Databricks clean room. Cross-field rules (A03 unique aliases, A04 region count, A05 cloud match, A08 runner aliases exist, A14 UDF JAR volume is an asset) are enforced in cleanroomsdk.manifest.rules, not here. Schema 1.2 (D3/D4): clean_room.owners and approval.approvers principal lists (no groups), per-target policies, output_catalog default <room>_output (A16-A18 in rules). 1.0/1.1 manifests with owner_group still load.",
-  "x-schema-version": "1.2",
+  "description": "Single source of truth for one Databricks clean room. Cross-field rules (A03 unique aliases, A04 region count, A05 cloud match, A08 runner aliases exist, A14 UDF JAR volume is an asset) are enforced in cleanroomsdk.manifest.rules, not here. Schema 1.2 (D3/D4): clean_room.owners and approval.approvers principal lists (no groups), per-target policies, output_catalog default <room>_output (A16-A18 in rules). Schema 1.3 (R1) adds the optional data_residency block; 1.0-1.2 manifests validate unchanged and may not use it. Rule A19 checks clean_room.region against the approved-region catalogue (R7, cleanroomsdk/manifest/regions.json); A20 checks data_residency references. 1.0/1.1 manifests with owner_group still load.",
+  "x-schema-version": "1.3",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,8 @@
       "enum": [
         "1.0",
         "1.1",
-        "1.2"
+        "1.2",
+        "1.3"
       ]
     },
     "regulated": {
@@ -491,6 +492,94 @@
         }
       }
     },
+    "data_residency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zone"
+      ],
+      "description": "Schema 1.3 (R1): where the room's data may reside. The central clean room processes every party's shared data in its own region (research note F4), so zone constrains clean_room.region; contributors records the zone each party's data comes from. Declared here; checked by rules A19/A20 and the residency preflight checks; recorded in the evidence pack.",
+      "properties": {
+        "regime": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            {
+              "$ref": "#/$defs/var_ref"
+            }
+          ],
+          "examples": [
+            "gdpr",
+            "hipaa",
+            "uk_gdpr",
+            "none"
+          ],
+          "description": "The data protection regime the residency rule serves (informational; lower-case id)."
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "enum": [
+                "eu",
+                "us",
+                "any"
+              ]
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 3
+              }
+            },
+            {
+              "$ref": "#/$defs/var_ref"
+            }
+          ],
+          "description": "Allowed central clean room location: a zone of the region catalogue (eu, us), any catalogued region (any), or an explicit list of allowed central regions (A20: each must be catalogued for clean_room.cloud)."
+        },
+        "contributors": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "enum": [
+                  "eu",
+                  "us",
+                  "other"
+                ]
+              },
+              {
+                "$ref": "#/$defs/var_ref"
+              }
+            ]
+          },
+          "description": "Party alias (creator_alias or a collaborator alias, A20) -> zone the party's contributed data comes from."
+        },
+        "allow_gpu_cross_geo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/var_ref"
+            }
+          ],
+          "default": false,
+          "description": "Allow GPU (AI Runtime) compute in a different Geo from the central room (research note F7). Default false."
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
     "acknowledgements": {
       "type": "array",
       "items": {
@@ -541,6 +630,28 @@
         }
       },
       "description": "1.0/1.1 use owner_group; 1.2 uses owners (D3)."
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "enum": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ]
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_residency": false
+        }
+      },
+      "description": "R1: data_residency needs schema 1.3; 1.0-1.2 manifests validate unchanged."
     },
     {
       "if": {

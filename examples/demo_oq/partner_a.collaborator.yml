@@ -1,0 +1,17 @@
+# Collaborator kit manifest for partner_a in the OQ demonstration room (same as two_party_approval).
+# On a same-metastore self-invite the partner-side room is <room_name>_partner_a.
+# Create the table below first with seed/partner_a_seed.sql (run it in the partner's workspace
+# with the same catalog); see seed/README.md.
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · Build 2 wave 2-0 · 2026-12-11
+schema_version: "1.2"
+room_name: ${var.room_name}
+alias: partner_a
+
+assets:
+  - type: table
+    local_name: ${catalog}.study.reference_features
+    description: Partner reference features joined to the creator's cohort summary
+
+grants:
+  - principal: ${var.partner_a_principal}
+    privileges: [EXECUTE CLEAN ROOM TASK]

@@ -36,6 +36,12 @@ variables:
   environment_version:
     description: Serverless environment version for the job tasks (Python 3.11+)
     default: "4"
+  study_results_schema:
+    description: Copy-out target schema in the environment catalog, provisioned by resources/storage.yml (P1-4)
+    default: study_results
+  evidence_warehouse_id:
+    description: SQL warehouse the integration cycle's evidence step reads system tables on (empty = skip)
+    default: ""
 
 targets:
   dev:
@@ -44,6 +50,7 @@ targets:
     variables:
       catalog: hls_fde_dev
       run_as: ${workspace.current_user.userName}   # informational only; dev has no run_as block (D7)
+      evidence_warehouse_id: 24087b85239cacac   # FEVM Serverless Starter Warehouse
 
   tst:
     mode: production

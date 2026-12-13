@@ -37,6 +37,10 @@
 * FLAG in task_runs.json but not in `audit.parquet`: 111, 112
 * FLAG in `audit.parquet` but not in task_runs.json: 999
 
+## Data residency
+
+* Not declared: the manifest has no `data_residency` block (schema 1.3).
+
 ## Collaborator status
 
 | Alias | Role | Invited | Joined | Assets contributed | CSP_MISMATCH | Pending reviews |

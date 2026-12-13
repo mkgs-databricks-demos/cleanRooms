@@ -29,6 +29,27 @@ def test_dry_run_lists_steps_0_to_8_in_order(capsys, monkeypatch):
     assert [s["name"] for s in doc["steps"]] == EXPECTED
 
 
+def test_dry_run_step_7_passes_warehouse_id(capsys):
+    assert cycle.main(["--dry-run", "--run-tag", "1", "--warehouse-id", "24087b85239cacac"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["warehouse_id"] == "24087b85239cacac"
+    assert "--warehouse-id 24087b85239cacac" in doc["steps"][7]["commands"][0]
+
+
+def test_system_table_artifacts_and_missing():
+    pack = {"artifacts": [{"name": "events.parquet", "status": "present", "reason": ""},
+                          {"name": "audit.parquet", "status": "skipped",
+                           "reason": "no SQL executor (pass --warehouse-id or run on a cluster)"}]}
+    system = cycle.system_table_artifacts(pack)
+    assert system["events.parquet"]["status"] == "present"
+    assert cycle.missing_system_tables(system) == ["audit.parquet"]
+    disabled = {"artifacts": [{"name": "events.parquet", "status": "present"},
+                              {"name": "audit.parquet", "status": "skipped",
+                               "reason": "disabled (include_audit_logs: false)"}]}
+    assert cycle.missing_system_tables(cycle.system_table_artifacts(disabled)) == []
+    assert cycle.missing_system_tables(cycle.system_table_artifacts({})) == ["events.parquet", "audit.parquet"]
+
+
 def test_room_names():
     assert cycle.room_name("98765") == "crsdk_build_98765"
     assert cycle.partner_room("crsdk_build_1") == "crsdk_build_1_partner_a"

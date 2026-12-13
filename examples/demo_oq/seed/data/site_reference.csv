@@ -1,0 +1,6 @@
+site_code,region,site_type,active
+S001,north,hospital,true
+S002,south,clinic,true
+S003,east,hospital,true
+S004,west,clinic,false
+S005,north,research_unit,true

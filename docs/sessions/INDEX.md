@@ -1,5 +1,17 @@
 # Session index
 
+- 2026-12-13 — wave 2-4 · session 27 — [Converge Build 2 on dev, run 2](2026-12-13_w2-4-27-converge-dev-run2.md) · converge · pass
+- 2026-12-13 — wave 2-4 · session 27 — [Converge Build 2 on dev](2026-12-13_w2-4-27-converge-dev.md) · converge · blocked
+- 2026-12-13 — wave 2-2 · session 25 — [Residency evidence](2026-12-13_w2-2-25-residency-evidence.md) · edit · pass
+- 2026-12-13 — wave 2-2 · session 24 — [Residency preflight checks](2026-12-13_w2-2-24-residency-preflight-checks.md) · edit · pass
+- 2026-12-13 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency (re-validation, run 598033224056625)](2026-12-13_w2-1-23-revalidation.md) · edit · pass
+- 2026-12-13 — wave 2-1 · session 22 — [study_results provisioning and platform default auto-approval rules (updated, run 598033224056625)](2026-12-12_w2-1-22-study-results-default-rules.md) · edit · pass
+- 2026-12-13 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence (re-validation, run 598033224056625)](2026-12-13_w2-1-21-revalidation-run3.md) · edit · pass
+- 2026-12-12 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence (re-validation, run 859924645062431)](2026-12-12_w2-1-21-revalidation.md) · edit · pass
+- 2026-12-12 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency and an approved-region catalogue](2026-12-12_w2-1-23-manifest-schema-1-3-residency.md) · edit · blocked
+- 2026-12-12 — wave 2-1 · session 22 — [study_results provisioning and platform default auto-approval rules](2026-12-12_w2-1-22-study-results-default-rules.md) · edit · pass
+- 2026-12-12 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence](2026-12-12_w2-1-21-held-over-examples-evidence.md) · edit · pass
+- 2026-12-12 — Build 2 · wave 2-0 — [Customer OQ demonstration prep: demo_oq example, primary and spare rooms, runbook, coverage matrix, Build 2 plans](2026-12-12_demo-prep.md) · interactive · 429 tests pass, deploy job 8/8 on dev
 - 2026-12-11 — Build 1 · pre-merge — [Build 1 pre-merge fixes: SDK-version test fake, shared approvals volume, CI SDK matrix, deploy_task separation of duties, D3 docs, PR #4 CI fix](2026-12-11_build1-premerge-fixes.md) · fix · 406 tests pass, PR #4 checks green
 - 2026-12-10 — Build 1 · monitor — [Build 1 report from the external monitor (Devin): what we built, how it went, next steps](2026-12-10_build1-devin-report.md) · report · BUILD_PASSED
 - 2026-12-09 — wave 1-5 · session 10 — [Converge Bundle 1 on dev (run 3)](2026-12-09_w1-5-10-converge-integration-dev-run3.md) · converge · pass

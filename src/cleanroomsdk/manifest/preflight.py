@@ -1,4 +1,4 @@
-"""Live preflight checks P01–P09 plus A05 (L200-A "Live preflight checks"; L300 §5.1 for P09).
+"""Live preflight checks P01–P12 plus A05 (L200-A "Live preflight checks"; L300 §5.1 for P09).
 
 Every check is a function `(w, manifest, ...) -> list[PreflightFinding]` over an injected
 `WorkspaceClient` (or any object with the same attributes). Checks only read: no clean room is
@@ -8,17 +8,32 @@ returns the `preflight_report.json` dict and the `preflight_report.md` text. Any
 P09 (`check_jar` / `verify_jar_udfs`) is importable on its own: the run job re-verifies every JAR's
 sha256 immediately before each run, because overwriting a JAR in place does not reset notebook
 approval (S2 run 5).
+
+P10–P12 are the data residency checks (Build 2 R2/R3, plan 24). They run when the manifest declares
+a schema 1.3 `data_residency` block (or `PreflightOptions(residency_checks=True)`), so 1.0–1.2
+manifests get exactly the A05, P01–P09 report they had before:
+
+* P10 (R2): the central room region (manifest and creator metastore) is an approved central region
+  of the approved-region catalogue and satisfies `data_residency.zone`. Fail closed: an
+  uncatalogued region is an error.
+* P11 (R2/R3): each party's metastore region (collaborators: from `global_metastore_id`; creator:
+  the creator metastore) is in the zone `data_residency.contributors` declares for it, and there are
+  at most two collaborator regions other than the central region (F3, the live counterpart of A04).
+* P12: every volume asset's storage is on the room's cloud, in the creator metastore, and (when the
+  storage region can be resolved) in the room's region.
 """
 from __future__ import annotations
 
 import hashlib
 import io
 import pathlib
+import re
 import zipfile
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable
 
 from .model import Asset, ResolvedManifest
+from .regions import RegionCatalogue, load_region_catalogue
 from .rules import Finding, Severity
 
 try:  # databricks-sdk is a runtime dependency; keep the module importable for static tooling
@@ -67,7 +82,14 @@ CHECKS: dict[str, str] = {
     "P07": "Workspace compliance profile matches expected_compliance_standards",
     "P08": "Notebook paths exist; JAR-analysis paths exist in a shared volume",
     "P09": "UDF JARs exist, sha256 matches, class files target Java 17+",
+    "P10": "Central room region is an approved catalogue region inside data_residency.zone",
+    "P11": "Party metastore regions match data_residency.contributors; at most 2 other collaborator regions",
+    "P12": "Volume asset storage is on the room's cloud and in the room's region",
 }
+
+# Checks every report lists, and the residency checks added when they run (manifest has data_residency).
+BASE_CHECKS: tuple[str, ...] = ("A05", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09")
+RESIDENCY_CHECKS: tuple[str, ...] = ("P10", "P11", "P12")
 
 HINTS: dict[str, str] = {
     "A05": "Create the room from a workspace on the manifest's cloud, or fix clean_room.cloud.",
@@ -83,6 +105,12 @@ HINTS: dict[str, str] = {
            "workspace with the expected profile, or correct expected_compliance_standards.",
     "P08": "Fix the asset path, or upload the notebook/JAR, before planning.",
     "P09": "Upload a new versioned JAR built for Java 17+ (never overwrite) and update its sha256.",
+    "P10": "Create the room from a workspace whose metastore is in an approved central region of the declared "
+           "zone, or correct data_residency.zone / clean_room.region.",
+    "P11": "Correct data_residency.contributors for the party, or invite the party's metastore in the declared "
+           "zone; keep at most two collaborator regions other than the central region.",
+    "P12": "Share only volumes stored on the room's cloud and in the room's region (move the data to a volume in "
+           "the creator metastore's region).",
 }
 
 
@@ -99,6 +127,13 @@ class PreflightOptions:
     serverless_probe: Callable[[Any], bool | None] | None = None
     # Principal whose CREATE CLEAN ROOM is checked (P01). Default: the caller (current_user.me()).
     principal: str | None = None
+    # P10–P12: None = run when the manifest has data_residency; True/False forces them on/off.
+    residency_checks: bool | None = None
+    # P10/P11: approved-region catalogue. Default: load_region_catalogue() (shipped with the wheel).
+    region_catalogue: RegionCatalogue | None = None
+    # P12: storage URL prefix -> region, for storage whose region the URL does not encode
+    # (e.g. {"s3://study-bucket-eu": "eu-west-1"}). Longest matching prefix wins.
+    storage_regions: dict[str, str] | None = None
 
 
 def _err(code: str, msg: str, path: str = "", hint: str | None = None) -> PreflightFinding:
@@ -433,7 +468,170 @@ def verify_jar_udfs(w, m: ResolvedManifest) -> list[PreflightFinding]:
 check_p09_jars = verify_jar_udfs
 
 
+# ---------------------------------------------------------------- P10–P12: data residency (R2/R3)
+
+def _live_region(w) -> str | None:
+    return getattr(w.metastores.summary(), "region", None) or None
+
+
+def _zone_text(zone) -> str:
+    return zone if isinstance(zone, str) else "[" + ", ".join(zone) + "]"
+
+
+def check_p10_room_region(w, m: ResolvedManifest, catalogue: RegionCatalogue | None = None
+                          ) -> list[PreflightFinding]:
+    """R2: the central room region is an approved central catalogue region inside data_residency.zone.
+
+    Checks the manifest region and, when it differs, the creator metastore region too (the room runs in
+    the creator's region; P04 reports the mismatch itself). Fail closed on uncatalogued regions."""
+    dr = m.data_residency
+    if dr is None:
+        return []
+    cat = catalogue or load_region_catalogue()
+    regions = [(m.region, "clean_room.region")]
+    live = _live_region(w)
+    if live and live != m.region:
+        regions.append((live, "creator metastore"))
+    out = []
+    for region, what in regions:
+        if not cat.is_central(m.cloud, region):
+            kind = "a collaborator-only entry" if cat.contains(m.cloud, region) else "not in the catalogue"
+            out.append(_err("P10", f"{what} '{m.cloud}:{region}' is not an approved central clean room region "
+                                   f"({kind}; catalogue {cat.version}, verified {cat.verified_on})",
+                            "clean_room.region"))
+        elif not cat.allows(dr.zone, m.cloud, region):
+            out.append(_err("P10", f"{what} '{m.cloud}:{region}' (zone {cat.zone_of(m.cloud, region)}) is outside "
+                                   f"data_residency.zone {_zone_text(dr.zone)} (catalogue {cat.version})",
+                            "data_residency.zone"))
+    return out
+
+
+def check_p11_party_regions(w, m: ResolvedManifest, catalogue: RegionCatalogue | None = None
+                            ) -> list[PreflightFinding]:
+    """R2/R3: each party's metastore region is in the zone data_residency.contributors declares for it,
+    and there are at most two collaborator regions other than the central (creator metastore) region."""
+    dr = m.data_residency
+    if dr is None:
+        return []
+    cat = catalogue or load_region_catalogue()
+    central = _live_region(w) or m.region
+    parties = [(m.creator_alias, m.cloud, central, "creator metastore")]
+    parties += [(c.alias, c.cloud, c.region, f"collaborators[{i}].global_metastore_id")
+                for i, c in enumerate(m.collaborators)]
+    out = []
+    for alias, cloud, region, path in parties:
+        declared = dr.contributor_zone(alias)
+        actual = cat.zone_of(cloud, region)
+        if actual is None:
+            msg = (f"party '{alias}' metastore region '{cloud}:{region}' is not in the region catalogue "
+                   f"{cat.version}; its residency zone is unknown")
+            out.append(_err("P11", msg, path) if declared else
+                       _warn("P11", msg, path, hint="Add the region to the catalogue (regions.json) after checking "
+                                                     "its zone, or declare the party in data_residency.contributors."))
+        elif declared and declared != actual:
+            out.append(_err("P11", f"party '{alias}' is declared to contribute '{declared}' data but its metastore "
+                                   f"region '{cloud}:{region}' is in zone '{actual}' (catalogue {cat.version})",
+                            path))
+    other = sorted({f"{c.cloud}:{c.region}" for c in m.collaborators
+                    if (c.cloud, c.region) != (m.cloud, central)})
+    if len(other) > 2:
+        out.append(_err("P11", f"at most 2 collaborator regions other than the central region "
+                               f"'{m.cloud}:{central}'; found {other}", "collaborators"))
+    return out
+
+
+_SCHEME_CLOUD = {"s3": "aws", "s3a": "aws", "s3n": "aws", "abfss": "azure", "abfs": "azure", "wasbs": "azure",
+                 "wasb": "azure", "gs": "gcp"}
+_AWS_REGION_IN_HOST = re.compile(r"\.s3[.-]([a-z]{2}(?:-gov)?-[a-z]+-\d)\.amazonaws\.com")
+_AWS_ARN_REGION = re.compile(r"^arn:aws[a-z-]*:s3(?:-object-lambda)?:([a-z]{2}(?:-gov)?-[a-z]+-\d):")
+
+
+def storage_cloud(location: str) -> str | None:
+    """Cloud of a storage URL from its scheme (s3 -> aws, abfss -> azure, gs -> gcp); None if unknown."""
+    if location.startswith("arn:aws"):
+        return "aws"
+    scheme = location.split("://", 1)[0].lower() if "://" in location else ""
+    return _SCHEME_CLOUD.get(scheme)
+
+
+def storage_region(location: str, overrides: dict[str, str] | None = None) -> str | None:
+    """Region of a storage URL: the longest matching `overrides` prefix, else a region the URL encodes
+    (S3 access point ARN or regional S3 host). None when it cannot be told from the URL."""
+    best = max((p for p in (overrides or {}) if location.startswith(p)), key=len, default=None)
+    if best is not None:
+        return overrides[best]
+    for rx in (_AWS_ARN_REGION, _AWS_REGION_IN_HOST):
+        hit = rx.search(location)
+        if hit:
+            return hit.group(1)
+    return None
+
+
+def check_p12_volume_storage(w, m: ResolvedManifest, storage_regions: dict[str, str] | None = None
+                             ) -> list[PreflightFinding]:
+    """Every volume asset's storage is on the room's cloud, in the creator metastore and in the room's region.
+
+    The region comes from `storage_regions` or the storage URL. An external volume whose region cannot be
+    resolved is a warning; a managed volume in the creator metastore is accepted (managed storage belongs
+    to that metastore)."""
+    s = w.metastores.summary()
+    room_region = getattr(s, "region", None) or m.region
+    ms_id = getattr(s, "metastore_id", None)
+    out = []
+    for i, a in enumerate(m.assets):
+        if a.type != "volume" or not a.local_name:
+            continue
+        try:
+            v = w.volumes.read(a.local_name)
+        except NotFound:
+            out.append(_err("P12", f"volume '{a.local_name}' does not exist", _asset_path(i),
+                            hint="Fix the volume name, or create the volume, before planning."))
+            continue
+        except DatabricksError as e:
+            out.append(_api_error("P12", f"volume '{a.local_name}'", e, _asset_path(i)))
+            continue
+        vtype = _name(getattr(v, "volume_type", None))
+        vms = getattr(v, "metastore_id", None)
+        if ms_id and vms and vms != ms_id:
+            out.append(_err("P12", f"volume '{a.local_name}' is in metastore '{vms}', not the creator metastore "
+                                   f"'{ms_id}'", _asset_path(i)))
+            continue
+        loc = getattr(v, "storage_location", None) or ""
+        if not loc:
+            out.append(_warn("P12", f"volume '{a.local_name}' reports no storage location; cannot confirm its "
+                                    "cloud and region", _asset_path(i)))
+            continue
+        cloud = storage_cloud(loc)
+        if cloud is None:
+            out.append(_warn("P12", f"volume '{a.local_name}' storage '{loc}' has an unknown scheme; cannot confirm "
+                                    "its cloud", _asset_path(i)))
+        elif cloud != m.cloud:
+            out.append(_err("P12", f"volume '{a.local_name}' is stored on '{cloud}' ({loc}); the room is on "
+                                   f"'{m.cloud}'", _asset_path(i)))
+            continue
+        region = storage_region(loc, storage_regions)
+        if region is None:
+            if vtype != "MANAGED":
+                out.append(_warn("P12", f"could not resolve the region of {vtype.lower() or 'external'} volume "
+                                        f"'{a.local_name}' storage '{loc}'", _asset_path(i),
+                                 hint="Confirm the storage is in the room's region and pass storage_regions "
+                                      "(storage prefix -> region) so preflight can check it."))
+        elif region != room_region:
+            out.append(_err("P12", f"volume '{a.local_name}' storage is in region '{region}'; the room runs in "
+                                   f"'{room_region}'", _asset_path(i)))
+    return out
+
+
 # ---------------------------------------------------------------- orchestration and report
+
+class PreflightResult(list):
+    """The findings of `run_preflight` (a plain list of PreflightFinding) plus `checks_run`: the codes
+    that ran, in report order, so `render_report` lists P10–P12 only when they ran."""
+
+    def __init__(self, findings: Iterable[PreflightFinding] = (), checks_run: Iterable[str] = BASE_CHECKS):
+        super().__init__(findings)
+        self.checks_run: tuple[str, ...] = tuple(checks_run)
+
 
 def _client(ctx):
     """Accept a RunContext (session 02) or a WorkspaceClient."""
@@ -444,8 +642,9 @@ def _client(ctx):
     return ctx
 
 
-def run_preflight(ctx, manifest: ResolvedManifest, options: PreflightOptions | None = None) -> list[PreflightFinding]:
-    """Run A05 and P01–P09 in order. A check that fails with an API error yields an error finding."""
+def run_preflight(ctx, manifest: ResolvedManifest, options: PreflightOptions | None = None) -> PreflightResult:
+    """Run A05 and P01–P09 in order, then P10–P12 when the manifest declares data_residency (or
+    `options.residency_checks` is True). A check that fails with an API error yields an error finding."""
     o = options or PreflightOptions()
     w = _client(ctx)
     steps: list[tuple[str, Callable[[], list[PreflightFinding]]]] = [
@@ -460,7 +659,14 @@ def run_preflight(ctx, manifest: ResolvedManifest, options: PreflightOptions | N
         ("P08", lambda: check_p08_paths(w, manifest)),
         ("P09", lambda: verify_jar_udfs(w, manifest)),
     ]
-    findings: list[PreflightFinding] = []
+    residency = o.residency_checks if o.residency_checks is not None else manifest.data_residency is not None
+    if residency:
+        steps += [
+            ("P10", lambda: check_p10_room_region(w, manifest, o.region_catalogue)),
+            ("P11", lambda: check_p11_party_regions(w, manifest, o.region_catalogue)),
+            ("P12", lambda: check_p12_volume_storage(w, manifest, o.storage_regions)),
+        ]
+    findings = PreflightResult(checks_run=[code for code, _ in steps])
     for code, fn in steps:
         try:
             findings.extend(fn())
@@ -479,11 +685,24 @@ def _order(f: Finding) -> tuple:
             f.path, f.message)
 
 
-def render_report(findings: Iterable[Finding]) -> tuple[dict, str]:
-    """(preflight_report.json dict, preflight_report.md). Failures first (errors, then warnings) with hints."""
+def _report_codes(findings: Iterable[Finding], checks: Iterable[str] | None) -> list[str]:
+    """Codes the report lists: `checks`, else the result's `checks_run`, else A05/P01–P09; plus any code
+    that has a finding. In CHECKS order."""
+    ran = set(checks if checks is not None else getattr(findings, "checks_run", BASE_CHECKS))
+    ran |= {f.code for f in findings if f.code in CHECKS}
+    return [c for c in CHECKS if c in ran]
+
+
+def render_report(findings: Iterable[Finding], checks: Iterable[str] | None = None) -> tuple[dict, str]:
+    """(preflight_report.json dict, preflight_report.md). Failures first (errors, then warnings) with hints.
+
+    The checks table lists the checks that ran (see `_report_codes`)."""
+    if not isinstance(findings, list):
+        findings = list(findings)
+    codes = _report_codes(findings, checks)
     fs = sorted(findings, key=_order)
     status: dict[str, str] = {}
-    for code in CHECKS:
+    for code in codes:
         sev = {f.severity for f in fs if f.code == code}
         status[code] = "fail" if Severity.ERROR in sev else "warn" if sev else "pass"
     errors = sum(f.severity is Severity.ERROR for f in fs)
@@ -492,7 +711,7 @@ def render_report(findings: Iterable[Finding]) -> tuple[dict, str]:
         "ok": errors == 0,
         "errors": errors,
         "warnings": warnings,
-        "checks": [{"code": c, "title": t, "result": status[c]} for c, t in CHECKS.items()],
+        "checks": [{"code": c, "title": CHECKS[c], "result": status[c]} for c in codes],
         "findings": [{"code": f.code, "severity": f.severity.value, "message": f.message, "path": f.path,
                       "hint": getattr(f, "hint", "") or HINTS.get(f.code, "")} for f in fs],
     }
@@ -513,8 +732,10 @@ def _md(s: str) -> str:
     return (s or "").replace("|", "\\|").replace("\n", " ")
 
 
-__all__ = ["CHECKS", "HINTS", "MIN_CLASS_MAJOR", "SUPPORTED_REGIONS", "PreflightFinding", "PreflightOptions",
+__all__ = ["BASE_CHECKS", "CHECKS", "HINTS", "MIN_CLASS_MAJOR", "RESIDENCY_CHECKS", "SUPPORTED_REGIONS",
+           "PreflightFinding", "PreflightOptions", "PreflightResult",
            "check_a05_cloud", "check_p01_create_clean_room", "check_p02_open_sharing", "check_p03_serverless",
            "check_p04_region", "check_p05_tables", "check_p06_owner_privileges", "check_p07_compliance",
            "check_p08_paths", "check_p09_jars", "check_jar", "verify_jar_udfs", "jar_volume_path",
-           "class_file_major", "run_preflight", "render_report", "has_errors"]
+           "check_p10_room_region", "check_p11_party_regions", "check_p12_volume_storage", "storage_cloud",
+           "storage_region", "class_file_major", "run_preflight", "render_report", "has_errors"]

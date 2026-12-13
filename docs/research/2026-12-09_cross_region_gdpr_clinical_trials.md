@@ -34,7 +34,7 @@ The decision that matters most is **where the central clean room runs**. Each pa
 
 Supported central clean room regions (docs, 2026-12-09; the create UI's region picker is authoritative):
 * **Azure:** eastus, westus, canadacentral, brazilsouth, northeurope, westeurope, germanywestcentral, australiaeast, centralindia, japaneast, southeastasia.
-* **AWS:** confirm in the create UI. The GPU section of the docs lists ca-central-1, eu-west-1, sa-east-1, us-east-1, us-east-2 and us-west-2 for GPU-capable rooms; the AZ/Alexion work uses `eu-west-1`.
+* **AWS:** confirm in the create UI. The GPU section of the docs lists ca-central-1, eu-west-1, sa-east-1, us-east-1, us-east-2 and us-west-2 for GPU-capable rooms; the planned customer rooms use `eu-west-1`.
 * Neither list contains an Austria or Israel region. Austria → use an EU region such as Frankfurt/Ireland/West Europe; Israel → collaborator region only.
 
 ## 4. GDPR concepts applied to a clean room

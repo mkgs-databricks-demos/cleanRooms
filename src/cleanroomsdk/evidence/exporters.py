@@ -312,17 +312,37 @@ def export_verify_report(data: bytes | None) -> Artifact:
 
 # ---------------------------------------------------------------------------------------------- run coverage
 
+_RUN_ID_PREFIX = re.compile(r"^[A-Za-z]*RunId-")
+
+
+def _norm_run_id(v: Any) -> str:
+    """``TaskRunId-236885531169526`` (system.access.clean_room_events) -> ``236885531169526`` (task runs API)."""
+    return _RUN_ID_PREFIX.sub("", str(v).strip())
+
+
 def _ids_under(obj: Any, out: set[str]) -> None:
-    """Collect values of every key ending in ``run_id`` (any depth; maps may be dicts or key/value lists)."""
+    """Collect values of every key ending in ``run_id`` (any depth; maps may be dicts or key/value lists).
+
+    clean_room_events keeps run details in JSON *string* columns (``run_notebook_started_metadata``), so a
+    string that parses as a JSON object is searched too; ids are normalized (``TaskRunId-<n>`` -> ``<n>``).
+    """
+    if isinstance(obj, str):
+        s = obj.strip()
+        if s.startswith("{"):
+            try:
+                _ids_under(json.loads(s), out)
+            except ValueError:
+                pass
+        return
     if isinstance(obj, Mapping):
         for k, v in obj.items():
             if str(k).endswith("run_id") and v not in (None, "") and not isinstance(v, (Mapping, list)):
-                out.add(str(v))
+                out.add(_norm_run_id(v))
             else:
                 _ids_under(v, out)
     elif isinstance(obj, (list, tuple)):
         if len(obj) == 2 and isinstance(obj[0], str) and obj[0].endswith("run_id") and obj[1] not in (None, ""):
-            out.add(str(obj[1]))
+            out.add(_norm_run_id(obj[1]))
             return
         for v in obj:
             _ids_under(v, out)
@@ -341,22 +361,135 @@ def row_run_ids(rows: Sequence[Any]) -> set[str]:
     return out
 
 
-def coverage(task_runs: list[dict] | None, sources: Mapping[str, list | None]) -> dict:
+# Sources whose rows never carry run ids, with the reason (L200-E coverage cannot join them by run id).
+# system.access.audit, service_name 'clean-room': the rows are the clean room management and read API
+# calls (getCleanRoom, getCleanRoomAsset, listCleanRoomTaskRuns, ...). Notebook runs are not audited by
+# that service, so request_params never holds a run id (pack 20261212T125714Z-c3a684: 142 rows, none).
+NO_RUN_ID_SOURCES: dict[str, str] = {
+    "audit.parquet": ("not joinable by run id: system.access.audit rows for service clean-room are "
+                      "management and read API calls and carry no run ids; runs are covered by events.parquet"),
+}
+
+_RUN_EVENT_COLUMNS = ("run_notebook_started_metadata", "run_notebook_completed_metadata")
+
+
+def _json_obj(v: Any) -> dict:
+    if isinstance(v, Mapping):
+        return dict(v)
+    if isinstance(v, str) and v.strip().startswith("{"):
+        try:
+            got = json.loads(v)
+        except ValueError:
+            return {}
+        return got if isinstance(got, dict) else {}
+    return {}
+
+
+def _time_ms(v: Any) -> int | None:
+    """Epoch ms from an int/float (already ms) or an ISO-8601 string such as ``2026-12-12T12:33:42.825Z``."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, (int, float)):
+        return int(v)
+    from datetime import datetime  # noqa: PLC0415
+
+    try:
+        return int(datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp() * 1000)
+    except ValueError:
+        return None
+
+
+def run_events(rows: Sequence[Any]) -> list[dict]:
+    """clean_room_events notebook-run rows as ``{run_id, notebook, etag, alias, time_ms}``.
+
+    Only ``RUN_NOTEBOOK_STARTED`` metadata carries ``notebook_etag``; completed rows have ``etag: None``.
+    """
+    out = []
+    for row in rows or []:
+        if not isinstance(row, Mapping):
+            continue
+        for col in _RUN_EVENT_COLUMNS:
+            meta = _json_obj(row.get(col))
+            if not meta.get("run_id"):
+                continue
+            out.append({"run_id": _norm_run_id(meta["run_id"]), "notebook": _stem(str(meta.get("notebook_name") or "")),
+                        "etag": meta.get("notebook_etag"), "alias": row.get("initiator_collaborator_alias"),
+                        "time_ms": _time_ms(row.get("event_time"))})
+    return out
+
+
+def match_runs_without_ids(runs: Sequence[Mapping[str, Any]], rows: Sequence[Any],
+                           known_ids: set[str]) -> list[dict]:
+    """Match task runs that have no run ids to notebook-run events by notebook name and etag.
+
+    Partner-run task runs listed on the creator side carry only ``collaborator_alias`` in
+    ``collaborator_job_run_info`` (pack 20261212T125714Z-c3a684: overlap, read_files, jar_greet), while
+    clean_room_events records the same run with its id. Rule: same notebook name (stem) and same etag
+    (task run ``analysis_details.etag`` vs ``RUN_NOTEBOOK_STARTED`` ``notebook_etag``), the same
+    collaborator alias when both sides name one, and an event run id not already known from task runs.
+    Several candidates: the event closest in time to the task run's ``start_time``. Each event run id is
+    used once. Returns ``[{"index", "notebook", "run_id", "matched_by"}]``.
+    """
+    started = [e for e in run_events(rows) if e["etag"] and e["run_id"] not in known_ids]
+    used: set[str] = set()
+    out = []
+    for i, r in enumerate(runs):
+        if task_run_ids(r):
+            continue
+        name, etag = _stem(str(_run_name(r) or "")), _run_etag(r)
+        if not name or not etag:
+            continue
+        alias = (r.get("collaborator_job_run_info") or {}).get("collaborator_alias")
+        cands = [e for e in started if e["run_id"] not in used and e["notebook"] == name and e["etag"] == etag
+                 and (not alias or not e["alias"] or e["alias"] == alias)]
+        if not cands:
+            continue
+        t = _time_ms(r.get("start_time"))
+        best = min(cands, key=lambda e: (abs(e["time_ms"] - t) if t is not None and e["time_ms"] is not None
+                                         else float("inf"), e["run_id"]))
+        used.add(best["run_id"])
+        out.append({"index": i, "notebook": name, "run_id": best["run_id"], "matched_by": "notebook_name+etag"})
+    return out
+
+
+def coverage(task_runs: list[dict] | None, sources: Mapping[str, list | None],
+             no_run_id_sources: Mapping[str, str] | None = None) -> dict:
     """Runs present in ``task_runs.json`` but not in a system-table source, and vice versa (L200-E).
 
     Rule: run ids are the values of keys ending in ``run_id``; a task run's ids come from its
-    ``collaborator_job_run_info``. A task run without ids is listed as ``unmatchable``.
+    ``collaborator_job_run_info``. A task run without ids (a partner-run task run seen from the creator side)
+    is matched to a notebook-run event by notebook name and etag (``match_runs_without_ids``); the matched
+    event run id then counts as a task run id. Task runs still without ids are listed as ``unmatchable``.
+    A source in ``no_run_id_sources`` (default ``NO_RUN_ID_SOURCES``) whose rows carry no run ids at all is
+    reported as ``checked: False`` with the reason instead of flagging every task run.
     """
     runs = task_runs or []
+    no_ids = NO_RUN_ID_SOURCES if no_run_id_sources is None else no_run_id_sources
     tr_ids = set().union(*(task_run_ids(r) for r in runs)) if runs else set()
+    matched: list[dict] = []
+    for rows in sources.values():
+        if not rows:
+            continue
+        done = {m["index"] for m in matched}
+        found = match_runs_without_ids(runs, rows, tr_ids | {m["run_id"] for m in matched})
+        matched += [m for m in found if m["index"] not in done]
+    tr_ids |= {m["run_id"] for m in matched}
+    matched_idx = {m["index"] for m in matched}
     out: dict[str, Any] = {"task_run_ids": sorted(tr_ids),
-                           "unmatchable_task_runs": sorted(str(_run_name(r)) for r in runs if not task_run_ids(r)),
+                           "unmatchable_task_runs": sorted(str(_run_name(r)) for i, r in enumerate(runs)
+                                                           if not task_run_ids(r) and i not in matched_idx),
                            "sources": {}}
+    if matched:
+        out["matched_task_runs"] = sorted(({k: m[k] for k in ("notebook", "run_id", "matched_by")} for m in matched),
+                                          key=lambda m: (m["notebook"], m["run_id"]))
     for name, rows in sources.items():
         if rows is None:
             out["sources"][name] = {"checked": False}
             continue
         ids = row_run_ids(rows)
+        if not ids and name in no_ids:
+            out["sources"][name] = {"checked": False, "rows": len(rows), "reason": no_ids[name]}
+            continue
         out["sources"][name] = {"checked": True, "only_in_task_runs": sorted(tr_ids - ids),
                                 "only_in_source": sorted(ids - tr_ids)}
     return out

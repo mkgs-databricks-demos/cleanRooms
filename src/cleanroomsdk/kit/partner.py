@@ -135,7 +135,9 @@ def _asset_readable(w: Any, m: ResolvedManifest, a: Any) -> str | None:
         elif a.type == "volume":
             w.volumes.read(a.local_name)
         elif a.type == "notebook":
-            w.workspace.get_status(builders.notebook_source_path(m, a.path or ""))
+            from cleanroomsdk.util.workspace_paths import resolve_notebook
+
+            resolve_notebook(w, builders.notebook_source_path(m, a.path or ""))  # x.ipynb FILE or x NOTEBOOK
         elif a.type == "jar_analysis":
             w.files.get_metadata(a.volume_path)
     except Exception as exc:  # noqa: BLE001 - every failure is a finding

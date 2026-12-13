@@ -99,3 +99,44 @@ One converge session on runtime target `integration_dev` (max 5 attempts, 180 mi
 
 ## Owner-only steps (never session work)
 Grants outside a session's own runtime target (P1), creating the tst/prd run-as service principal and its CREATE CLEAN ROOM grant (D7), `bundle destroy`, and deleting leftover rooms that the D6 sweep does not cover.
+
+---
+
+# Build 2
+
+**Decisions:** D9: the customer OQ demonstration prep is wave 2-0, run interactively because it depends on live colleague actions, Sunday timing and confidentiality rules. D10: no customer or attendee names, protocol title or row text in any repo file; cite steps as "OQ 2.4". D11: research recommendations R1, R2, R3, R6 and R7 in Build 2; R4 and R5 with the tst work. D12: a second principal acts as approver (D1 run 2) and for the negative OQ steps.
+
+Branch: Build 2 waves 2-1 to 2-4 run on the manifest `branch` (`mg-clean-rooms-sdk-build`) unless the owner changes it; wave 2-0 work is on `mg-genie-demo-prep`. 6 sessions in 3 runnable waves (2-1, 2-2, 2-4), plus wave 2-0; Build 1 waves are marked `archived` in `waves.json`.
+
+### Wave 2-0: Customer OQ demonstration prep (interactive, done 2026-12-11/12; not in `waves.json`)
+
+Record: [`docs/sessions/2026-12-12_demo-prep.md`](../sessions/2026-12-12_demo-prep.md), [`docs/demo/RUNBOOK.md`](../demo/RUNBOOK.md), [`docs/demo/coverage_matrix.md`](../demo/coverage_matrix.md). `examples/demo_oq`; primary room `crsdk_demo_20261213` (CLI), spare `crsdk_demo_20261212_spare` (deploy job run 44935782482713). Fixed: notebook path resolution (integration run 607660143682978 passed after the fix), deploy-task exit handling and share_assets, evidence run-id matching.
+
+### Wave 2-1: Held-over items, default rules and schema 1.3
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 21 | Held-over example notebook and integration-cycle evidence | edit | — | [21_held_over_examples_and_cycle_evidence.md](21_held_over_examples_and_cycle_evidence.md) |
+| 22 | study_results provisioning and platform default auto-approval rules | edit | — | [22_study_results_and_platform_default_rules.md](22_study_results_and_platform_default_rules.md) |
+| 23 | Manifest schema 1.3 with data residency and an approved-region catalogue | edit | — | [23_manifest_schema_1_3_data_residency.md](23_manifest_schema_1_3_data_residency.md) |
+
+### Wave 2-2: Residency checks and evidence
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 24 | Residency preflight checks | edit | 23 | [24_residency_preflight_checks.md](24_residency_preflight_checks.md) |
+| 25 | Residency evidence | edit | 23 | [25_residency_evidence_and_coverage.md](25_residency_evidence_and_coverage.md) |
+
+### Wave 2-3: tst on two metastores (deferred to Build 3; not in `waves.json`)
+
+Deferred 2026-12-12 (owner decision): Build 2 runs waves 2-1, 2-2 and 2-4 without the second collaborator. Plan 26 is kept for Build 3. Manual prerequisites: a second metastore and workspace; the tst run-as service principal and a separate approver.
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 26 | tst on two metastores, live approval and compliance checks | converge | 21, 22, 24, 25 | [26_tst_two_metastore_and_live_approval.md](26_tst_two_metastore_and_live_approval.md) |
+
+### Wave 2-4: Converge Build 2
+
+| Session | Title | Mode | Depends On | Plan |
+|---|---|---|---|---|
+| 27 | Converge Build 2 on dev (and tst when wave 2-3 ran) | converge | 21, 22, 23, 24, 25 | [27_converge_dev_and_tst.md](27_converge_dev_and_tst.md) |

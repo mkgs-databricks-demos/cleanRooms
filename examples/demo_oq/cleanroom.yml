@@ -1,0 +1,106 @@
+# Example 3 — OQ demonstration room (two-party, approval-based)
+# Based on examples/two_party_approval, plus the assets an OQ walkthrough needs: a volume of generic
+# reference files with a notebook that reads them (OQ C), and a notebook that calls a pinned, versioned
+# JAR UDF (OQ 2.6 / V09). Restricted egress, shared output, no auto-approval rules, partner_a as the
+# only runner. The prd policy turns on separation of duties: the planner can't approve its own plan,
+# so approver_principal is a second principal who triggers run 2 of the deployment job.
+# Rooms named crsdk_demo_* are never deleted by the integration sweep, which only removes test rooms.
+# Data: every asset below is created by seed/ (creator_seed for the creator, partner_a_seed.sql for
+# partner_a); see seed/README.md.
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · Build 2 wave 2-0 · 2026-12-11
+schema_version: "1.2"
+regulated: ${var.regulated}
+
+clean_room:
+  name: ${var.room_name}                 # crsdk_demo_<yyyymmdd>; fixed after create
+  type: approval                         # fixed
+  package_provider: null
+  cloud: aws                             # fixed
+  region: us-east-1                      # fixed
+  egress: restricted                     # fixed
+  egress_allowlist: []
+  shared_output: true                    # updatable (MUTABLE_ROOM): both collaborators read the shared output schema
+  owners:
+    - ${var.owner_principal}
+  comment: "OQ demonstration room: cohort overlap, file-based reference data and a pinned JAR UDF"
+  expected_compliance_standards: ${var.expected_compliance_standards}
+
+creator_alias: creator
+
+collaborators:                           # fixed after create
+  - alias: partner_a
+    organization_name: Partner A
+    global_metastore_id: ${var.partner_a_global_metastore_id}
+    workspace_id: ${var.partner_a_workspace_id}
+    email: ${var.partner_a_email}
+
+assets:
+  - type: table
+    local_name: ${catalog}.study.cohort
+    description: De-identified study cohort
+  - type: view
+    local_name: ${catalog}.study.cohort_summary
+  - type: volume                         # OQ C: generic, non-personal reference files
+    local_name: ${catalog}.study.files
+    description: Site and lab reference files
+  - type: volume                         # versioned JARs only; files are never overwritten
+    local_name: ${catalog}.study.jars
+  - type: notebook
+    path: ../two_party_approval/analyses/overlap.ipynb
+    runners: [partner_a]
+    environment_version: "4"
+    description: Patient-key overlap counts with small-cell suppression
+  - type: notebook
+    path: ./analyses/read_files.ipynb
+    runners: [partner_a]
+    environment_version: "4"
+    description: Reads the reference files in the creator's volume and writes a file inventory
+  - type: notebook
+    path: ./analyses/jar_greet.ipynb
+    runners: [partner_a]
+    environment_version: "4"            # required for JAR UDFs (A13)
+    description: Calls the pinned JAR UDF on released cohort cells
+    jar_udfs:
+      - jar: crsdk-spike-udf-1.0.0.jar    # versioned (A15); sha256 re-checked before every run (P09)
+        volume: ${catalog}.study.jars
+        handler: com.databricks.crsdk.spike.HelloUdf.greet
+        language: JAVA
+        function_name: greet
+        sha256: fb44b355a5694e558e96c4db512956d7ab0668a48c1293684ba7f9eb2bbc11af
+
+grants:
+  - principal: ${var.runner_principal}
+    privileges: [EXECUTE CLEAN ROOM TASK]
+  - principal: ${var.reviewer_principal}
+    privileges: [MODIFY CLEAN ROOM]
+  - principal: ${var.browser_principal}
+    privileges: [BROWSE]
+
+auto_approval_rules: []                  # none (OQ 2.7); undeclared live rules are reported, never deleted (D8)
+
+jobs:
+  - notebook: overlap
+    parameters:
+      min_cell_size: "11"
+    schedule: null
+    pin_etag: true
+    copy_outputs_to: ${catalog}.study_results   # before the 30-day output expiry (OQ 3.7)
+
+approval:
+  approvers:                             # the planner can't approve its own plan on prd (separation of duties)
+    - ${var.approver_principal}
+  ttl_hours: 24
+  allow_destructive: false
+
+policies:
+  dev:
+    required: false
+    separation_of_duties: false
+  prd:
+    required: true
+    separation_of_duties: true
+
+evidence:
+  volume: /Volumes/${catalog}/cleanrooms/evidence
+  include_audit_logs: true
+  retention_days: 3650

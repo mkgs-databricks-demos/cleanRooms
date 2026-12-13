@@ -22,9 +22,9 @@ def test_schema_is_valid_draft_2020_12(schema):
     Draft202012Validator.check_schema(schema)
 
 
-def test_schema_version_1_2():
-    assert SCHEMA["x-schema-version"] == "1.2"
-    assert SCHEMA["properties"]["schema_version"]["enum"] == ["1.0", "1.1", "1.2"]
+def test_schema_version_1_3():
+    assert SCHEMA["x-schema-version"] == "1.3"
+    assert SCHEMA["properties"]["schema_version"]["enum"] == ["1.0", "1.1", "1.2", "1.3"]
     assert {d["schema_version"] for d in EXAMPLES.values()} == {"1.2"}
 
 
@@ -61,7 +61,7 @@ NEGATIVE = [
     ("bad literal metastore id", "two_party_approval",
      lambda d: d["collaborators"][0].__setitem__("global_metastore_id", "aws:us-east-1:not-a-uuid")),
     ("regulated not a var or bool", "two_party_approval", lambda d: d.__setitem__("regulated", "yes")),
-    ("unknown schema version", "two_party_approval", lambda d: d.__setitem__("schema_version", "1.3")),
+    ("unknown schema version", "two_party_approval", lambda d: d.__setitem__("schema_version", "1.4")),
 ]
 
 
