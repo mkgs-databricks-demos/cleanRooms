@@ -8,6 +8,7 @@ Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of b
 
 ## Before the call (Sunday, then 8:30 Monday)
 
+* Data: all demo data comes from [examples/demo_oq/seed](../../examples/demo_oq/seed/README.md). The creator runs `creator_seed`; a partner on its own metastore runs `partner_a_seed.sql` in its workspace and adds `study.reference_features` to the room before running `overlap`.
 * Sunday: capture the screenshots listed in [screens/README.md](screens/README.md).
 * Sunday: re-run `cleanroomsdk status --room crsdk_demo_20261213 ...` and confirm both collaborators are joined with no pending reviews. Do the same for the spare.
 * Sunday: start the evidence warehouse (Serverless Starter Warehouse) once so Monday's queries are warm.

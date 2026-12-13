@@ -1,0 +1,12 @@
+{
+  "description": "Files the creator_seed notebook copies into the creator's volumes. source is relative to this folder; volume is <schema>.<volume> under the seed catalog. sha256, when set, must match the file (and, for JARs, the jar_udfs pin in ../cleanroom.yml).",
+  "files": [
+    {"source": "data/site_reference.csv", "volume": "study.files"},
+    {"source": "data/lab_reference_ranges.csv", "volume": "study.files"},
+    {
+      "source": "jars/crsdk-spike-udf-1.0.0.jar",
+      "volume": "study.jars",
+      "sha256": "fb44b355a5694e558e96c4db512956d7ab0668a48c1293684ba7f9eb2bbc11af"
+    }
+  ]
+}

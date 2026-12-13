@@ -5,6 +5,8 @@
 # only runner. The prd policy turns on separation of duties: the planner can't approve its own plan,
 # so approver_principal is a second principal who triggers run 2 of the deployment job.
 # Rooms named crsdk_demo_* are never deleted by the integration sweep, which only removes test rooms.
+# Data: every asset below is created by seed/ (creator_seed for the creator, partner_a_seed.sql for
+# partner_a); see seed/README.md.
 # Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · Build 2 wave 2-0 · 2026-12-11
 schema_version: "1.2"
 regulated: ${var.regulated}
