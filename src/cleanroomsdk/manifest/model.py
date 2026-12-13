@@ -3,6 +3,9 @@
 Schema 1.2 (D3/D4): `owners` and `approvers` are principal lists (user emails or service principal
 application IDs, no groups); `output_catalog` defaults to `<room>_output`. A 1.0/1.1 `owner_group`
 loads as `owners = (owner_group,)` and is reported as a deprecation (rule A01 warning).
+
+Schema 1.3 (R1): the optional `data_residency` block loads as `DataResidency`; it is None when the
+manifest has none (always for 1.0-1.2).
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -71,6 +74,39 @@ class AutoApprovalRule:
     runner_collaborator_alias: str
     author_scope: str | None = None
     author_collaborator_alias: str | None = None
+
+
+@dataclass(frozen=True)
+class DataResidency:
+    """Schema 1.3 `data_residency` (R1). `zone` is `eu`, `us`, `any` or a tuple of allowed central
+    regions; `contributors` maps party alias -> zone of the data it contributes."""
+    zone: str | tuple[str, ...]
+    regime: str | None = None
+    contributors: tuple[tuple[str, str], ...] = ()
+    allow_gpu_cross_geo: bool = False
+    notes: str | None = None
+
+    @property
+    def allowed_regions(self) -> tuple[str, ...]:
+        """The explicit region list when `zone` is a list, else ()."""
+        return self.zone if isinstance(self.zone, tuple) else ()
+
+    def contributor_zone(self, alias: str) -> str | None:
+        return dict(self.contributors).get(alias)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"regime": self.regime, "zone": list(self.zone) if isinstance(self.zone, tuple) else self.zone,
+                "contributors": dict(self.contributors), "allow_gpu_cross_geo": self.allow_gpu_cross_geo,
+                "notes": self.notes}
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any] | None) -> "DataResidency | None":
+        if not d:
+            return None
+        zone = d["zone"]
+        return cls(zone=tuple(zone) if isinstance(zone, list) else zone, regime=d.get("regime"),
+                   contributors=tuple((d.get("contributors") or {}).items()),
+                   allow_gpu_cross_geo=bool(d.get("allow_gpu_cross_geo", False)), notes=d.get("notes"))
 
 
 @dataclass(frozen=True)
@@ -151,6 +187,7 @@ class ResolvedManifest:
     evidence: dict
     acknowledgements: tuple[str, ...] = ()
     deprecations: tuple[str, ...] = ()
+    data_residency: DataResidency | None = None
     raw: dict = field(default_factory=dict, repr=False, compare=False)
 
     @property
@@ -208,7 +245,7 @@ class ResolvedManifest:
                                                        r.get("author_collaborator_alias")) for r in d.get("auto_approval_rules", [])),
             output_catalog=d.get("output_catalog") or f"{cr['name']}_output", jobs=tuple(d.get("jobs", [])),
             approval=policy, evidence=d.get("evidence", {}), acknowledgements=tuple(d.get("acknowledgements", [])),
-            deprecations=tuple(deprecations), raw=d)
+            deprecations=tuple(deprecations), data_residency=DataResidency.from_dict(d.get("data_residency")), raw=d)
 
 
 @dataclass(frozen=True)

@@ -51,3 +51,14 @@ The owner's fresh run of wave 2-1 (after fix bfde2d4) ran this session again. Th
 * Full `scripts/run_tests.sh`: 477 passed, exit 0. I ran it on a /tmp copy of the working tree that leaves out `.git`, `.build-status`, `dist` and `.databricks` caches, because an in-place run trips on the gitignored `bundles/collaborator_kit/.databricks` cache. `tar` warned that some folders changed while it copied them, because other wave 2-1 sessions were writing at the time. The copy may therefore have missed in-flight edits from session 23. The gate's own run is the authoritative one.
 
 The requests above to sessions 25 and 27 and to the owner still stand.
+
+## Re-validation in run 598033224056625 (already completed, 2026-12-13)
+
+The monitor's fresh run of wave 2-1 (after fix cf72a5c) ran this session again. The session 22 work is still the code committed in bf50cbb. HEAD is cf72a5c. `git status` shows no uncommitted changes in this session's owned paths; the only uncommitted files belong to session 23 (manifest files, `regions.json`, `regions.py`, `tests/unit/test_manifest_1_3.py`). Nothing was edited in this run.
+
+* Branch: the Git folder is on `mg-clean-rooms-sdk-build` (checked read-only).
+* `bundle validate --strict --target dev` in `bundles/room_infra`: Validation OK.
+* `scripts/run_tests.sh tests/unit/test_default_rules.py tests/unit/test_diff.py`: 73 passed, exit 0.
+* Full `scripts/run_tests.sh`: 477 passed, exit 0. As before, I ran it on a /tmp copy of the working tree without `.git`, `.build-status`, `dist` and `.databricks`. I suppressed tar's stderr, so I cannot say whether in-flight session 23 edits were copied. I did not run the suite in place, so the cf72a5c fix for in-place runs was not exercised here. The gate's run is the authoritative one.
+
+The requests to sessions 25 and 27 and to the owner still stand.

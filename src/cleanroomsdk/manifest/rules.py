@@ -3,6 +3,9 @@
 Each rule returns Findings; errors block, warnings block unless acknowledged where noted.
 Schema 1.2 adds A16 (approvers), A17 (output_catalog) and A18 (copy_outputs_to); A01 also reports
 deprecations (owner_group in 1.0/1.1 manifests) as non-blocking warnings.
+Schema 1.3 adds A19 (clean_room.region is an approved central region in the region catalogue, R7;
+error on 1.3, warning on 1.0-1.2 so older manifests keep validating) and A20 (data_residency
+references: contributor aliases and explicit zone regions, R1).
 """
 from __future__ import annotations
 import re
@@ -11,6 +14,7 @@ from enum import Enum
 from typing import Callable, Iterable
 
 from .model import ResolvedManifest
+from .regions import load_region_catalogue
 
 _UC_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _FQDN = re.compile(r"^(?=.{1,253}$)(\*\.)?([A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}$")
@@ -223,6 +227,44 @@ def copy_outputs_target(m):
         t = j.get("copy_outputs_to")
         if t is not None and not _CATALOG_SCHEMA.match(t):
             yield _err("A18", f"copy_outputs_to '{t}' must be exactly catalog.schema", f"jobs[{i}].copy_outputs_to")
+
+
+def _schema_at_least(m: ResolvedManifest, version: tuple[int, int]) -> bool:
+    try:
+        return tuple(int(p) for p in m.schema_version.split(".")[:2]) >= version
+    except ValueError:
+        return False
+
+
+@rule("A19")
+def region_catalogue(m):
+    cat = load_region_catalogue()
+    if cat.is_central(m.cloud, m.region):
+        return
+    known = ", ".join(cat.regions(m.cloud, central_only=True)) or "none"
+    msg = (f"clean_room.region '{m.region}' is not an approved central clean room region for {m.cloud} in region "
+           f"catalogue {cat.version} (verified {cat.verified_on}); approved: {known}")
+    if _schema_at_least(m, (1, 3)):
+        yield _err("A19", msg, "clean_room.region")
+    else:
+        yield _warn("A19", msg + " (warning before schema 1.3)", "clean_room.region")
+
+
+@rule("A20")
+def data_residency_refs(m):
+    dr = m.data_residency
+    if dr is None:
+        return
+    aliases = set(m.aliases)
+    for alias, _ in dr.contributors:
+        if alias not in aliases:
+            yield _err("A20", f"data_residency.contributors names '{alias}', which is not a party alias",
+                       "data_residency.contributors")
+    cat = load_region_catalogue()
+    for r in dr.allowed_regions:
+        if not cat.is_central(m.cloud, r):
+            yield _err("A20", f"data_residency.zone region '{r}' is not an approved central clean room region for "
+                              f"{m.cloud} in region catalogue {cat.version}", "data_residency.zone")
 
 
 def validate(m: ResolvedManifest, only: Iterable[str] | None = None) -> list[Finding]:

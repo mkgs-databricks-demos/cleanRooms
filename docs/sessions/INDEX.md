@@ -1,5 +1,8 @@
 # Session index
 
+- 2026-12-13 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency (re-validation, run 598033224056625)](2026-12-13_w2-1-23-revalidation.md) · edit · pass
+- 2026-12-13 — wave 2-1 · session 22 — [study_results provisioning and platform default auto-approval rules (updated, run 598033224056625)](2026-12-12_w2-1-22-study-results-default-rules.md) · edit · pass
+- 2026-12-13 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence (re-validation, run 598033224056625)](2026-12-13_w2-1-21-revalidation-run3.md) · edit · pass
 - 2026-12-12 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence (re-validation, run 859924645062431)](2026-12-12_w2-1-21-revalidation.md) · edit · pass
 - 2026-12-12 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency and an approved-region catalogue](2026-12-12_w2-1-23-manifest-schema-1-3-residency.md) · edit · blocked
 - 2026-12-12 — wave 2-1 · session 22 — [study_results provisioning and platform default auto-approval rules](2026-12-12_w2-1-22-study-results-default-rules.md) · edit · pass
