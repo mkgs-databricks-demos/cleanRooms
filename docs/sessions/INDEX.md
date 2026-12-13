@@ -1,5 +1,7 @@
 # Session index
 
+- 2026-12-13 — wave 2-2 · session 25 — [Residency evidence](2026-12-13_w2-2-25-residency-evidence.md) · edit · pass
+- 2026-12-13 — wave 2-2 · session 24 — [Residency preflight checks](2026-12-13_w2-2-24-residency-preflight-checks.md) · edit · pass
 - 2026-12-13 — wave 2-1 · session 23 — [Manifest schema 1.3 with data residency (re-validation, run 598033224056625)](2026-12-13_w2-1-23-revalidation.md) · edit · pass
 - 2026-12-13 — wave 2-1 · session 22 — [study_results provisioning and platform default auto-approval rules (updated, run 598033224056625)](2026-12-12_w2-1-22-study-results-default-rules.md) · edit · pass
 - 2026-12-13 — wave 2-1 · session 21 — [Held-over example notebook and integration-cycle evidence (re-validation, run 598033224056625)](2026-12-13_w2-1-21-revalidation-run3.md) · edit · pass
