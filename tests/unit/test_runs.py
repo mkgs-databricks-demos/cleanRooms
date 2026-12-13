@@ -37,10 +37,16 @@ def two_party():
     return load_manifest(EX / "two_party_approval" / "cleanroom.yml", DEV_VARS, env="dev", catalog="hls_fde_dev")
 
 
+# Fixed zip entry time: writestr(name, ...) stamps the current time (2 s resolution), so two
+# _jar() calls straddling a 2 s boundary hashed differently and P09 failed intermittently.
+ZIP_TIME = (2026, 1, 1, 0, 0, 0)
+
+
 def _jar(major: int = 61) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("com/provider/Scorer.class", b"\xca\xfe\xba\xbe\x00\x00" + major.to_bytes(2, "big") + b"rest")
+        z.writestr(zipfile.ZipInfo("com/provider/Scorer.class", date_time=ZIP_TIME),
+                   b"\xca\xfe\xba\xbe\x00\x00" + major.to_bytes(2, "big") + b"rest")
     return buf.getvalue()
 
 

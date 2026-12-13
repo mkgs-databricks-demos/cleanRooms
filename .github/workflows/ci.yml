@@ -1,7 +1,10 @@
 name: ci
 
 on:
+  # Push runs only on main; feature branches are tested by their pull_request run, so a PR head
+  # commit no longer carries a second (push) set of checks.
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -42,7 +45,9 @@ jobs:
         run: python -c "import databricks.sdk as s; print('databricks-sdk', s.version.__version__)"
 
       - name: Unit and contract tests
-        run: pytest -q tests/unit tests/contract
+        # Same selection as scripts/run_tests.sh: offline tests in tests/integration (e.g.
+        # test_dry_run.py) run too; tests marked `integration` need a live workspace and are skipped.
+        run: pytest -q -m "not integration" tests/unit tests/contract tests/integration
 
       - name: Validate examples
         # --var values come from tests/fixtures/example_vars.json (shared + per example) via
