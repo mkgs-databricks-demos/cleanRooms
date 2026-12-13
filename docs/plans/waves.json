@@ -609,7 +609,19 @@
           "depends_on": ["21", "22", "23", "24", "25"],
           "runtime_targets": ["integration_dev"],
           "max_attempts": 5,
-          "timeout_minutes": 180
+          "timeout_minutes": 180,
+          "authorizations": [
+            {
+              "action": "jobs.run_now",
+              "target": "629657313816355 ([dev matthew_giglia] cleanroomsdk deploy), only with manifest=/Workspace/Users/matthew.giglia@databricks.com/cleanRooms/examples/demo_oq/cleanroom.yml, target=dev, catalog=hls_fde_dev, allow_destructive=false, and vars room_name=crsdk_build_deploy_<this build job run id> plus the same-metastore partner_a vars of deploy run 44935782482713; never a crsdk_demo_* room name",
+              "reason": "Plan 27 step 2: prove all 8 deploy-job tasks pass with examples/demo_oq. Owner approval 2026-12-13 after run 598033224056625 blocked on it."
+            },
+            {
+              "action": "jobs.run_now",
+              "target": "runtime_target:integration_dev",
+              "reason": "Plan 27 step 3: run it with job parameter sweep_hours=0 after the deploy-job run; its step 0 sweep deletes the leftover crsdk_build_deploy_* room and its partner-side room (prefix crsdk_build_ only, owned by the run-as user)."
+            }
+          ]
         }
       ],
       "validate_bundles": [
