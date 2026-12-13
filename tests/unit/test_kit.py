@@ -223,7 +223,11 @@ def test_generate_rejects_unknown_alias(tmp_path):
 def test_packaged_bundle_matches_repo_bundle():
     packaged = generator.bundle_template_files()
     repo_dir = REPO / "bundles/collaborator_kit"
-    repo = {str(p.relative_to(repo_dir)): p.read_text() for p in sorted(repo_dir.rglob("*")) if p.is_file()}
+    repo = {
+        str(p.relative_to(repo_dir)): p.read_text()
+        for p in sorted(repo_dir.rglob("*"))
+        if p.is_file() and ".databricks" not in p.relative_to(repo_dir).parts
+    }
     assert packaged == repo
     job = yaml.safe_load(packaged["resources/collaborator_apply.job.yml"])["resources"]["jobs"]["collaborator_apply"]
     params = job["tasks"][1]["python_wheel_task"]["parameters"]
