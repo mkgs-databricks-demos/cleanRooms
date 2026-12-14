@@ -45,6 +45,8 @@ The second-metastore collaborator is on AWS us-west-2 (metastore `aws:us-west-2:
 * **No invitation step:** an invited collaborator's room appears in its metastore; there is nothing to accept (the kit README template still says "accept the invitation").
 * **Kit notebook and variables:** the kit notebook loads the collaborator manifest without `--var` values; the partner output catalog name comes from the manifest's `room_name`. Use the literal manifests in `examples/demo_oq/live/`.
 * **Shared copy-out target:** the integration cycle copies out to `hls_fde_dev.study_results`, replacing `overlap_counts` (on 2026-12-13 its lineage pointed at `crsdk_build_239140979092710`). Re-copy from the demo room before showing it.
+* **Run records need a `cleanrooms` schema:** every command writes under `/Volumes/<catalog>/cleanrooms/<room>/`; the SDK creates the per-room volume but not the schema, so a partner's catalog needs `CREATE SCHEMA IF NOT EXISTS <catalog>.cleanrooms` first.
+* **Terminal use:** in a serverless shell `python -m venv` fails (no ensurepip); a plain `pip install <Git folder>` puts `cleanroomsdk` on the PATH, and auth comes from the environment. `cleanroomsdk evidence` took about 7 minutes on 2026-12-13.
 * **Platform default auto-approval rule:** every new room gets one; the SDK reports it as undeclared and never deletes it (D8).
 * **Unity Catalog skills:** no bundle resource; publish with the SDK (`ai_gateway.create_skill`, Files API upload, `finalize_skill`). The serverless default databricks-sdk lacked `w.ai_gateway` on 2026-12-13.
 
