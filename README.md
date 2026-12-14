@@ -12,7 +12,7 @@ Databricks Clean Rooms demos and the **Clean Rooms SDK** (`cleanroomsdk`).
 | `scripts/` | `run_tests.sh`, `example_vars.py` (one source of example variables for CI and the quick start) |
 | `spikes/` | Throwaway notebooks that settle design unknowns (S2 spike) and the UDF JAR spike (`spikes/udf`) |
 | `setup/` | `fevm_dev_setup.py`: one-time FEVM dev setup (catalog, volumes, groups, grants, example data) |
-| `skills/` | Genie skills: `cleanroom-operator` (runs the CLI, never approves) and the `cleanroomsdk-builder` build skill |
+| `skills/` | Genie Code skills: `cleanroom-operator` (creator; runs the CLI, never approves), `cleanroom-collaborator` (partner, draft) and the `cleanroomsdk-builder` build skill. Getting started: [`skills/README.md`](skills/README.md) |
 | `docs/` | Design (L100, L200 A–F, L300), diagrams, Build Waves plans (`docs/plans/`), demo runbook and live script (`docs/demo/`), spike research (`docs/research/`), session logs (`docs/sessions/`) |
 
 Project memory for people and agents working in this repo: [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md).
@@ -40,7 +40,11 @@ All commands are implemented. Manifest schema versions 1.0–1.3 load (1.3 adds 
 
 Plans: [`docs/plans/INDEX.md`](docs/plans/INDEX.md) (Build 1: 16 sessions; Build 2: sessions 21–27). Build 3 (Unity Catalog skills library, tst on two metastores) is planned on branch `mg-genie-build-3-plans`.
 
-Demo: [`docs/demo/RUNBOOK.md`](docs/demo/RUNBOOK.md) and the live two-party script [`docs/demo/LIVE_SCRIPT.md`](docs/demo/LIVE_SCRIPT.md).
+Demo: [`docs/demo/RUNBOOK.md`](docs/demo/RUNBOOK.md) and the live two-party script, as terminal commands ([`docs/demo/LIVE_SCRIPT.md`](docs/demo/LIVE_SCRIPT.md)) or as Genie Code requests ([`docs/demo/GENIE_LIVE_SCRIPT.md`](docs/demo/GENIE_LIVE_SCRIPT.md)).
+
+## Use it from Genie Code
+
+Register this repository's `skills/` folder in Genie Code (Customizations > Skills > New > Add from workspace folder), keep only your side's skill on, and ask in plain language: the **creator** uses `cleanroom-operator` to validate, plan, apply and check a room; a **collaborator** uses `cleanroom-collaborator` to seed, join, run the analysis and read the result. Neither skill approves anything on anyone's behalf. Step by step: [`skills/README.md`](skills/README.md).
 
 ## Quick start
 ```bash

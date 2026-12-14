@@ -3,7 +3,7 @@
 The same demonstration as [LIVE_SCRIPT.md](LIVE_SCRIPT.md), but each person types a request into **Genie Code** (the Databricks assistant pane) instead of pasting terminal commands. Genie Code runs the Clean Rooms SDK (`cleanroomsdk`) on serverless compute and explains each result in plain language. Read the "Clean rooms in two minutes" section of [LIVE_SCRIPT.md](LIVE_SCRIPT.md) first if clean rooms are new to you.
 
 * **Creator (C)** uses the `cleanroom-operator` skill from this repository ([skills/cleanroom-operator/SKILL.md](../../skills/cleanroom-operator/SKILL.md)): it may only run `cleanroomsdk` commands, explains plans and exit codes, and never approves on anyone's behalf.
-* **Collaborator (P)** uses Genie Code without that skill. The skill limits partner commands to "explain only; the partner runs it", and the partner skill (`cleanroom-collaborator`) is planned for Build 3, so each partner prompt names the exact command.
+* **Collaborator (P)** uses the draft `cleanroom-collaborator` skill ([skills/cleanroom-collaborator/SKILL.md](../../skills/cleanroom-collaborator/SKILL.md)): only the partner-side commands (`collaborator preflight`, `plan`, `apply`, `review`, `run-notebook`, `copy-out`), the seed SQL and read-only queries on its own run outputs; it records a review decision only when the user states it for one exact asset and etag. The operator skill is turned off on this side because it limits partner commands to "explain only". Each partner request still names the exact command as a hint.
 * `skills/cleanroomsdk-builder` is a build-time skill ("Not for operating clean rooms"); it is not used here.
 * Live room: `crsdk_demo_20261214_live`. Rehearsal and fallback room: `crsdk_demo_20261213_live`.
 * Every step has a **fallback**: the matching copy block in [LIVE_SCRIPT.md](LIVE_SCRIPT.md). If Genie Code is slow or does something unexpected, say so, paste the block in a terminal and move on.
@@ -28,23 +28,23 @@ The same demonstration as [LIVE_SCRIPT.md](LIVE_SCRIPT.md), but each person type
 
 **G-P1. Do the terminal-script setup steps P-1 to P-3** in [LIVE_SCRIPT.md](LIVE_SCRIPT.md): Git folder, the SQL block that creates `<your_catalog>.study.reference_features` and `<your_catalog>.cleanrooms`, and sending your sharing identifier. They are the same in both versions.
 
-**G-P2. Do not register the repository's skills.** The operator skill would refuse to run partner commands. If you registered the `skills/` folder earlier, remove it under **Customizations** > **Skills** > **Folders**.
+**G-P2. Register the skills folder and keep only the partner skill (once).** In Genie Code: **Customizations** > **Skills** > **New** > **Add from workspace folder** (under **Just for me** if you are a workspace admin) > select `/Workspace/Users/<you>/cleanRooms/skills`. In the skills list, turn **off** `cleanroom-operator` (it would refuse to run partner commands) and `cleanroomsdk-builder`; keep `cleanroom-collaborator` on. If you cannot turn a skill off, name the collaborator skill in every request, as below.
 
 **G-P3. Setup request (Genie Code, 8:45 on the day).** Replace `<your_catalog>` and paste:
 
 ```text
-I'm the partner (collaborator alias partner_a) in a Databricks clean room. Please set up the Clean Rooms SDK for me:
-1. Install it from my Git folder: pip install /Workspace/Users/<my email>/cleanRooms (look up my email with the Databricks SDK).
+Use the cleanroom-collaborator skill. I'm the partner (collaborator alias partner_a) in a Databricks clean room. Please set up the Clean Rooms SDK for me:
+1. My email is <my email>. Install the SDK from my Git folder: pip install /Workspace/Users/<my email>/cleanRooms
 2. Confirm with: cleanroomsdk --version
 3. Remember these values for this chat: room crsdk_demo_20261214_live, alias partner_a, catalog <your_catalog>, target dev, not same-metastore, manifest /Workspace/Users/<my email>/cleanRooms/examples/demo_oq/live/partner_a.live.collaborator.yml
 Show me the commands you run. Don't run anything else yet.
 ```
 
-**Expect:** Genie Code installs the package and prints `cleanroomsdk 0.1.0.dev0`, then restates the values. For the rehearsal, say room `crsdk_demo_20261213_live` and manifest `partner_a.rehearsal.collaborator.yml`.
+Replace `<my email>` too. **Expect:** Genie Code installs the package and prints `cleanroomsdk 0.1.0.dev0`, then restates the values. For the rehearsal, say room `crsdk_demo_20261213_live` and manifest `partner_a.rehearsal.collaborator.yml`.
 
 ## Setup: Creator
 
-**G-C1. Register the skills folder (once).** In Genie Code: **Customizations** > **Skills** > **New** > **Add from workspace folder** (under **Just for me** if you are a workspace admin) > select `/Workspace/Users/<you>/cleanRooms/skills` (the parent folder, not `cleanroom-operator` itself). The list now shows `cleanroom-operator` and `cleanroomsdk-builder`. Optional: turn `cleanroomsdk-builder` off for the demo so it is never picked.
+**G-C1. Register the skills folder (once).** In Genie Code: **Customizations** > **Skills** > **New** > **Add from workspace folder** (under **Just for me** if you are a workspace admin) > select `/Workspace/Users/<you>/cleanRooms/skills` (the parent folder, not `cleanroom-operator` itself). The list now shows `cleanroom-operator`, `cleanroom-collaborator` and `cleanroomsdk-builder`. Turn **off** `cleanroom-collaborator` (it is for the partner side) and `cleanroomsdk-builder`; keep `cleanroom-operator` on. If you cannot turn a skill off, name the operator skill in every request, as below. See [skills/README.md](../../skills/README.md).
 
 **G-C2. Setup request (Genie Code, 8:30 on the day).** Replace `<sharing identifier>` with the one the Collaborator sent, and paste:
 
@@ -136,15 +136,15 @@ Optional kit: the skill only explains `cleanroomsdk collaborator` commands, so i
 **Ask (P), one at a time:**
 
 ```text
-Run the partner-side preflight and explain each check:
+With the cleanroom-collaborator skill, run the partner-side preflight and explain each check (K01-K06):
 cleanroomsdk collaborator preflight -m <manifest> --room <room> --alias partner_a --same-metastore false --catalog <my catalog> -t dev
 (use the values from the setup)
 ```
 
-**Expect:** every check ok: the room is visible and ACTIVE, not CSP_MISMATCH, the alias matches, you hold MANAGE, your table is readable.
+**Expect:** K01-K06 all ok: the room is visible (K01) and ACTIVE (K02), not CSP_MISMATCH (K03), the alias matches (K04), you can manage your side (K05), your table is readable (K06).
 
 ```text
-Now the partner-side plan, then explain exactly what it will change:
+Now the partner-side plan. Explain exactly what it will change and why my table appears as partner_a.study.reference_features in the room:
 cleanroomsdk collaborator plan -m <manifest> --room <room> --alias partner_a --same-metastore false --catalog <my catalog> -t dev
 ```
 
@@ -156,7 +156,7 @@ cleanroomsdk collaborator apply -m <manifest> --room <room> --alias partner_a --
 cleanroomsdk collaborator review --room <room> --alias partner_a --same-metastore false --catalog <my catalog> -t dev --list
 ```
 
-**Expect:** apply succeeds (output catalog created or `skipped_quota`), no pending reviews. In Catalog Explorer, the room's assets show `partner_a.study.reference_features`; wait until it is Active.
+**Expect:** apply succeeds (output catalog created or `skipped_quota`), no pending reviews, and an explanation of the platform's default auto-approval rule. If Genie Code offers to approve something, decline: it may only record a decision you state for one exact asset and etag. In Catalog Explorer, the room's assets show `partner_a.study.reference_features`; wait until it is Active.
 
 **Say (P):** "I used the same SDK from my side, with a manifest that lists only what I contribute. My table enters the room under my alias, so the analysis reads `partner_a.study.reference_features` and never learns my catalog name. Nothing waits for my review: the platform's default rule auto-approves the other side's notebooks when I am the runner, and the SDK reports that rule instead of hiding it."
 
@@ -187,7 +187,7 @@ Try to run the overlap notebook in the room myself, with min_cell_size=11 and wi
 **Ask (P):**
 
 ```text
-Run the overlap notebook in the room and wait up to 15 minutes:
+With the cleanroom-collaborator skill, run the overlap notebook in the room as the runner and wait up to 15 minutes:
 cleanroomsdk run-notebook --room <room> --notebook overlap --param min_cell_size=11 --wait-minutes 15 --json
 Then query <output_catalog>.<output_schema_name>.overlap_counts from its JSON result, show the rows, and explain them.
 ```
@@ -230,4 +230,5 @@ Build the evidence pack for this room with the plan id from earlier and the ware
 
 * The SDK commands themselves are verified: every creator command in LIVE_SCRIPT ran on 2026-12-13 through a Genie Code session's serverless shell against the rehearsal room (install, validate, preflight, plan, apply, re-plan, status, the refused run, evidence).
 * Not yet run: these requests with the `cleanroom-operator` skill registered, end to end. Genie Code's wording, command order and confirmation prompts can differ between runs. Rehearse steps 1-5 and 7 against `crsdk_demo_20261213_live` (its plan is a no-op, so apply changes nothing) before the call.
-* Not yet run on the second metastore: the partner requests in steps 6 and 8.
+* Not yet run on the second metastore: the partner requests in steps 6 and 8, and the `cleanroom-collaborator` skill itself. It is a draft for Build 3 plan 37 (which will move it to `skills/templates/` and publish it); its offline checks are in `tests/unit/test_collaborator_skill.py`.
+* The operator skill's input step uses `databricks current-user me`, which the `databricks` CLI refuses in a notebook or Genie Code shell ("only supported for interactive use from the web terminal"). The setup requests give the email instead, so this does not block the demo.

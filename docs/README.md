@@ -6,7 +6,7 @@ Matthew Giglia | Field Engineering · 2026-12-07, updated 2026-12-13
 |---|---|
 | `plans/` | Genie Build Waves plan (framework format): `INDEX.md`, `waves.json`, Build 1 session plans 01–16, Build 2 plans 21–27, prerequisites P1–P2, `build-waves.vars.json`. Build 3 plans (31–38, P3) are on branch `mg-genie-build-3-plans` |
 | `design/` | L100 (v0.2-draft), L200 index and L200-A…F (v0.1-draft), L300. L200-G (Unity Catalog skills library) is on branch `mg-genie-build-3-plans` |
-| `demo/` | OQ demonstration: `RUNBOOK.md`, live two-party script `LIVE_SCRIPT.md`, `coverage_matrix.md`, screenshot checklist `screens/` |
+| `demo/` | OQ demonstration: `RUNBOOK.md`, live two-party script as terminal commands (`LIVE_SCRIPT.md`) or as Genie Code requests (`GENIE_LIVE_SCRIPT.md`), `coverage_matrix.md`, screenshot checklist `screens/` |
 | `research/` | Spike results and research notes |
 | `sessions/` | Session logs (`YYYY-MM-DD_short-description.md`) |
 | `diagrams/mermaid/` | Mermaid sources (authoritative): 01–04 |

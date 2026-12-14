@@ -10,6 +10,7 @@ It assumes you have never used clean rooms or the SDK. Every command is in a cop
 * Live room (created on the call): `crsdk_demo_20261214_live`. Rehearsal and fallback room: `crsdk_demo_20261213_live`.
 * Pre-staged material (approval gate, negative tests, the same-metastore room) stays in [RUNBOOK.md](RUNBOOK.md); this script replaces its segments 1, 3 and 4.
 * The same demonstration driven by requests to Genie Code instead of terminal commands: [GENIE_LIVE_SCRIPT.md](GENIE_LIVE_SCRIPT.md). This file is its fallback.
+* Genie Code skills for each side: the creator uses [`cleanroom-operator`](../../skills/cleanroom-operator/SKILL.md), the collaborator uses the draft [`cleanroom-collaborator`](../../skills/cleanroom-collaborator/SKILL.md). How to register and use them: [skills/README.md](../../skills/README.md).
 
 ## Clean rooms in two minutes
 

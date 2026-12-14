@@ -1,11 +1,12 @@
 # Project memory: cleanRooms / Clean Rooms SDK
 
-Shared context for people and agents working in this repo. Keep it short and factual; update it when a fact changes. Last updated 2026-12-13.
+Shared context for people and agents working in this repo. Keep it short and factual; update it when a fact changes. Last updated 2026-12-14.
 
 ## What this is
 * `cleanroomsdk`: declarative, deterministic deployment of Databricks Clean Rooms from one `cleanroom.yml` (validate, preflight, plan, approve, apply, verify, evidence, status, copy-out, run-notebook, collaborator kit). The runtime contains no agent calls.
 * Builds 1 and 2 are merged to `main` (PR #6, merge commit `e139259`). Build 3 (Unity Catalog skills library installed with the SDK; tst on two metastores) is planned on branch `mg-genie-build-3-plans`.
 * Owner: Matthew Giglia (Field Engineering).
+* Genie Code skills in `skills/` ([skills/README.md](skills/README.md)): `cleanroom-operator` (creator), `cleanroom-collaborator` (partner, draft of Build 3 plan 37), `cleanroomsdk-builder` (build waves only). Register the parent `skills/` folder in Genie Code (Customizations > Skills > New > Add from workspace folder) and keep only your side's skill on: the operator skill only explains partner commands.
 
 ## Conventions
 * Never commit to `main`; feature branches `<initials>-genie-<short-description>`, merged by PR.
@@ -33,7 +34,7 @@ Shared context for people and agents working in this repo. Keep it short and fac
 | `crsdk_demo_20261212_spare` | Spare (deployment job run `44935782482713`); its partner side has no assets or runs |
 | `crsdk_demo_20261213_twoparty` | Two metastores; partner had not added `reference_features` |
 | `crsdk_demo_20261213_live` | Rehearsal for the live script; created 2026-12-13 by the CLI (plan `2026-12-13T21-48-58Z_889588`, apply run `20261213T214946Z-29616e`); inputs in `runs/creation_inputs.json` |
-| `crsdk_demo_20261214_live` | Planned: created live on the call ([docs/demo/LIVE_SCRIPT.md](docs/demo/LIVE_SCRIPT.md)) |
+| `crsdk_demo_20261214_live` | Planned: created live on the call, from terminal commands ([docs/demo/LIVE_SCRIPT.md](docs/demo/LIVE_SCRIPT.md)) or Genie Code requests ([docs/demo/GENIE_LIVE_SCRIPT.md](docs/demo/GENIE_LIVE_SCRIPT.md)) |
 
 The second-metastore collaborator is on AWS us-west-2 (metastore `aws:us-west-2:616f89c2-6a5b-4106-9253-2e6f81df10e4`, workspace `7474660691333835`).
 
@@ -42,16 +43,21 @@ The second-metastore collaborator is on AWS us-west-2 (metastore `aws:us-west-2:
 * **Tests in a Git folder:** pytest cannot write `__pycache__`; run with `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider`, or from a local copy.
 * **Catalog quota:** `create_output_catalog` can fail on the FEVM 5,000-catalog quota; the SDK records `skipped_quota` and continues.
 * **Runner-only output:** `overlap` writes to `cr_output_schema`, which only the runner reads. On two metastores the creator cannot read a partner-run result; only `cr_shared_output_schema` tables reach every collaborator.
-* **No invitation step:** an invited collaborator's room appears in its metastore; there is nothing to accept (the kit README template still says "accept the invitation").
+* **No invitation step:** an invited collaborator's room appears in its metastore; there is nothing to accept (the kit README template and the K01 preflight message in `kit/partner.py` still say "accept the invitation").
 * **Kit notebook and variables:** the kit notebook loads the collaborator manifest without `--var` values; the partner output catalog name comes from the manifest's `room_name`. Use the literal manifests in `examples/demo_oq/live/`.
 * **Shared copy-out target:** the integration cycle copies out to `hls_fde_dev.study_results`, replacing `overlap_counts` (on 2026-12-13 its lineage pointed at `crsdk_build_239140979092710`). Re-copy from the demo room before showing it.
 * **Run records need a `cleanrooms` schema:** every command writes under `/Volumes/<catalog>/cleanrooms/<room>/`; the SDK creates the per-room volume but not the schema, so a partner's catalog needs `CREATE SCHEMA IF NOT EXISTS <catalog>.cleanrooms` first.
 * **Terminal use:** in a serverless shell `python -m venv` fails (no ensurepip); a plain `pip install <Git folder>` puts `cleanroomsdk` on the PATH, and auth comes from the environment. `cleanroomsdk evidence` took about 7 minutes on 2026-12-13.
+* **`databricks` CLI in a shell:** in a notebook or Genie Code serverless shell it refuses non-interactive use ("only supported for interactive use from the web terminal"); the SDK and `cleanroomsdk` work there. The operator skill's `databricks current-user me` input step must use Genie Code's own CLI tool or ask the user.
+* **Exit 40 is not always transient:** "Caller collaborator is not permitted to run this notebook" exits 40, and `skills/cleanroom-operator/scripts/explain_exit.py` says "retry" for 40. It is a room rule; don't retry.
+* **Collaborator manifests and `--catalog`:** `${catalog}` in a collaborator manifest is filled from `--catalog` (CLI and kit notebook alike).
 * **Platform default auto-approval rule:** every new room gets one; the SDK reports it as undeclared and never deletes it (D8).
 * **Unity Catalog skills:** no bundle resource; publish with the SDK (`ai_gateway.create_skill`, Files API upload, `finalize_skill`). The serverless default databricks-sdk lacked `w.ai_gateway` on 2026-12-13.
 
-## Open items (2026-12-13)
+## Open items (2026-12-14)
 * `jar_greet` fails across metastores (task run `844503844731861`, INTERNAL_ERROR, no message on the creator side); passes on one metastore. Needs the partner-side error text.
-* Live script steps 6 and 8 (partner kit and partner run on a second metastore) are not yet verified; rehearse in `crsdk_demo_20261213_live`.
-* Branches to merge: `mg-genie-live-demo` (live script, READMEs, this file), `mg-genie-build-3-plans` (Build 3 plans). Merged local branches `mg-clean-rooms-sdk-build`, `mg-genie-demo-prep` can be deleted.
+* Live script steps 6 and 8 (partner commands on a second metastore) are not yet verified in either script; rehearse in `crsdk_demo_20261213_live`. The creator copy blocks were verified as bash on serverless on 2026-12-13.
+* GENIE_LIVE_SCRIPT has not been run end to end with the skills registered; `cleanroom-collaborator` has only offline tests.
+* Fix the "accept the invitation" text (kit README template, K01 message); re-copy `hls_fde_dev.study_results.overlap_counts` from the demo room before showing it.
+* Branches to merge: `mg-genie-live-demo` (live scripts, skills README, collaborator skill, READMEs, this file), `mg-genie-build-3-plans` (Build 3 plans). Merged local branches `mg-clean-rooms-sdk-build`, `mg-genie-demo-prep` can be deleted.
 * Build 3 start: retarget the build job and `waves.json` from the deleted `mg-clean-rooms-sdk-build` branch.
