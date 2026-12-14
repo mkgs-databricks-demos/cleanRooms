@@ -1,150 +1,327 @@
 # Live two-party clean room script (creator and collaborator)
 
-A clean room built from scratch during the call with the `cleanroomsdk` SDK: the **Creator** creates the room in one workspace and metastore, the **Collaborator** joins from a different workspace on a different metastore (and region), adds its own table, runs the analysis and reads the result. Both talk tracks are included. Share this file with the Collaborator.
+This script builds a Databricks clean room from nothing, live, with the Clean Rooms SDK (`cleanroomsdk`). Two people run it, each in their own Databricks workspace:
 
-* Live room: `crsdk_demo_20261214_live` (new on the call). Rehearsal and fallback room: `crsdk_demo_20261213_live` (created 2026-12-13 with the same steps).
-* Creator notebook: [`examples/demo_oq/live/creator_live`](../../examples/demo_oq/live/creator_live). Collaborator notebook: the kit notebook `src/cleanroomsdk/kit/templates/collaborator_setup`.
-* Collaborator manifest: [`examples/demo_oq/live/partner_a.live.collaborator.yml`](../../examples/demo_oq/live/partner_a.live.collaborator.yml) (rehearsal: `partner_a.rehearsal.collaborator.yml`).
-* Room definition: [`examples/demo_oq/cleanroom.yml`](../../examples/demo_oq/cleanroom.yml). Data: [`examples/demo_oq/seed`](../../examples/demo_oq/seed/README.md).
-* Pre-staged material (approval gate, negative tests, the same-metastore room) stays in [RUNBOOK.md](RUNBOOK.md); this script replaces its segments 1, 3 and 4 with a live build.
+* the **Creator** (C) creates the room and shares data and analysis code into it;
+* the **Collaborator** (P, for partner) is on a different workspace, metastore and region, joins the room, adds its own table, runs the analysis and reads the result.
 
-## Roles and what each side owns
+It assumes you have never used clean rooms or the SDK. Every command is in a copy block; every step says **who** does it, **where** (terminal, SQL editor or Catalog Explorer), what to **run**, what you should **see**, and what to **say**. Share this file with the Collaborator.
+
+* Live room (created on the call): `crsdk_demo_20261214_live`. Rehearsal and fallback room: `crsdk_demo_20261213_live`.
+* Pre-staged material (approval gate, negative tests, the same-metastore room) stays in [RUNBOOK.md](RUNBOOK.md); this script replaces its segments 1, 3 and 4.
+
+## Clean rooms in two minutes
+
+A **clean room** is a neutral space, run by Databricks on serverless compute, where two or more organizations combine data without either side seeing the other's rows. Each side shares tables, volumes and notebooks into the room; only notebooks that every other side has approved can run there, and only the people named as runners can run them. Results land in an output catalog that only the runner can read.
+
+| Word | Meaning here |
+|---|---|
+| Workspace | A Databricks environment you log in to (one URL). Each of us uses our own. |
+| Metastore | The Unity Catalog account-level store behind a workspace. Ours are different, in different AWS regions. |
+| Catalog, schema, table | Unity Catalog's three-level names, e.g. `hls_fde_dev.study.cohort`. |
+| Sharing identifier | `<cloud>:<region>:<metastore uuid>:<workspace id>:<email>`. The creator needs the collaborator's to invite it. |
+| Collaborator alias | The name a side has inside the room: `creator` and `partner_a`. In the room, each side's catalog is replaced by its alias, so the notebook reads `partner_a.study.reference_features`, never the real catalog name. |
+| Asset | Anything shared into the room: a table, view, volume or notebook. |
+| Runner | The collaborator allowed to run a notebook. Here only `partner_a`. |
+| Output catalog | Where a run's result tables appear for the runner (`<room>_output` for the creator, `<room>_partner_a_output` for the partner). |
+| Manifest | A YAML file that describes the room. The SDK reads it, checks it, plans the changes and applies them. |
+| `cleanroomsdk` | The SDK: a command-line tool (and Python package) installed from this repository. |
+
+What each side owns:
 
 | | Creator | Collaborator (`partner_a`) |
 |---|---|---|
 | Workspace / metastore | Creator's own (AWS us-east-1) | Collaborator's own, different metastore (AWS us-west-2) |
-| Contributes | `study.cohort`, `study.cohort_summary`, volumes `study.files`, `study.jars`, notebooks `overlap`, `read_files`, `jar_greet` | `study.reference_features` |
-| Runs notebooks | No (refused by the platform) | Yes, the only runner |
-| Reads results | Run history and audit events | The output tables of its own runs |
+| Contributes | Tables `study.cohort`, `study.cohort_summary`; volumes `study.files`, `study.jars`; notebooks `overlap`, `read_files`, `jar_greet` | Table `study.reference_features` |
+| Runs notebooks | No (the platform refuses) | Yes, the only runner |
+| Sees results | Run history and audit events | The output tables of its own runs |
 
-## Before the call
+## How to open a terminal on serverless (both sides)
 
-### Collaborator, once (about 10 minutes, any time before the call)
-1. **Git folder.** In your workspace: Workspace > Create > Git folder, URL `https://github.com/mkgs-databricks-demos/cleanRooms`, branch `main`. You need read access to the repository.
-2. **Seed your table.** Open `examples/demo_oq/seed/partner_a_seed.sql` from the Git folder in the SQL editor, enter your catalog for `catalog` (any catalog you can create a schema in), run all. The last query shows `feature_rows = 20`, `weight_total = 10.5772`. It is idempotent: running it again changes nothing.
-3. **Sharing identifier.** Catalog > Clean Rooms > your organization name (top right) > Copy Clean Room sharing identifier, and send it to the Creator. It is `<global metastore id>:<workspace id>:<your email>`. Requires CREATE CLEAN ROOM or metastore admin. (Already sent for the rehearsal; unchanged unless you change workspace.)
-4. **Privileges to check.** You own `study.reference_features` (or have SELECT and can share it). CREATE CATALOG on your metastore lets the SDK create your output catalog; without it the step is skipped and you cannot read run outputs.
+All SDK commands run in the **web terminal of a serverless notebook**. To open one:
 
-### Creator, once
-1. The creator data exists in `hls_fde_dev` (seeded 2026-12-13 with `examples/demo_oq/seed/creator_seed`). To show it live, run `creator_seed` with `dry_run=true`: every object is reported as existing and nothing changes.
-2. Open `examples/demo_oq/live/creator_live` in the Git folder, attach serverless, fill the widgets: `room_name` = `crsdk_demo_20261214_live`, `partner_metastore_id`, `partner_workspace_id`, `partner_email` from the Collaborator's sharing identifier. Run step 0a (install) and step 0b before the call.
-3. Start the SQL warehouse `24087b85239cacac` so step 11 is warm.
+1. In the left sidebar click **Workspace**, open your `cleanRooms` Git folder, and open any notebook in it (the steps below name one).
+2. At the top right of the notebook click **Connect** and choose **Serverless**. Wait until it shows connected.
+3. Click the **terminal icon** at the bottom of the notebook's right sidebar. A terminal opens at the bottom of the page, running on the same serverless compute.
+4. Paste copy blocks with Ctrl+Shift+V (Cmd+V on a Mac) and press Enter.
 
-### Collaborator, 8:45 on the day
-1. In the Git folder, open `src/cleanroomsdk/kit/templates/collaborator_setup` and attach serverless. Widgets appear only after the cell that creates them has run once.
-2. Run the first code cell once: it creates the `wheel_path` widget and installs nothing while it is empty. Set `wheel_path` to the Git folder root, for example `/Workspace/Users/<you>/cleanRooms`, and run the first cell again: it installs the SDK from source and restarts Python.
-3. Run the second code cell once: it creates the other widgets. Set them (they keep their values):
-   * `room_name`: `crsdk_demo_20261214_live`
-   * `alias`: `partner_a`
-   * `manifest_path`: `<Git folder root>/examples/demo_oq/live/partner_a.live.collaborator.yml`
-   * `catalog`: the catalog you used in the seed
-   * `same_metastore`: `false`; `target`: `dev`
-4. Stop there. The remaining cells wait until the room exists (live step 6).
+If the terminal closes or reconnects, its variables are lost: paste your **setup block** (C-3 or P-4) again, then continue. It takes under a minute.
+
+If the terminal icon is missing, the same steps are available as notebook cells: the creator uses [`examples/demo_oq/live/creator_live`](../../examples/demo_oq/live/creator_live.ipynb), the collaborator uses `src/cleanroomsdk/kit/templates/collaborator_setup`.
+
+## Setup: Collaborator (once, about 15 minutes, any time before the call)
+
+**P-1. Get the repository (Workspace).** In your workspace: left sidebar **Workspace** > **Home** > **Create** > **Git folder**. Git repository URL `https://github.com/mkgs-databricks-demos/cleanRooms`, provider **GitHub**, folder name `cleanRooms` (keep this name; the setup block assumes it). Click **Create Git folder**. Then open the folder, click the branch name at the top, and make sure `main` is checked out. You need read access to the GitHub repository.
+
+**P-2. Create your table and the SDK's working schema (SQL editor).** Left sidebar **SQL Editor** > **+** (new query). Pick a running SQL warehouse in the drop-down at the top. Paste the block, replace both `<your_catalog>` with a catalog you can create schemas in, and click **Run all**.
+
+```sql
+-- Your contribution to the room: 20 synthetic rows, the same on every run (rand(42)).
+CREATE SCHEMA IF NOT EXISTS <your_catalog>.study;
+CREATE TABLE IF NOT EXISTS <your_catalog>.study.reference_features AS
+SELECT CAST(id AS INT) AS feature_id, concat('f_', id) AS feature_name, rand(42) AS weight
+FROM range(20);
+-- Where the SDK keeps your run records (it creates one volume per room inside it).
+CREATE SCHEMA IF NOT EXISTS <your_catalog>.cleanrooms;
+SELECT count(*) AS feature_rows, round(sum(weight), 4) AS weight_total
+FROM <your_catalog>.study.reference_features;
+```
+
+Expected last result: `feature_rows = 20`, `weight_total = 10.5772`. Running it again changes nothing. (This is the same table as `examples/demo_oq/seed/partner_a_seed.sql`, plus the `cleanrooms` schema.)
+
+**P-3. Send your sharing identifier (Catalog Explorer).** Left sidebar **Catalog** > gear icon at the top of the Catalog pane > **Clean Rooms**. On the Clean Rooms page click your organization name (top right) > **Copy Clean Room sharing identifier**. Send it to the Creator. It looks like `aws:us-west-2:<uuid>:<workspace id>:<your email>`. Needs CREATE CLEAN ROOM on your metastore (or metastore admin). Already sent for the rehearsal; it only changes if you change workspace or user.
+
+**P-4. Install the SDK in a terminal (Terminal).** Open `src/cleanroomsdk/kit/templates/collaborator_setup` from your Git folder, connect **Serverless**, open the terminal (see above). Paste this **setup block**, after replacing `<your_catalog>` with the catalog from P-2:
+
+```bash
+# --- Collaborator setup block: paste again whenever the terminal restarts ---
+export CATALOG="<your_catalog>"
+export ROOM="crsdk_demo_20261214_live"           # rehearsal: crsdk_demo_20261213_live
+export ME="$(python3 -c 'from databricks.sdk import WorkspaceClient; print(WorkspaceClient().current_user.me().user_name)')"
+export REPO="/Workspace/Users/$ME/cleanRooms"
+export MANIFEST="$REPO/examples/demo_oq/live/partner_a.live.collaborator.yml"   # rehearsal: partner_a.rehearsal.collaborator.yml
+pip install --quiet "$REPO"
+cleanroomsdk --version
+echo "room=$ROOM catalog=$CATALOG me=$ME"
+```
+
+Expected: `cleanroomsdk 0.1.0.dev0`, then your room, catalog and email. For the rehearsal, change `ROOM` and `MANIFEST` as the comments say (the manifest names the room, and your output catalog is named after it).
+
+**P-5. Check your privileges.** You own `<your_catalog>.study.reference_features` (you created it in P-2). You can create schemas and volumes in `<your_catalog>`. CREATE CATALOG on your metastore lets the SDK create your output catalog; without it that step is skipped and you cannot read run outputs.
+
+## Setup: Creator (once, plus 8:30 on the day)
+
+**C-1. Repository (Workspace).** Open the Git folder `/Workspace/Users/<you>/cleanRooms`, check out `main` and click **Pull**.
+
+**C-2. Creator data (nothing to do).** The creator's tables, view, volumes, files and JAR already exist in `hls_fde_dev` (created 2026-12-13 by `examples/demo_oq/seed/creator_seed`). Optional, to show it: open `creator_seed`, set `dry_run` = `true`, **Run all**; every object is reported as existing.
+
+**C-3. Install the SDK in a terminal (Terminal).** Open `examples/demo_oq/live/creator_live`, connect **Serverless**, open the terminal. Paste this **setup block**, after replacing `<sharing identifier>` with the one the Collaborator sent (P-3):
+
+```bash
+# --- Creator setup block: paste again whenever the terminal restarts ---
+export CATALOG="hls_fde_dev"
+export ROOM="crsdk_demo_20261214_live"
+export WAREHOUSE_ID="24087b85239cacac"
+export SHARING_ID="<sharing identifier>"
+export ME="$(python3 -c 'from databricks.sdk import WorkspaceClient; print(WorkspaceClient().current_user.me().user_name)')"
+export REPO="/Workspace/Users/$ME/cleanRooms"
+export MANIFEST="$REPO/examples/demo_oq/cleanroom.yml"
+# split the sharing identifier: <metastore id = cloud:region:uuid>:<workspace id>:<email>
+export PARTNER_EMAIL="${SHARING_ID##*:}"; REST="${SHARING_ID%:*}"
+export PARTNER_WORKSPACE_ID="${REST##*:}"; export PARTNER_METASTORE_ID="${REST%:*}"
+VARS=(--var "room_name=$ROOM" --var regulated=false --var 'expected_compliance_standards=[]'
+      --var "owner_principal=$ME" --var "approver_principal=$ME" --var "runner_principal=$ME"
+      --var "reviewer_principal=$ME" --var "browser_principal=$ME"
+      --var "partner_a_global_metastore_id=$PARTNER_METASTORE_ID"
+      --var "partner_a_workspace_id=$PARTNER_WORKSPACE_ID" --var "partner_a_email=$PARTNER_EMAIL")
+COMMON=(-m "$MANIFEST" -t dev --catalog "$CATALOG")
+pip install --quiet "$REPO"
+cleanroomsdk --version
+echo "room=$ROOM partner metastore=$PARTNER_METASTORE_ID workspace=$PARTNER_WORKSPACE_ID email=$PARTNER_EMAIL"
+```
+
+Expected: `cleanroomsdk 0.1.0.dev0`, then the room and the three partner values split out of the identifier. If any partner value is empty, the identifier was pasted wrong.
+
+**C-4. Warm the SQL warehouse (SQL Warehouses).** Left sidebar **SQL Warehouses** > **Serverless Starter Warehouse** (`24087b85239cacac`) > **Start**. Step 9 uses it.
+
+**C-5. Open the tabs you will switch to.** (a) **Catalog** > gear > **Clean Rooms**; (b) a **SQL Editor** tab with the events query from step 9 pasted (not run); (c) the file `examples/demo_oq/cleanroom.yml` from the Git folder.
+
+**C-6. Collaborator, 8:45 on the day.** Open the terminal as in P-4 and paste the setup block. Stop there until step 6.
 
 ## Live script (about 25 minutes)
 
-Timings are cumulative. **C** = Creator, **P** = Collaborator.
+Timings are cumulative. Each step: **Who**, **Where**, **Run**, **Expect**, **Say**. Both terminals must have had their setup block pasted (C-3, P-4).
 
 ### 1. What we are about to build (C, 0:00-2:00)
-*C talk track:* "Two organizations want to answer one question with both their data, without either side seeing the other's rows. A clean room is a neutral, serverless space they both see: each side shares data and code into it, and only approved code runs there. We will build one from nothing now, with the SDK, across two workspaces on two different metastores. Everything the room will contain is written down in one file, the manifest."
+**Where:** the file `examples/demo_oq/cleanroom.yml` (tab C-5c). **Run:** nothing; scroll through it.
 
-*Show:* `examples/demo_oq/cleanroom.yml`: name, cloud and region, `egress: restricted`, `shared_output: true`, one collaborator `partner_a` identified only by its sharing identifier, the creator's 7 assets, `runners: [partner_a]` on every notebook, no auto-approval rules, the per-environment approval policy.
+**Point at:** `name` (the room name, from a variable), `cloud: aws` / `region: us-east-1`, `egress: restricted`, `shared_output: true`; `collaborators`: one entry, `partner_a`, identified only by its sharing identifier; `assets`: our 2 tables, 2 volumes and 3 notebooks, each notebook with `runners: [partner_a]`; `auto_approval_rules: []`; `policies`: dev skips the approval gate, prd requires an approver who is not the planner.
 
-### 2. Validate and preflight (C, 2:00-5:00) - creator_live steps 1 and 2
-*C does:* run step 1, then step 2. *Expected:* `OK` from validate with the list of settings that are fixed after create; preflight `Result: PASS`, 0 errors, checks A05 and P01-P09 all pass.
+**Say (C):** "Two organizations want to answer one question with both their data, without either side seeing the other's rows. A clean room is a neutral, serverless space they both see: each side shares data and code into it, and only approved code runs there. We will build one from nothing now, with the SDK, across two workspaces on two different metastores. Everything the room will contain is written in this one file, the manifest."
 
-*C talk track:* "Validate is offline: it checks the manifest against our rules before we touch the platform. Preflight is live: do I hold CREATE CLEAN ROOM, is Delta Sharing on, is serverless available, do the tables and volumes exist and can the owner read them, does the workspace compliance profile match what we expect, and does every JAR match its pinned sha256. If any of these fails, nothing is created."
+### 2. Validate and preflight (C, 2:00-5:00)
+**Where:** Creator terminal. **Run:**
 
-### 3. Plan (C, 5:00-7:00) - step 3
-*C does:* run step 3. *Expected:* 9 actions, 0 destructive: create the room, add 7 assets, create the output catalog. The `plan_sha256` is printed.
+```bash
+cleanroomsdk validate "${COMMON[@]}" "${VARS[@]}"
+cleanroomsdk preflight "${COMMON[@]}" "${VARS[@]}"
+```
 
-*C talk track:* "The plan is deterministic: the same manifest and the same live state always produce the same plan and the same hash. In test and production, an approver who is not me signs off on this exact hash before the next step can run; here, in development, the policy allows me to go straight on. You saw the approval gate stopping a run earlier."
+**Expect:** validate prints the manifest, `room=crsdk_demo_20261214_live  type=approval  parties=2`, the line `fixed after create: name, type, package_provider, cloud, region, egress, collaborators`, then `OK`. Preflight prints `**Result: PASS** · 0 error(s), 0 warning(s)` and a table where A05 and P01-P09 all say `pass`.
 
-### 4. Apply: create the room (C, 7:00-11:00) - step 4, then step 5
-*C does:* run step 4 (3-4 minutes). While it runs, open Catalog > Clean Rooms in the creator workspace. Then run step 5. *Expected:* `apply ok ... counts={'applied': 9}`, `output_catalog=created`; step 5 shows status ACTIVE, two collaborators (creator on us-east-1, partner_a on us-west-2), egress RESTRICTED_ACCESS, 7 assets ACTIVE owned by creator, re-plan actions 0.
+**Say (C):** "Validate is offline: it checks the manifest against our rules before we touch the platform. Preflight is live: do I hold CREATE CLEAN ROOM, is Delta Sharing on, is serverless available, do the tables and volumes exist and can the owner read them, does the workspace compliance profile match what we expect, and does every JAR match its pinned sha256. If any of these fails, nothing is created."
 
-*C talk track:* "The SDK is now creating the central room, inviting partner_a by its sharing identifier, adding our seven assets and creating our output catalog. Each step is recorded in a run record. The second plan finding nothing to do is our proof that the live room matches the file."
+### 3. Plan (C, 5:00-7:00)
+**Where:** Creator terminal. **Run:**
 
-*P does (at the same time):* Catalog > Clean Rooms in your workspace. *Expected:* `crsdk_demo_20261214_live` appears; open it and show Collaborators and the creator's assets (names and metadata only).
+```bash
+export PLAN_ID="$(cleanroomsdk plan "${COMMON[@]}" "${VARS[@]}" --json | python3 -c 'import sys, json; print(json.load(sys.stdin)["plan_id"])')"
+echo "PLAN_ID=$PLAN_ID"
+cat "/Volumes/$CATALOG/cleanrooms/$ROOM/plans/$PLAN_ID/plan.md"
+```
 
-*P talk track:* "There is no invitation to click: because the creator named my metastore, the room appears in my catalog. I can see what they shared, by name and description, but not their rows. My side of the room is empty until I add something."
+**Expect:** `PLAN_ID=<date>T<time>Z_<6 hex>`, then the plan: 9 actions, 0 destructive. Phase 0 creates the room; phase 2 adds `creator.study.cohort`, `creator.study.cohort_summary`, `creator.study.files`, `creator.study.jars`, `jar_greet`, `overlap`, `read_files`; phase 3 creates `crsdk_demo_20261214_live_output`. The `plan_sha256` is at the top.
 
-### 5. The kit and the status board (C, 11:00-12:30) - steps 6 and 7
-*C does:* run step 6 (prints the kit README: room, region, egress, the partner alias), then step 7. *Expected:* status board `creator` 7 assets, joined; `partner_a` 0 assets, not joined.
+**Say (C):** "The plan is deterministic: the same manifest and the same live state always produce the same plan and the same hash. In test and production, an approver who is not me signs off on this exact hash before the next step can run; here, in development, the policy allows me to go straight on. You saw the approval gate stopping a run earlier."
 
-*C talk track:* "The kit is what we hand the partner: which room, which region, what egress, and their alias. The status board shows partner_a hasn't contributed anything yet. Over to the partner."
+### 4. Apply: create the room (C and P, 7:00-11:00)
+**Where:** Creator terminal. **Run:**
 
-### 6. The collaborator joins with the SDK (P, 12:30-17:30) - kit notebook steps 1-4
-*P does:* run the second code cell again (it reads the widgets), then the remaining cells of `collaborator_setup` in order.
-1. Load cell: prints `partner-side room: crsdk_demo_20261214_live`.
-2. Step 1 preflight: every line `ok` (room visible and ACTIVE, not CSP_MISMATCH, alias, MANAGE, `<catalog>.study.reference_features` readable).
-3. Step 2 plan: adds the output catalog `crsdk_demo_20261214_live_partner_a_output` and the asset `partner_a.study.reference_features`; no grants.
-4. Step 3 apply: prints the status and counts, `output_catalog: created` (or `skipped_quota`), and the run record path. Then in the room page: the new asset shows ACTIVE (allow 1-2 minutes).
-5. Step 4 pending reviews: expected `no pending reviews`.
+```bash
+cleanroomsdk apply "${COMMON[@]}" "${VARS[@]}" --plan-id "$PLAN_ID"
+```
 
-*P talk track:* "I use the same SDK from my side, with a manifest that only lists what I contribute: one table. Preflight checks that I can see the room and own what I'm about to share. The plan shows exactly two things will happen. Apply shares my table into the room under my alias, `partner_a`; the creator's notebooks will read it as `partner_a.study.reference_features`, never knowing my catalog name. Nothing waits for my review because the platform auto-approves notebooks from the other party when I am the one who runs them; the SDK reports that default rule rather than hiding it."
+**Expect (3-4 minutes):** `apply ok  run=<run id>  plan=<PLAN_ID>  approval=not_required  counts={'applied': 9}`, then `output_catalog=created` and the run record path. While it runs, switch to tab C-5a (Catalog > Clean Rooms) and refresh until `crsdk_demo_20261214_live` appears.
 
-*C does:* re-run step 7. *Expected:* `partner_a` 1 asset, joined.
+**Then run (proof that the room matches the file):**
 
-### 7. The creator cannot run it (C, 17:30-18:30) - step 8
-*C does:* run step 8. *Expected:* refused, "Caller collaborator is not permitted to run this notebook" (OQ 2.4).
+```bash
+cleanroomsdk plan "${COMMON[@]}" "${VARS[@]}"
+```
 
-*C talk track:* "The notebook says partner_a is its only runner, and the platform enforces it: I wrote the analysis, but I can't execute it against the partner's data."
+**Expect:** `actions=0  destructive=0  fixed_drift=0`.
+
+**Say (C):** "The SDK is creating the central room, inviting partner_a by its sharing identifier, adding our seven assets and creating our output catalog. Each step is recorded in a run record. The second plan finding nothing to do is our proof that the live room matches the file."
+
+**Collaborator, at the same time. Where:** Catalog Explorer, left sidebar **Catalog** > gear > **Clean Rooms**. **Run:** refresh until `crsdk_demo_20261214_live` appears; click it; show the **Collaborators** and the creator's **Assets** (names and descriptions only).
+
+**Say (P):** "There is no invitation to click: because the creator named my metastore, the room appears in my catalog. I can see what they shared, by name and description, but not their rows. My side of the room is empty until I add something."
+
+### 5. The kit and the status board (C, 11:00-12:30)
+**Where:** Creator terminal. **Run:**
+
+```bash
+cleanroomsdk collaborator generate "${COMMON[@]}" "${VARS[@]}"
+cat "/Volumes/$CATALOG/cleanrooms/$ROOM/kits/partner_a/README.md"
+cleanroomsdk status --room "$ROOM" "${COMMON[@]}" "${VARS[@]}"
+```
+
+**Expect:** `kit written: .../kits/partner_a`; the kit README (room, cloud and region `aws` / `us-east-1`, egress restricted, alias `partner_a`); then a status table: `creator` joined, 7 assets; `partner_a` not joined, 0 assets.
+
+**Say (C):** "The kit is what we hand the partner: which room, which region, what egress, and their alias. The status board shows partner_a hasn't contributed anything yet. Over to the partner."
+
+### 6. The collaborator joins with the SDK (P, 12:30-17:30)
+**Where:** Collaborator terminal. **Run, one at a time:**
+
+```bash
+cleanroomsdk collaborator preflight -m "$MANIFEST" --room "$ROOM" --alias partner_a --same-metastore false --catalog "$CATALOG" -t dev
+```
+
+**Expect:** every check `ok`: the room is visible and ACTIVE, not CSP_MISMATCH, the alias matches, you hold MANAGE, `<your_catalog>.study.reference_features` is readable.
+
+```bash
+cleanroomsdk collaborator plan -m "$MANIFEST" --room "$ROOM" --alias partner_a --same-metastore false --catalog "$CATALOG" -t dev
+```
+
+**Expect:** two actions: create the output catalog `crsdk_demo_20261214_live_partner_a_output`, add the asset `partner_a.study.reference_features`. No grants.
+
+```bash
+cleanroomsdk collaborator apply -m "$MANIFEST" --room "$ROOM" --alias partner_a --same-metastore false --catalog "$CATALOG" -t dev
+cleanroomsdk collaborator review --room "$ROOM" --alias partner_a --same-metastore false --catalog "$CATALOG" -t dev --list
+```
+
+**Expect:** apply reports success with its counts, `output_catalog` created (or `skipped_quota`), and its run record path; review prints no pending reviews. In Catalog Explorer, the room's **Assets** now show `partner_a.study.reference_features`; wait until it is **Active** (1-2 minutes).
+
+**Say (P):** "I use the same SDK from my side, with a manifest that only lists what I contribute: one table. Preflight checks that I can see the room and own what I'm about to share. The plan shows exactly two things will happen. Apply shares my table into the room under my alias, `partner_a`; the creator's notebooks will read it as `partner_a.study.reference_features`, never knowing my catalog name. Nothing waits for my review because the platform auto-approves notebooks from the other party when I am the one who runs them; the SDK reports that default rule rather than hiding it."
+
+**Creator, then. Where:** Creator terminal. **Run:**
+
+```bash
+cleanroomsdk status --room "$ROOM" "${COMMON[@]}" "${VARS[@]}"
+```
+
+**Expect:** `partner_a` joined, 1 asset (`partner_a.study.reference_features`).
+
+### 7. The creator cannot run it (C, 17:30-18:30)
+**Where:** Creator terminal. **Run:**
+
+```bash
+cleanroomsdk run-notebook --room "$ROOM" --notebook overlap --param min_cell_size=11 --wait-minutes 0
+```
+
+**Expect:** `error: run of notebook 'overlap' in 'crsdk_demo_20261214_live' failed: Caller collaborator is not permitted to run this notebook.` followed by connection details, and exit code 40 (OQ 2.4). The connection details are normal; the token is masked.
+
+**Say (C):** "The notebook says partner_a is its only runner, and the platform enforces it: I wrote the analysis, but I can't execute it against the partner's data."
 
 ### 8. The collaborator runs the analysis (P, 18:30-22:00)
-*P does:* in a new cell at the end of `collaborator_setup`, run:
+**Where:** Collaborator terminal. **Run:**
 
-```python
-from cleanroomsdk.cli import main as crsdk
-crsdk(["run-notebook", "--room", room_name, "--notebook", "overlap", "--param", "min_cell_size=11", "--wait-minutes", "15"])
+```bash
+cleanroomsdk run-notebook --room "$ROOM" --notebook overlap --param min_cell_size=11 --wait-minutes 15 --json | tee /tmp/overlap_run.json
+export OUT_CATALOG="$(python3 -c 'import json; print(json.load(open("/tmp/overlap_run.json"))["output_catalog"])')"
+export OUT_SCHEMA="$(python3 -c 'import json; print(json.load(open("/tmp/overlap_run.json"))["output_schema_name"])')"
+export ETAG="$(python3 -c 'import json; print(json.load(open("/tmp/overlap_run.json"))["etag"])')"
+echo "SELECT * FROM $OUT_CATALOG.$OUT_SCHEMA.overlap_counts ORDER BY region, sex;"
 ```
 
-Fallback: room page > Notebooks > `overlap` > Run, parameter `min_cell_size` = `11`. *Expected:* SUCCESS in about 1-2 minutes.
+**Expect (1-2 minutes):** JSON with `"result_state": "SUCCESS"`, `"output_catalog": "crsdk_demo_20261214_live_partner_a_output"` and an `"output_schema_name"`; the last line prints a ready-made query. Fallback if the command fails: Catalog Explorer > the room > **Notebooks** > `overlap` > **Run**, parameter `min_cell_size` = `11`, then find the output under **Catalog** > **Shared catalogs** > `crsdk_demo_20261214_live_partner_a_output`.
 
-Then read the result (your output catalog appears under Shared catalogs):
+**Then, where:** SQL Editor (Collaborator). **Run:** paste the query the terminal printed and run it.
 
-```python
-run = max((r for r in w.clean_room_task_runs.list(clean_room_name=room_name)
-           if r.notebook_name == "overlap" and r.output_schema_name), key=lambda r: r.start_time)
-out_catalog = f"{room_name}_partner_a_output"
-print("output:", out_catalog, run.output_schema_name, "etag", run.notebook_etag)
-display(spark.table(f"{out_catalog}.{run.output_schema_name}.overlap_counts"))
+**Expect:** 4 rows (region by sex), every `cohort_n` at least 11, `partner_feature_count` = 20, `partner_weight_total` = 10.5772, `min_cell_size` = 11.
+
+**Say (P):** "The notebook joined the creator's cohort summary with my reference table inside the room. Neither of us gave the other our rows. Cells smaller than 11 are suppressed in the code itself. The output lands in my output catalog, readable only by me as the runner, and it expires after 30 days unless I copy it."
+
+**Optional: copy the result out with lineage. Where:** Collaborator terminal. Needs the id of one of your SQL warehouses (SQL Warehouses > the warehouse > **Connection details** or the URL).
+
+```bash
+export MY_WAREHOUSE_ID="<your warehouse id>"
+cleanroomsdk copy-out --room "$ROOM" --from-catalog "$OUT_CATALOG" --from-schema "$OUT_SCHEMA" --to "$CATALOG.study_results" --etag "$ETAG" --warehouse-id "$MY_WAREHOUSE_ID" --catalog "$CATALOG" -t dev
 ```
 
-*Expected:* 4 rows (region x sex), each `cohort_n` at least 11, `partner_feature_count` = 20, `partner_weight_total` = 10.5772, `min_cell_size` = 11.
+**Expect:** `copied`. Then in the SQL editor `SHOW TBLPROPERTIES <your_catalog>.study_results.overlap_counts` lists `cleanroomsdk.room`, `cleanroomsdk.etag`, `cleanroomsdk.run_id`, `cleanroomsdk.source`.
 
-*P talk track:* "The notebook joined the creator's cohort summary with my reference table inside the room. Neither of us gave the other our rows. Small cells below 11 are suppressed in the code itself. The output lands in my output catalog, readable only by me as the runner, and it expires after 30 days unless I copy it."
+Optional: run `read_files` the same way (`--notebook read_files`); it inventories the creator's reference files inside the room.
 
-Optional, copy it out with lineage (needs a schema `<catalog>.study_results` you can create):
+### 9. What the creator sees (C, 22:00-25:00)
+**Where:** Catalog Explorer (Creator): the room > **Runs**. **Expect:** `overlap`, run by `partner_a`, SUCCESS, with its notebook version (etag).
 
-```python
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.study_results")
-crsdk(["copy-out", "--room", room_name, "--from-catalog", out_catalog, "--from-schema", run.output_schema_name,
-       "--to", f"{catalog}.study_results", "--etag", run.notebook_etag, "--catalog", catalog, "--target", "dev"])
+**Where:** SQL Editor (Creator), tab C-5b, warehouse `Serverless Starter Warehouse`. **Run:**
+
+```sql
+SELECT event_time,
+       event_type,
+       initiator_collaborator_alias,
+       coalesce(run_notebook_started_metadata.notebook_name, run_notebook_completed_metadata.notebook_name) AS notebook,
+       run_notebook_started_metadata.notebook_etag AS etag,
+       run_notebook_completed_metadata.state AS run_state
+FROM system.access.clean_room_events
+WHERE clean_room_name = 'crsdk_demo_20261214_live'
+ORDER BY event_time;
 ```
 
-*Expected:* `copied`, then `SHOW TBLPROPERTIES <catalog>.study_results.overlap_counts` lists `cleanroomsdk.room`, `cleanroomsdk.etag`, `cleanroomsdk.run_id`, `cleanroomsdk.source`.
+**Expect:** `CLEAN_ROOM_CREATED` by `creator`; a series of `CLEAN_ROOM_ASSETS_UPDATED` events while the assets were added (11 in the rehearsal room) and one `ASSET_REVIEW_CREATED` per notebook (3); the partner's asset added; then the partner's `overlap` run started and completed, with its notebook name and etag. Events can take a few minutes to appear; re-run if the run is missing.
 
-Optional, run `read_files` the same way (reads the creator's reference files inside the room).
+**Where:** Creator terminal. **Run:**
 
-### 9. What the creator sees (C, 22:00-25:00) - steps 9, 10, 11
-*C does:* run step 9 (runs: `overlap`, runner `partner_a`, SUCCESS, etag), step 10 (events: `CLEAN_ROOM_CREATED` by creator, then the partner's run started and completed), step 11 (evidence pack path and hashes).
+```bash
+cleanroomsdk evidence --room "$ROOM" "${COMMON[@]}" "${VARS[@]}" --plan-id "$PLAN_ID" --warehouse-id "$WAREHOUSE_ID"
+```
 
-*C talk track:* "I can't see the partner's result, but I can see that the approved version of my notebook ran, who ran it, when and whether it succeeded, from the room's run history and from the platform's own audit table. The evidence pack ties it together with hashes: the manifest, the room as it is now, every asset, every run, the grants, the audit events, so a reviewer can trace each run to an approved definition."
+**Expect:** `evidence written: /Volumes/hls_fde_dev/cleanrooms/crsdk_demo_20261214_live/evidence/<run id> (N present, M skipped)`. It reads system tables and took about 7 minutes in rehearsal: start it as soon as the partner's run has finished, and talk through the Runs tab and the events query while it runs. Then show the summary (one hashed file per artifact: manifest, room snapshot, assets, revisions, task runs, JAR hashes, grants, events, audit, status board):
+
+```bash
+cat "$(ls -d /Volumes/$CATALOG/cleanrooms/$ROOM/evidence/*/ | tail -1)summary.md"
+```
+
+**Say (C):** "I can't see the partner's result, but I can see that the approved version of my notebook ran, who ran it, when and whether it succeeded, from the room's run history and from the platform's own audit table. The evidence pack ties it together with hashes: the manifest, the room as it is now, every asset, every run, the grants, the audit events, so a reviewer can trace each run to an approved definition."
 
 ### 10. Close (C, 25:00)
-*C talk track:* "From nothing to a two-organization analysis, across metastores and regions, every step scripted, checked before it ran, and recorded. Settings that must not change, like the region, egress and who the collaborators are, can't be changed later: the plan stops on them."
+**Say (C):** "From nothing to a two-organization analysis, across metastores and regions, every step scripted, checked before it ran, and recorded. Settings that must not change, like the region, egress and who the collaborators are, can't be changed later: the plan stops on them."
 
 ## If something goes wrong
 
 | Symptom | What to do |
 |---|---|
-| Preflight fails on the creator side | Read the failing check id; do not continue. Switch to the rehearsal room `crsdk_demo_20261213_live` (steps 5-11 work on it with `room_name` changed). |
-| Apply is slow | Keep talking through the plan; apply takes 3-4 minutes. If it fails, re-run step 3 then step 4 (the plan resumes from what exists). |
-| Room not visible to the Collaborator | Wait a minute and refresh Catalog > Clean Rooms; check the sharing identifier matches the widgets. Fall back to the rehearsal room. |
-| Collaborator preflight fails on MANAGE | The user who runs the kit must own the partner-side room object; use that user. |
-| Output catalog `skipped_quota` | The run still works; the Collaborator reads the output under Shared catalogs only if an output catalog exists, so use the rehearsal room for step 8. |
-| `overlap` FAILED | Usually the partner table is not ACTIVE yet: wait, check the asset, run again. |
+| `cleanroomsdk: command not found` | The terminal restarted: paste your setup block (C-3 or P-4) again. |
+| A partner value is empty after C-3 | The sharing identifier was pasted incompletely; copy it again from the message and re-run C-3. |
+| Preflight fails on the creator side | Read the failing check id; do not continue. Switch to the rehearsal room: `export ROOM=crsdk_demo_20261213_live`, re-paste the `VARS=(...)` lines from C-3, and continue from step 5. |
+| Apply is slow | Keep talking through the plan; apply takes 3-4 minutes. If it fails, run step 3 and step 4 again: the new plan contains only what is still missing. |
+| Room not visible to the Collaborator | Wait a minute and refresh Catalog > Clean Rooms; check the sharing identifier the Creator used. Fall back to the rehearsal room. |
+| Collaborator preflight fails on MANAGE | The user who runs the commands must be the user named in the sharing identifier. |
+| Collaborator apply fails writing its run record | The `<your_catalog>.cleanrooms` schema from P-2 is missing, or you cannot create volumes in it. |
+| Output catalog `skipped_quota` | The run still works, but the Collaborator can only read the output if an output catalog exists; use the rehearsal room for step 8. |
+| `overlap` FAILED | Usually the partner table is not Active yet: wait, check the asset, run again. |
 | `jar_greet` FAILED across metastores | Known open issue (same-metastore runs pass); show it in the same-metastore room from RUNBOOK segment 3 instead. |
 
 ## After the call
@@ -154,4 +331,6 @@ Optional, run `read_files` the same way (reads the creator's reference files ins
 
 ## Not verified yet (rehearsal tonight)
 
-The collaborator steps 6 and 8 have not yet run on a second metastore with the SDK: the kit preflight, plan and apply, the SDK `run-notebook` from the partner side, and the partner-side copy-out. The 2026-12-13 rehearsal with `partner_a.rehearsal.collaborator.yml` and room `crsdk_demo_20261213_live` checks them; fix this script from its results before the call.
+Checked on the evening of 2026-12-13 (ET): every creator copy block in C-3 and steps 2-5, 7 and 9 ran as written, as bash on serverless compute in the creator workspace, against the rehearsal room `crsdk_demo_20261213_live`: preflight PASS, plan-id capture, apply (on that room's no-op plan; its first apply created the room with 9 of 9 actions), re-plan 0 actions, kit, status board, the refused run (exit 40), evidence (12 present, 4 skipped). Not yet tried in the notebook's web terminal itself, which runs on the same serverless compute; do one paste of C-3 there before the call.
+
+Not yet run on a second metastore: the collaborator commands in steps 6 and 8 (`collaborator preflight`, `plan`, `apply`, `review`, `run-notebook` from the partner side, partner-side `copy-out`). The rehearsal with `partner_a.rehearsal.collaborator.yml` and room `crsdk_demo_20261213_live` checks them; fix this script from its results before the call.
