@@ -15,7 +15,7 @@ The demo went well; the JAR part was skipped. The demo had only a JAR UDF (`jar_
 ## Changes
 
 * `examples/demo_oq/jar_analysis/`: `CohortStats.java` (main class `com.databricks.crsdk.demo.CohortStats`, the `overlap` logic as Java; reads the in-room aliases, `min_cell_size` defaults to 11, writes `cohort_stats` to `cr_shared_output_schema` (falls back to `cr_output_schema`), validates every identifier from the arguments), `CohortStatsCheck.java` (17 offline checks, including SQL-injection and threshold rejections), `build.sh` (JDK 17, Databricks Connect 17.3.2 and Scala 2.13.16 compile-only from Maven Central with SHA-1 checks, reproducible JAR, refuses to overwrite a versioned JAR), `README.md`.
-* `examples/demo_oq/seed/jars/crsdk-cohort-stats-1.0.0.jar` (7 KB, sha256 `326e2e5edc5b285e8213143652d602171cefc0842c40d30a8d4bf26c6c6d8036`), pinned in `seed_files.json`; seed README updated.
+* `examples/demo_oq/seed/jars/crsdk-cohort-stats-1.0.0.jar` (4,797 bytes, sha256 `326e2e5edc5b285e8213143652d602171cefc0842c40d30a8d4bf26c6c6d8036`), pinned in `seed_files.json`; seed README updated.
 * `examples/demo_oq/cleanroom.yml`: `jar_analysis` asset `cohort_stats` (`4-scala-preview`, runner `partner_a`); `jobs[]` default `min_cell_size: "11"` for `jar_greet`.
 * `docs/demo/LIVE_SCRIPT.md`, `docs/demo/GENIE_LIVE_SCRIPT.md`: optional step 8b (partner clicks Run; both sides query the shared output), counts 9 to 10 actions and 7 to 8 assets, `jar_greet` always with `--param min_cell_size=11`, troubleshooting rows, rehearsal results under "Not verified yet".
 * `skills/cleanroom-collaborator/SKILL.md`: pass every parameter a notebook reads; JAR analyses are started by the user from the room page; where to find the real error text of an INTERNAL_ERROR run.
