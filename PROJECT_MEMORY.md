@@ -52,12 +52,16 @@ The second-metastore collaborator is on AWS us-west-2 (metastore `aws:us-west-2:
 * **Exit 40 is not always transient:** "Caller collaborator is not permitted to run this notebook" exits 40, and `skills/cleanroom-operator/scripts/explain_exit.py` says "retry" for 40. It is a room rule; don't retry.
 * **Collaborator manifests and `--catalog`:** `${catalog}` in a collaborator manifest is filled from `--catalog` (CLI and kit notebook alike).
 * **Platform default auto-approval rule:** every new room gets one; the SDK reports it as undeclared and never deletes it (D8).
+* **Unbound notebook parameters:** `overlap` and `jar_greet` read `:min_cell_size`; a run without `--param min_cell_size=11` fails with `UNBOUND_SQL_PARAMETER`. The creator side shows only INTERNAL_ERROR ("Workload failed due to a user error"); the text is in the runner's own job run (`cleanroomsdk <room> <notebook>`). `jobs[]` defaults apply only when `run-notebook` gets the creator manifest, so partner runs must pass the parameter.
+* **JAR analyses:** no Jobs task type (databricks-sdk 0.176.0), so they run from the room page only; their runs are not in `clean_room_events`; the manifest schema has no sha256 pin for them (P09 covers `jar_udfs` only). `cohort_stats` (`examples/demo_oq/jar_analysis`) writes to the shared output schema so the creator can read it.
+* **JAR UDF syntax:** `ENVIRONMENT (java_dependencies = '[...]', environment_version = '4')`, lowercase. The clean-room docs example (`DEPENDENCIES`, `ENVIRONMENT_VERSION`) is rejected with `UNEXPECTED_ENVIRONMENT_SETTINGS` (tested 2026-12-14).
 * **Unity Catalog skills:** no bundle resource; publish with the SDK (`ai_gateway.create_skill`, Files API upload, `finalize_skill`). The serverless default databricks-sdk lacked `w.ai_gateway` on 2026-12-13.
 
-## Open items (2026-12-14)
-* `jar_greet` fails across metastores (task run `844503844731861`, INTERNAL_ERROR, no message on the creator side); passes on one metastore. Needs the partner-side error text.
-* Live script steps 6 and 8 (partner commands on a second metastore) are not yet verified in either script; rehearse in `crsdk_demo_20261213_live`. The creator copy blocks were verified as bash on serverless on 2026-12-13.
-* GENIE_LIVE_SCRIPT has not been run end to end with the skills registered; `cleanroom-collaborator` has only offline tests.
+## Open items (2026-12-14, after the demo)
+* Demo call 2026-12-14 9:00 ET went well; the JAR part was skipped. `jar_greet`'s cross-metastore failures (task run `844503844731861`; runs `850329365425541`, `670998167197072`) were the unbound `min_cell_size`, found from Anna's job run; a re-run with the parameter is not done yet.
+* Partner steps 6 and 8 ran on a second metastore on 2026-12-13 (Anna, Genie Code): all matched; `overlap` SUCCESS.
+* `cohort_stats` JAR analysis (branch `mg-genie-jar-analysis-demo`): built and checked offline, JAR seeded into `hls_fde_dev.study.jars`; not yet run in a room (needs a click on Run by `partner_a`). Existing demo rooms plan 1 action (add it) with the new manifest.
+* GENIE_LIVE_SCRIPT's creator requests have not been run end to end with `cleanroom-operator` registered; the partner requests ran with `cleanroom-collaborator` on 2026-12-13.
 * Fix the "accept the invitation" text (kit README template, K01 message); re-copy `hls_fde_dev.study_results.overlap_counts` from the demo room before showing it.
-* Branches to merge: `mg-genie-live-demo` (live scripts, skills README, collaborator skill, READMEs, this file), `mg-genie-build-3-plans` (Build 3 plans). Merged local branches `mg-clean-rooms-sdk-build`, `mg-genie-demo-prep` can be deleted.
+* Branches to merge: `mg-genie-jar-analysis-demo` (JAR analysis, script and skill fixes), `mg-genie-plan-summary-cli-json` (`plan_summary.py` fix, 57e2c04), `mg-genie-build-3-plans` (Build 3 plans). PR #7 (`mg-genie-live-demo`) is merged.
 * Build 3 start: retarget the build job and `waves.json` from the deleted `mg-clean-rooms-sdk-build` branch.

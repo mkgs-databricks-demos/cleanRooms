@@ -98,7 +98,7 @@ Validate the manifest, then run preflight. Show the commands, and explain any ch
 Create the plan and summarize it with the skill's plan_summary.py: actions per phase, anything destructive, fixed drift, and the full plan_sha256. Then tell me whether this target needs an approval before apply.
 ```
 
-**Expect:** 9 actions, 0 destructive, no fixed drift: create the room, add 7 assets, create the output catalog; the full `plan_sha256`; and that the `dev` policy has `required: false`, so the approval gate is skipped by policy (on `prd` an approver other than the planner must approve this exact hash).
+**Expect:** 10 actions, 0 destructive, no fixed drift: create the room, add 8 assets (the last is the JAR analysis `cohort_stats`), create the output catalog; the full `plan_sha256`; and that the `dev` policy has `required: false`, so the approval gate is skipped by policy (on `prd` an approver other than the planner must approve this exact hash).
 
 **Say (C):** "The plan is deterministic and hashed. In production an approver who is not me must approve this exact hash, and the assistant is not allowed to approve for anyone. Here, in development, the policy lets me go straight on."
 
@@ -111,9 +111,9 @@ Create the plan and summarize it with the skill's plan_summary.py: actions per p
 Apply that plan. When it finishes, re-plan to confirm there is nothing left to do, and explain the result.
 ```
 
-**Expect (3-4 minutes):** `cleanroomsdk apply ... --plan-id <id>` with `apply ok ... approval=not_required counts={'applied': 9}` and `output_catalog=created`; then a plan with `actions=0`, explained as "the room matches the manifest".
+**Expect (3-4 minutes):** `cleanroomsdk apply ... --plan-id <id>` with `apply ok ... approval=not_required counts={'applied': 10}` and `output_catalog=created`; then a plan with `actions=0`, explained as "the room matches the manifest".
 
-**Say (C):** "It is creating the central room, inviting partner_a by its sharing identifier, adding our seven assets and our output catalog. A second plan with nothing to do proves the live room matches the file."
+**Say (C):** "It is creating the central room, inviting partner_a by its sharing identifier, adding our eight assets and our output catalog. A second plan with nothing to do proves the live room matches the file."
 
 **Collaborator, at the same time:** Catalog > gear > **Clean Rooms**, refresh until `crsdk_demo_20261214_live` appears, open it, show Collaborators and the creator's assets. **Say (P):** "There is no invitation to click: the room appears in my catalog because the creator named my metastore. I see what they shared, not their rows."
 
@@ -126,7 +126,7 @@ Apply that plan. When it finishes, re-plan to confirm there is nothing left to d
 Show the collaborator status board with the skill's status_board.py and explain each row.
 ```
 
-**Expect:** `creator` joined with 7 assets; `partner_a` invited, not joined, 0 assets; an explanation that "joined" means "has contributed an asset".
+**Expect:** `creator` joined with 8 assets; `partner_a` invited, not joined, 0 assets; an explanation that "joined" means "has contributed an asset".
 
 Optional kit: the skill only explains `cleanroomsdk collaborator` commands, so it may decline to generate the kit. If you want it, use the LIVE_SCRIPT step 5 copy block.
 
@@ -198,6 +198,21 @@ Then query <output_catalog>.<output_schema_name>.overlap_counts from its JSON re
 
 **Fallback:** LIVE_SCRIPT step 8 (terminal), or Catalog Explorer > the room > Notebooks > `overlap` > Run.
 
+**Optional, the JAR UDF notebook (P):** ask the same request for `jar_greet`, and always include `--param min_cell_size=11`; without it the run fails with `UNBOUND_SQL_PARAMETER` (rehearsal, 2026-12-14).
+
+### 8b. Optional: the collaborator runs the JAR analysis (P and C, about 3 minutes)
+A JAR analysis has no Jobs task type, so neither the SDK nor Genie Code can start it: the partner clicks **Run** on the room page (LIVE_SCRIPT step 8b), leaving the parameters empty (`min_cell_size` defaults to 11). Then:
+
+**Ask (P):**
+
+```text
+With the cleanroom-collaborator skill: I ran the cohort_stats JAR analysis from the room page; its shared output schema is shared_output_schema_<run id>. Query <my output catalog>.shared_output_schema_<run id>.cohort_stats ordered by region and sex, show the rows and explain them.
+```
+
+Take the schema name from the run in the room's run history. **Expect:** 4 rows, the same as `overlap`, plus `produced_by` = `crsdk-cohort-stats 1.0.0`. The creator can run the same query against its own output catalog, because the JAR writes to the shared output schema.
+
+**Fallback:** LIVE_SCRIPT step 8b (SQL editor).
+
 ### 9. What the creator sees (C, 30:00-35:00)
 **Ask (C), right after the partner's run finishes:**
 
@@ -205,7 +220,7 @@ Then query <output_catalog>.<output_schema_name>.overlap_counts from its JSON re
 Build the evidence pack for this room with the plan id from earlier and the warehouse 24087b85239cacac, then summarize its summary.md. It can take several minutes.
 ```
 
-**While it runs (C):** Catalog Explorer > the room > **Runs**: `overlap`, run by `partner_a`, SUCCESS. Then run the events query from LIVE_SCRIPT step 9 in the SQL editor (tab C-5b). The skill only runs SDK commands, so the audit query stays in the SQL editor.
+**While it runs (C):** Catalog Explorer > the room > **Runs**: `overlap`, run by `partner_a`, SUCCESS (and `cohort_stats` if step 8b ran; JAR analysis runs are not in the audit events table). Then run the events query from LIVE_SCRIPT step 9 in the SQL editor (tab C-5b). The skill only runs SDK commands, so the audit query stays in the SQL editor.
 
 **Expect:** `evidence written: .../evidence/<run id> (N present, M skipped)` (about 7 minutes in rehearsal), then a summary of the hashed artifacts: manifest, room snapshot, assets, revisions, task runs, JAR hashes, grants, events, audit, status board.
 
@@ -229,6 +244,7 @@ Build the evidence pack for this room with the plan id from earlier and the ware
 ## Not verified yet
 
 * The SDK commands themselves are verified: every creator command in LIVE_SCRIPT ran on 2026-12-13 through a Genie Code session's serverless shell against the rehearsal room (install, validate, preflight, plan, apply, re-plan, status, the refused run, evidence).
-* Not yet run: these requests with the `cleanroom-operator` skill registered, end to end. Genie Code's wording, command order and confirmation prompts can differ between runs. Rehearse steps 1-5 and 7 against `crsdk_demo_20261213_live` (its plan is a no-op, so apply changes nothing) before the call.
-* Not yet run on the second metastore: the partner requests in steps 6 and 8, and the `cleanroom-collaborator` skill itself. It is a draft for Build 3 plan 37 (which will move it to `skills/templates/` and publish it); its offline checks are in `tests/unit/test_collaborator_skill.py`.
+* Not yet run: these requests with the `cleanroom-operator` skill registered, end to end. Genie Code's wording, command order and confirmation prompts can differ between runs. Rehearse steps 1-5 and 7 against `crsdk_demo_20261213_live` before the call. Its plan was a no-op until 2026-12-14; with the JAR analysis in the manifest, it now adds `cohort_stats` (1 action, nothing destructive).
+* Step 8b (the `cohort_stats` JAR analysis, added 2026-12-14) has not run in any room yet; see LIVE_SCRIPT "Not verified yet".
+* Run on the second metastore on 2026-12-13 (Anna, Genie Code with `cleanroom-collaborator`): the partner requests in steps 6 and 8 matched; `jar_greet` failed because the parameter was left out (now part of the request above). The `cleanroom-collaborator` skill is a draft for Build 3 plan 37 (which will move it to `skills/templates/` and publish it); its offline checks are in `tests/unit/test_collaborator_skill.py`.
 * The operator skill's input step uses `databricks current-user me`, which the `databricks` CLI refuses in a notebook or Genie Code shell ("only supported for interactive use from the web terminal"). The setup requests give the email instead, so this does not block the demo.

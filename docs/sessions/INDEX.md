@@ -1,5 +1,6 @@
 # Session index
 
+- 2026-12-14 — after the demo (interactive) — [JAR analysis for the demo, and the jar_greet root cause](2026-12-14_jar-analysis-demo.md) · edit · pass (room run not verified)
 - 2026-12-14 — demo prep (interactive) — [Live demo scripts and Genie Code skills](2026-12-14_live-demo-scripts-and-genie-skills.md) · docs · pass (partner side not verified)
 - 2026-12-13 — wave 2-4 · session 27 — [Converge Build 2 on dev, run 2](2026-12-13_w2-4-27-converge-dev-run2.md) · converge · pass
 - 2026-12-13 — wave 2-4 · session 27 — [Converge Build 2 on dev](2026-12-13_w2-4-27-converge-dev.md) · converge · blocked

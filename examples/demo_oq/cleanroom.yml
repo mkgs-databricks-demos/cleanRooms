@@ -1,9 +1,11 @@
 # Example 3 — OQ demonstration room (two-party, approval-based)
 # Based on examples/two_party_approval, plus the assets an OQ walkthrough needs: a volume of generic
-# reference files with a notebook that reads them (OQ C), and a notebook that calls a pinned, versioned
-# JAR UDF (OQ 2.6 / V09). Restricted egress, shared output, no auto-approval rules, partner_a as the
-# only runner. The prd policy turns on separation of duties: the planner can't approve its own plan,
-# so approver_principal is a second principal who triggers run 2 of the deployment job.
+# reference files with a notebook that reads them (OQ C), a notebook that calls a pinned, versioned
+# JAR UDF (OQ 2.6 / V09), and a standalone JAR analysis (cohort_stats, built in ./jar_analysis) that
+# writes to the shared output schema. Restricted egress, shared output, no auto-approval rules,
+# partner_a as the only runner. The prd policy turns on separation of duties: the planner can't
+# approve its own plan, so approver_principal is a second principal who triggers run 2 of the
+# deployment job.
 # Rooms named crsdk_demo_* are never deleted by the integration sweep, which only removes test rooms.
 # Data: every asset below is created by seed/ (creator_seed for the creator, partner_a_seed.sql for
 # partner_a); see seed/README.md.
@@ -67,6 +69,13 @@ assets:
         language: JAVA
         function_name: greet
         sha256: fb44b355a5694e558e96c4db512956d7ab0668a48c1293684ba7f9eb2bbc11af
+  - type: jar_analysis                   # standalone JAR analysis; run from the room page only (no Jobs task type)
+    name: cohort_stats
+    volume_path: /Volumes/${catalog}/study/jars/crsdk-cohort-stats-1.0.0.jar   # versioned (A15), in the jars volume (A14)
+    main_class: com.databricks.crsdk.demo.CohortStats
+    runners: [partner_a]
+    environment_version: 4-scala-preview # the JAR analysis environment
+    description: Released cohort cells with the partner's reference totals, as compiled Java; writes cohort_stats to the shared output schema
 
 grants:
   - principal: ${var.runner_principal}
@@ -85,6 +94,11 @@ jobs:
     schedule: null
     pin_etag: true
     copy_outputs_to: ${catalog}.study_results   # before the 30-day output expiry (OQ 3.7)
+  - notebook: jar_greet                  # default for runs with this manifest; partner runs pass --param min_cell_size=11
+    parameters:
+      min_cell_size: "11"                # unbound, it fails the run (UNBOUND_SQL_PARAMETER, rehearsal 2026-12-14)
+    schedule: null
+    pin_etag: true
 
 approval:
   approvers:                             # the planner can't approve its own plan on prd (separation of duties)
