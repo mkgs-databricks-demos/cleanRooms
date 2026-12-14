@@ -1,0 +1,17 @@
+# Collaborator manifest for partner_a in the REHEARSAL room crsdk_demo_20261213_live (docs/demo/LIVE_SCRIPT.md).
+# Literal values only: the kit notebook (src/cleanroomsdk/kit/templates/collaborator_setup) loads this
+# file without --var values. ${catalog} is filled from the notebook's `catalog` widget.
+# The output catalog name comes from room_name, so the rehearsal and the live room each have their own file.
+# The table is created by examples/demo_oq/seed/partner_a_seed.sql in the partner's own workspace.
+# No grants: the partner user who runs the kit owns its side of the room and is the notebook runner.
+# Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-13
+schema_version: "1.2"
+room_name: crsdk_demo_20261213_live
+alias: partner_a
+
+assets:
+  - type: table
+    local_name: ${catalog}.study.reference_features
+    description: Partner reference features joined to the creator's cohort summary
+
+grants: []

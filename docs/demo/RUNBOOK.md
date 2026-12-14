@@ -1,6 +1,6 @@
 # OQ demonstration runbook
 
-Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of buffer. No live room creation during the call: everything is pre-staged, with a hot spare. Each segment is tagged with the steps of the customer OQ protocol it covers. Expected results are paraphrased; [coverage_matrix.md](coverage_matrix.md) has every step.
+Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of buffer. Segments 1, 3 and 4 are now built live with a collaborator on a second metastore: follow [LIVE_SCRIPT.md](LIVE_SCRIPT.md) (room `crsdk_demo_20261214_live`, rehearsal and fallback `crsdk_demo_20261213_live`). Everything else is pre-staged, with a hot spare. Each segment is tagged with the steps of the customer OQ protocol it covers. Expected results are paraphrased; [coverage_matrix.md](coverage_matrix.md) has every step.
 
 **Rooms:** primary `crsdk_demo_20261213` (created with the CLI), hot spare `crsdk_demo_20261212_spare` (created by the `cleanroomsdk_deploy` job). Both are in AWS us-east-1; the customer's rooms will be in eu-west-1.
 

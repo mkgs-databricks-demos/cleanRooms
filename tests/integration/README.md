@@ -31,6 +31,9 @@ Room: `crsdk_build_<job run id>`; partner side: `crsdk_build_<job run id>_partne
 * No groups: grants go to the users / service principals listed in the manifest.
 
 ## Known dev limits
-* `create_output_catalog` fails on the FEVM 5,000-catalog quota: apply records `skipped_quota`, re-plan ignores
-  the pending `output_catalog` action, copy-out is `skipped (catalog quota)`.
+* `create_output_catalog` can fail on the FEVM 5,000-catalog quota (it succeeded on 2026-12-13): on that error
+  apply records `skipped_quota`, re-plan ignores the pending `output_catalog` action, copy-out is
+  `skipped (catalog quota)`.
+* The cycle copies out to `hls_fde_dev.study_results`, so each run replaces `study_results.overlap_counts`
+  (including the copy shown in the OQ demo). Re-copy from the demo room before showing it.
 * V03/V07 are `not_applicable` and V04/V05 may be `skipped (catalog quota)` in `verify` on dev.
