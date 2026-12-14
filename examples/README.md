@@ -6,8 +6,11 @@ Matthew Giglia | Field Engineering · schema 1.2 · 2026-12-09
 |---|---|---|---|
 | `two_party_approval/` | approval | creator + partner_a | Runnable on FEVM dev as a same-metastore self-invite; HIPAA room on prd. Restricted egress, partner-run notebook `analyses/overlap.ipynb`, principal grants, no auto-approval, etag-pinned job with copy-out, per-target `policies` (dev skips the gate, prd needs approval with separation of duties), partner kit manifest `partner_a.collaborator.yml` |
 | `packaged_jar_provider/` | packaged (creator is the provider) | creator + 1 consumer | Packaged rooms are two-party. Hidden provider logic: JAR UDF in an approved notebook (schedulable) **and** a standalone JAR analysis (UI-run); consumer is the only runner; egress allowlist. Principals, metastore and workspace IDs are fictitious |
+| `demo_oq/` | approval | creator + partner_a | The OQ demonstration room: `two_party_approval` plus a volume of reference files (`read_files`) and a sha256-pinned JAR UDF (`jar_greet`). `seed/` creates every asset for both sides; `live/` holds the creator notebook `creator_live` and literal partner manifests for the live two-party script ([`docs/demo/LIVE_SCRIPT.md`](../docs/demo/LIVE_SCRIPT.md)) |
 
 Validate against `src/cleanroomsdk/manifest/schema/cleanroom.schema.json` (collaborator manifests: `cleanroom.collaborator.schema.json`). Cross-field rules (A03, A04, A05, A08, A14, A16–A18) are enforced by `cleanroomsdk.manifest.rules`, not the JSON Schema.
+
+The examples use schema 1.2. Schema 1.3 (also accepted) adds `data_residency`, checked by preflight P10–P11.
 
 ## Schema 1.2 in brief
 - `clean_room.owners`: users or service principal application IDs (D3, no groups). The first is the room owner; the rest get `MANAGE`. A 1.0/1.1 `owner_group` still loads, with an A01 deprecation warning.

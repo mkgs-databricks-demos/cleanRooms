@@ -20,7 +20,7 @@ Names matter: in the room, each collaborator's catalog is replaced by its alias,
 ## Partner (`partner_a`)
 
 1. In your own workspace, open a SQL editor (or import `partner_a_seed.sql` as a SQL file) and run `partner_a_seed.sql`; enter your catalog when asked for `catalog`. The last query shows `feature_rows = 20`.
-2. Join the room, then add `<catalog>.study.reference_features` as a data asset, keeping its default name. With the collaborator kit, it is the asset in `../partner_a.collaborator.yml`.
+2. There is no invitation to accept: once the creator names your sharing identifier, the room appears under Catalog > Clean Rooms. Add `<catalog>.study.reference_features` as a data asset, keeping its default name. With the collaborator kit, it is the asset in `../partner_a.collaborator.yml`; the kit notebook loads manifests without `--var` values, so use `../live/partner_a.live.collaborator.yml` (or `partner_a.rehearsal.collaborator.yml`) there. Step by step: [docs/demo/LIVE_SCRIPT.md](../../../docs/demo/LIVE_SCRIPT.md).
 3. Wait until the asset is Active before running `overlap`.
 
 The same seed is used for the creator's own same-metastore test partner: run `partner_a_seed.sql` with the same catalog as the creator seed.

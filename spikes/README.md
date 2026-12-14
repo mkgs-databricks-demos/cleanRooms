@@ -5,6 +5,7 @@ Throwaway notebooks that settle design unknowns. Not part of the wheel.
 | Notebook | Session | Run on | Writes |
 |---|---|---|---|
 | `s2_sdk_spike.py` | Build 1 S2 | FEVM (single metastore), serverless notebook | `docs/research/<date>_sdk_spike.md` |
+| `udf/` | Build 1 S2 (probes f/g) | Built locally from `udf/src/` | `crsdk-spike-udf-1.0.0.jar` (`com.databricks.crsdk.spike.HelloUdf.greet`). A copy is in `examples/demo_oq/seed/jars/`; its sha256 is pinned in `examples/demo_oq/cleanroom.yml` |
 
 ## How to run `s2_sdk_spike.py`
 1. Open it in the workspace (it is a Databricks source-format notebook) and attach serverless compute.
