@@ -131,7 +131,7 @@ Record: [`docs/sessions/2026-12-12_demo-prep.md`](../sessions/2026-12-12_demo-pr
 
 Deferred 2026-12-12 (owner decision): Build 2 runs waves 2-1, 2-2 and 2-4 without the second collaborator. Plan 26 is kept for Build 3. Manual prerequisites: a second metastore and workspace; the tst run-as service principal and a separate approver.
 
-**Second metastore available 2026-12-21:** manual prerequisite **P3** ([plan](P3_tst_second_metastore.md)). Collaborator workspace `mkgs-cleanrooms-uswest` (https://fevm-mkgs-cleanrooms-uswest.cloud.databricks.com, FEVM AWS Stable Serverless, us-west-2, expires 2027-01-20), repo Git folder at `/Workspace/Users/matthew.giglia@databricks.com/cleanRooms` (same path as in `fevm-hls-fde`). CREATE CLEAN ROOM is active on the user on both metastores (us-east-1 and us-west-2) **until 2026-12-26**, then must be re-requested. FEVM grants it to users only, so tst runs as the user, not a service principal (D7; proposed D20 in P3). There is still no separate approver principal.
+**Second metastore available 2026-12-21:** manual prerequisite **P4** ([plan](P4_tst_second_metastore.md)). Collaborator workspace `mkgs-cleanrooms-uswest` (https://fevm-mkgs-cleanrooms-uswest.cloud.databricks.com, FEVM AWS Stable Serverless, us-west-2, expires 2027-01-20), repo Git folder at `/Workspace/Users/matthew.giglia@databricks.com/cleanRooms` (same path as in `fevm-hls-fde`). CREATE CLEAN ROOM is active on the user on both metastores (us-east-1 and us-west-2) **until 2026-12-26**, then must be re-requested. FEVM grants it to users only, so tst runs as the user, not a service principal (D7; proposed D20 in P4). There is still no separate approver principal.
 
 | Session | Title | Mode | Depends On | Plan |
 |---|---|---|---|---|

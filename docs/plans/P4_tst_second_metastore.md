@@ -1,4 +1,4 @@
-# Manual prerequisite P3: tst on a second metastore (FEVM, us-west-2)
+# Manual prerequisite P4: tst on a second metastore (FEVM, us-west-2)
 
 Owner: Matt. Recorded 2026-12-21. Unblocks Build 3 plan [26](26_tst_two_metastore_and_live_approval.md) (deferred wave 2-3), S2 spike probe g, verify V03/V07 across two metastores, and a kit run from a real partner workspace.
 
