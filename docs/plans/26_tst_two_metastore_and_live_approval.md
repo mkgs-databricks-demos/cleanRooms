@@ -7,6 +7,8 @@
 * The tst run-as service principal with CREATE CLEAN ROOM (D7), and a separate approver principal.
 If these are not ready when wave 2-2 ends, this wave moves to Build 3.
 
+**Status 2026-12-21 (FEVM):** the second metastore is ready, see [P3](P3_tst_second_metastore.md) (`mkgs-cleanrooms-uswest`, us-west-2; CREATE CLEAN ROOM on the user until 2026-12-26). The SP prerequisite cannot be met on FEVM: tst runs as the user (proposed D20). No separate approver principal yet, so the "planner self-approval is rejected" part of P2-8 needs a second principal or the `prd` policy.
+
 ## Work
 1. **P2-8:** live D1 two-run approval on tst: run 1 stops at the gate with exit 30, a planner self-approval is rejected, and run 2 triggered by the approver writes `approval.json` and creates the room.
 2. **P2-9:** real two-party verify V03 and V07, plus the OQ steps that need a second metastore: packaged room (OQ 4), invited collaborator (OQ 6), data boundary A.1–A.4, and volume metadata-only C.2.
