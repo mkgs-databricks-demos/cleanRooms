@@ -18,15 +18,21 @@ from pathlib import Path
 
 
 def _extract_plan(doc: object) -> dict:
-    """Accept a plan dict, ``{"plan": {...}}`` or ``{"plan_json"|"plan_path": <file>}``."""
+    """Accept a plan dict, ``{"plan": {...}}``, ``{"plan_json"|"plan_path": <file>}``, or the
+    ``cleanroomsdk plan --json`` payload, whose ``actions`` is a count and whose ``plan_dir`` holds plan.json."""
     if isinstance(doc, dict):
-        if "actions" in doc and "plan_sha256" in doc:
+        if isinstance(doc.get("actions"), list) and "plan_sha256" in doc:
             return doc
         if isinstance(doc.get("plan"), dict):
             return doc["plan"]
         for key in ("plan_json", "plan_path"):
             if isinstance(doc.get(key), str):
                 return json.loads(Path(doc[key]).read_text())
+        if isinstance(doc.get("plan_dir"), str):
+            plan = json.loads((Path(doc["plan_dir"]) / "plan.json").read_text())
+            if doc.get("plan_sha256") and plan.get("plan_sha256") != doc["plan_sha256"]:
+                raise ValueError(f"plan.json in {doc['plan_dir']} does not match the CLI plan_sha256")
+            return plan
     raise ValueError("output is not a cleanroomsdk plan (no actions / plan_sha256)")
 
 
@@ -44,7 +50,8 @@ def summarize(plan: dict) -> str:
         lines.append("No changes: the room already matches the manifest.")
     phases: dict[str, list[dict]] = {}
     for a in actions:
-        phases.setdefault(str(a.get("phase") or "-"), []).append(a)
+        phase = a.get("phase")
+        phases.setdefault("-" if phase is None or phase == "" else str(phase), []).append(a)
     for phase, items in phases.items():
         lines.append(f"phase {phase}: {len(items)} action(s)")
         for a in items:

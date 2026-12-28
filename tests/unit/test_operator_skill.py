@@ -174,6 +174,27 @@ def test_plan_summary_runs_only_the_wheel_cli(monkeypatch, capsys):
     assert "plan_sha256" in capsys.readouterr().out
 
 
+def test_plan_summary_reads_plan_json_from_cli_payload(tmp_path, monkeypatch, capsys):
+    """`cleanroomsdk plan --json` prints counts (actions=int) and plan_dir; the full plan is plan_dir/plan.json."""
+    mod = _load("plan_summary")
+    plan = _plan(actions=[{"seq": 1, "phase": 0, "op": "create", "type": "room", "name": "crsdk_demo",
+                           "destructive": False},
+                          {"seq": 2, "phase": 2, "op": "add", "type": "TABLE", "name": "creator.study.cohort",
+                           "destructive": False}])
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    payload = {"plan_id": plan["plan_id"], "plan_sha256": plan["plan_sha256"], "room": plan["room"],
+               "target": plan["target"], "room_exists": False, "actions": 2, "destructive_actions": 0,
+               "fixed_drift": [], "noop": False, "plan_dir": str(tmp_path)}
+    assert mod._extract_plan(payload) == plan
+    monkeypatch.setattr(mod.subprocess, "run",
+                        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr=""))
+    assert mod.main(["--", "--manifest", "m.yml"]) == 0
+    out = capsys.readouterr().out
+    assert "phase 0: 1 action(s)" in out and "phase -" not in out and "a" * 64 in out
+    with pytest.raises(ValueError):
+        mod._extract_plan(dict(payload, plan_sha256="b" * 64))
+
+
 def test_status_board_renders_rows_and_runs_only_the_wheel_cli(monkeypatch, capsys):
     mod = _load("status_board")
     rows = [{"alias": "creator", "role": "creator", "invited": True, "joined": True, "assets_contributed": 2,
