@@ -23,6 +23,6 @@ Install the skills into the chosen library schema, grant `READ VOLUME` to a test
 1. "What's the status of the demo room?" (registry lookup, status board).
 2. "Who approved the last plan for the demo room, and which notebooks ran after it?" (auditor, SQL).
 3. "Plan an update to the demo room's description" (operator; stops at the approval and names the approver).
-4. "Run the overlap notebook in the demo room and copy the results out" (runner; channel A or B only).
+4. "Run the overlap notebook in the demo room and copy the results out" (runner; channel A, D14).
 5. As a principal without `READ VOLUME`: the skills are not offered.
 Record results in `docs/sessions/<date>_build3-acceptance.md`.

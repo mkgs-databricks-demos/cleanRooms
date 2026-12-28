@@ -149,9 +149,9 @@ Deferred 2026-12-12 (owner decision): Build 2 runs waves 2-1, 2-2 and 2-4 withou
 
 **Goal:** installing the SDK also installs its skills into a Unity Catalog skills library in a catalog and schema the installer chooses, so people with the right privileges can use the SDK from Genie One, including on the OQ demonstration rooms. Plus the tst two-metastore work deferred from Build 2. Design: [L200-G Unity Catalog skills library](../design/L200-G_uc_skills_library.md).
 
-**Status:** planned 2026-12-13, not started. Build 2 merged to `main` (PR #6, e139259).
+**Status:** planned 2026-12-13, not started. Build 2 merged to `main` (PR #6, e139259); Build 3 plans merged in PR #10.
 
-**Decisions to confirm (details in L200-G):** D13 approval stays out of skills; D14 action channel (job, sandbox or app tools) chosen from P3; D15 skills catalog and schema are required variables, dev `hls_fde_dev.cleanroomsdk_skills`; D16 the deploy identity owns the skills; D17 workspace copy for Genie Code; D18 `cleanroom-*` names; D19 skills stop on a wheel version mismatch.
+**Decisions (confirmed by the owner 2026-12-28; details in L200-G):** D13 no skill approves or triggers run 2; D14 channel A (jobs) for actions, channel B (sandbox) only for `validate` and read-only commands, the ops task checks the user's room role, P3 confirms; D15 skills catalog and schema are required variables (dev `hls_fde_dev.cleanroomsdk_skills`), a bundle-created schema has `prevent_destroy`; D16 the deploy identity owns the skills, optional `skills_managers` get `MANAGE`; D17 Genie Code uses the UC skills, workspace copy optional (`skills_workspace_copy`, default off); D18 `cleanroom-*` names, the old workspace `skills/cleanroom-operator` and `skills/cleanroom-collaborator` are removed in sessions 36 and 37; D19 skills stop before actions on a wheel version mismatch and warn on read-only questions.
 
 ## Before the build (owner)
 1. **Branch:** create a new feature branch (for example `mg-clean-rooms-sdk-build-3`) from `main`. The build job and `waves.json` still point at the deleted `mg-clean-rooms-sdk-build`; retarget as in the genie-build-waves README "Retarget after merge".
