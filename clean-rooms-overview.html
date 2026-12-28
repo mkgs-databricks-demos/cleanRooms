@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databricks Clean Rooms and the Clean Rooms SDK</title>
+<!-- Standalone export of the Genie artifact "Databricks Clean Rooms and the Clean Rooms SDK" (Matthew Giglia | Field Engineering).
+     Open in any modern web browser. No network access or external libraries are needed. -->
+<style>
+html, body { margin: 0; padding: 0; background: #F9F7F4; }
+*, *::before, *::after { box-sizing: border-box; }
+button { font-family: inherit; }
+.acc-item { border-bottom: 1px solid #EEEDE9; }
+.acc-item > summary { cursor: pointer; padding: 12px 4px; list-style: none; display: flex; justify-content: space-between; gap: 12px; color: #1B3139; }
+.acc-item > summary::-webkit-details-marker { display: none; }
+.acc-item > summary::after { content: "+"; font-weight: 700; color: #FF3621; }
+.acc-item[open] > summary::after { content: "\2212"; }
+.acc-content { padding: 0 4px 14px 4px; }
+
+      .cr-card { background: #ffffff; border: 1px solid #E4E2DC; border-radius: 10px; padding: 18px 20px; }
+      .cr-h2 { margin: 0 0 6px 0; font-size: 22px; font-weight: 700; color: #1B3139; }
+      .cr-h3 { margin: 0 0 8px 0; font-size: 16px; font-weight: 700; color: #1B3139; }
+      .cr-lead { margin: 0 0 18px 0; font-size: 14px; line-height: 1.6; color: #43525C; max-width: 900px; }
+      .cr-p { margin: 0 0 10px 0; font-size: 14px; line-height: 1.6; color: #2E3E48; }
+      .cr-muted { color: #5F7281; font-size: 12px; }
+      .cr-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+      .cr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .cr-table th { text-align: left; background: #1B3139; color: #ffffff; padding: 9px 10px; font-weight: 600; }
+      .cr-table td { padding: 9px 10px; border-bottom: 1px solid #EEEDE9; vertical-align: top; color: #2E3E48; line-height: 1.45; }
+      .cr-table tr:nth-child(even) td { background: #FBFAF8; }
+      .cr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+      .cr-li { margin: 0 0 6px 0; font-size: 13.5px; line-height: 1.5; color: #2E3E48; }
+      .cr-code { background: #1B3139; color: #EEEDE9; border-radius: 8px; padding: 14px 16px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre; overflow-x: auto; margin: 0; }
+      @keyframes crFade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+      .cr-section { animation: crFade .25s ease-out; }
+    
+</style>
+</head>
+<body>
+<noscript><p style="font-family: sans-serif; padding: 24px">This page needs JavaScript to show its tabs. Please open it in a web browser with JavaScript enabled.</p></noscript>
+<div id="app"></div>
+<template id="page">
+  <div data-color-scheme="light" style="background: #F9F7F4; min-height: 100%; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #1B3139">
+    <div style="background: #1B3139; padding: 26px 32px 20px 32px; border-bottom: 4px solid #FF3621">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap">
+        <div>
+          <div style="color: #FF3621; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase">Databricks Clean Rooms · L100 overview</div>
+          <h1 style="margin: 6px 0 6px 0; font-size: 30px; font-weight: 800; color: #ffffff">Collaborate on sensitive data without sharing it</h1>
+          <div style="color: #C9D1D6; font-size: 14px; max-width: 760px; line-height: 1.5">What Databricks Clean Rooms are, when to use them, how each party works inside one, and how the Clean Rooms SDK makes standing one up repeatable, reviewable and auditable.</div>
+        </div>
+        <div style="text-align: right; color: #C9D1D6; font-size: 12px; line-height: 1.6">
+          <div style="color: #ffffff; font-weight: 600">Matthew Giglia | Field Engineering</div>
+          <div>Version 1.0-draft · December 2026</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px; margin-top: 20px; flex-wrap: wrap">
+        <template data-tc="for" data-list="tabs" data-as="tab">
+          <button data-on-click="tab.onSelect" style="{{ tab.style }}" data-hover="background: rgba(255,255,255,.14)">{{ tab.label }}</button>
+        </template>
+      </div>
+    </div>
+
+    <div style="padding: 26px 32px 40px 32px; max-width: 1200px">
+      <template data-tc="if" data-value="show.overview"><section class="cr-section">
+        <h2 class="cr-h2">Overview</h2>
+        <p class="cr-lead">Many of the most valuable questions in an industry need data that no single organization holds, such as matching a sponsor's study cohort with a data partner's records, measuring campaign reach across a retailer and a brand, or validating a model against a partner's population. Contracts and privacy obligations usually rule out simply handing that data over. Databricks Clean Rooms solve this by moving the <b>analysis</b> to a neutral, Databricks-managed environment instead of moving the <b>data</b> between organizations.</p>
+        <div class="cr-grid" style="margin-bottom: 18px">
+          <template data-tc="for" data-list="heroStats" data-as="st">
+            <div class="cr-card" style="border-top: 4px solid #FF3621">
+              <div style="font-size: 26px; font-weight: 800; color: #1B3139">{{ st.value }}</div>
+              <div style="font-size: 13px; font-weight: 700; color: #1B3139; margin-top: 2px">{{ st.label }}</div>
+              <div class="cr-muted" style="margin-top: 6px; line-height: 1.5">{{ st.note }}</div>
+            </div>
+          </template>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px">
+          <div class="cr-card">
+            <h3 class="cr-h3">What this page covers</h3>
+            <template data-tc="for" data-list="overviewMap" data-as="o">
+              <div style="display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px">
+                <button data-on-click="o.onSelect" style="border: none; background: none; padding: 0; color: #2272B4; font-weight: 700; font-size: 13.5px; cursor: pointer; text-align: left; min-width: 150px" data-hover="text-decoration: underline">{{ o.label }}</button>
+                <span class="cr-li" style="margin: 0">{{ o.text }}</span>
+              </div>
+            </template>
+          </div>
+          <div class="cr-card" style="background: #1B3139; border-color: #1B3139">
+            <h3 class="cr-h3" style="color: #ffffff">The Clean Rooms SDK in one paragraph</h3>
+            <p class="cr-p" style="color: #DCE3E7">Standing up a production clean room takes the same steps every time, and several settings (name, collaborators, region, network egress, room type) can't be changed once the room exists. The Clean Rooms SDK turns that work into <b style="color: #ffffff">one declarative manifest</b> and a <b style="color: #ffffff">plan → approve → apply → verify → evidence</b> workflow that runs as plain Python on Lakeflow Jobs. A named approver signs every change, re-runs are safe, and each run leaves an evidence pack that regulated teams can use for qualification.</p>
+            <button data-on-click="goSdk" style="margin-top: 4px; padding: 8px 14px; border-radius: 6px; border: none; background: #FF3621; color: #ffffff; font-weight: 700; font-size: 13px; cursor: pointer" data-hover="background: #E02E1B">See how the SDK works →</button>
+          </div>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.basics"><section class="cr-section">
+        <h2 class="cr-h2">Clean Rooms 101</h2>
+        <p class="cr-lead">A Databricks clean room is a secure, Databricks-managed environment where two to ten organizations bring data and approved code together, run analyses on serverless compute, and receive only the outputs they agreed to. Each party keeps its data in its own Unity Catalog metastore and shares it only into the <b>central clean room</b>; nobody gets direct access to anyone else's tables.</p>
+        <div class="cr-card" style="margin-bottom: 16px">
+          <h3 class="cr-h3">How data and code flow</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 14px; align-items: stretch">
+            <div style="border: 2px solid #2272B4; border-radius: 10px; padding: 14px; background: #F2F7FC">
+              <div style="font-weight: 800; color: #2272B4; font-size: 13px">CREATOR</div>
+              <div class="cr-li" style="margin-top: 6px">Own Unity Catalog metastore and workspace</div>
+              <div class="cr-li">Tables, views, volumes, notebooks</div>
+              <div class="cr-li">Own output catalog</div>
+            </div>
+            <div style="border: 2px solid #FF3621; border-radius: 10px; padding: 14px; background: #FFF4F2">
+              <div style="font-weight: 800; color: #FF3621; font-size: 13px">CENTRAL CLEAN ROOM · Databricks-managed</div>
+              <div class="cr-li" style="margin-top: 6px">Region, network egress policy and room type fixed at creation</div>
+              <div class="cr-li">Shared assets appear under each party's catalog alias</div>
+              <div class="cr-li">Approved notebooks run on serverless compute</div>
+              <div class="cr-li">Every action recorded in audit logs and the clean room events system table</div>
+            </div>
+            <div style="border: 2px solid #00A972; border-radius: 10px; padding: 14px; background: #F0FAF5">
+              <div style="font-weight: 800; color: #00875A; font-size: 13px">COLLABORATORS (up to 9)</div>
+              <div class="cr-li" style="margin-top: 6px">Own metastores, any cloud or region</div>
+              <div class="cr-li">Share their own assets and review code</div>
+              <div class="cr-li">Own output catalogs</div>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 14px; margin-top: 8px">
+            <div class="cr-muted" style="text-align: center">shares into the room →</div>
+            <div class="cr-muted" style="text-align: center">← outputs go only to the runner (and to shared output, if enabled) →</div>
+            <div class="cr-muted" style="text-align: center">← shares into the room</div>
+          </div>
+          <div style="margin-top: 10px; padding: 10px 12px; background: #F9F7F4; border-radius: 8px; font-size: 13px; color: #2E3E48"><b>Data never moves directly between collaborators.</b> Assets are shared with OpenSharing into the central room only, and a party can remove its assets at any time, which immediately ends access for any analysis that uses them.</div>
+        </div>
+        <div class="cr-card" style="margin-bottom: 16px">
+          <h3 class="cr-h3">The life of one analysis (approval-based room)</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+            <template data-tc="for" data-list="runSteps" data-as="rs">
+              <div style="border-left: 3px solid #FF3621; padding: 6px 0 6px 10px">
+                <div style="font-size: 11px; font-weight: 800; color: #FF3621">STEP {{ rs.n }}</div>
+                <div style="font-weight: 700; font-size: 13.5px; margin: 2px 0 4px 0">{{ rs.title }}</div>
+                <div class="cr-muted" style="line-height: 1.5">{{ rs.text }}</div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="cr-card" style="margin-bottom: 16px">
+          <h3 class="cr-h3">Three types of clean room</h3>
+          <p class="cr-p">The type is chosen when the room is created and can't be changed afterwards.</p>
+          <table class="cr-table">
+            <tr><th style="width: 22%">Capability</th><th>Approval-based (default)</th><th>Packaged</th><th>Genie Clean Room (Beta)</th></tr>
+            <template data-tc="for" data-list="roomTypes" data-as="rt">
+              <tr><td style="font-weight: 600">{{ rt.k }}</td><td>{{ rt.a }}</td><td>{{ rt.p }}</td><td>{{ rt.g }}</td></tr>
+            </template>
+          </table>
+        </div>
+        <div class="cr-card">
+          <h3 class="cr-h3">Key terms</h3>
+          <div class="cr-grid">
+            <template data-tc="for" data-list="terms" data-as="t">
+              <div><div style="font-weight: 700; font-size: 13.5px">{{ t.term }}</div><div class="cr-muted" style="line-height: 1.5; margin-top: 2px">{{ t.def }}</div></div>
+            </template>
+          </div>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.fit"><section class="cr-section">
+        <h2 class="cr-h2">When to use a clean room, and when not to</h2>
+        <p class="cr-lead">A clean room adds review, governance and coordination across organizations. That's exactly right when the parties can't share raw data, and unnecessary overhead when they can. Use the quick check below as a starting point for the conversation.</p>
+        <div style="display: grid; grid-template-columns: minmax(320px, 1.3fr) minmax(260px, 1fr); gap: 14px; margin-bottom: 16px">
+          <div class="cr-card">
+            <h3 class="cr-h3">Quick fit check</h3>
+            <div class="cr-muted" style="margin-bottom: 10px">Tick each statement that is true for your use case.</div>
+            <template data-tc="for" data-list="fitQs" data-as="q">
+              <button data-on-click="q.onToggle" style="{{ q.style }}" data-hover="border-color: #FF3621">
+                <span style="{{ q.boxStyle }}">{{ q.mark }}</span>
+                <span style="font-size: 13.5px; line-height: 1.45; color: #2E3E48; text-align: left">{{ q.text }}</span>
+              </button>
+            </template>
+          </div>
+          <div class="cr-card" style="{{ fitResult.cardStyle }}">
+            <div class="cr-pill" style="{{ fitResult.pillStyle }}">{{ fitResult.badge }}</div>
+            <div style="font-size: 20px; font-weight: 800; margin: 10px 0 6px 0">{{ fitResult.title }}</div>
+            <p class="cr-p">{{ fitResult.text }}</p>
+            <div class="cr-muted">{{ fitResult.score }}</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 16px">
+          <div class="cr-card" style="border-top: 4px solid #00A972">
+            <h3 class="cr-h3">Strong fits</h3>
+            <template data-tc="for" data-list="goodFits" data-as="g"><div class="cr-li">✔ {{ g }}</div></template>
+          </div>
+          <div class="cr-card" style="border-top: 4px solid #FFAB00">
+            <h3 class="cr-h3">Poor fits, or not on their own</h3>
+            <template data-tc="for" data-list="poorFits" data-as="p"><div class="cr-li">✕ {{ p }}</div></template>
+          </div>
+        </div>
+        <div class="cr-card">
+          <h3 class="cr-h3">Alternatives to consider first</h3>
+          <table class="cr-table">
+            <tr><th style="width: 24%">Option</th><th>Choose it when</th><th>How it differs from a clean room</th></tr>
+            <template data-tc="for" data-list="alternatives" data-as="al"><tr><td style="font-weight: 600">{{ al.o }}</td><td>{{ al.w }}</td><td>{{ al.d }}</td></tr></template>
+          </table>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.roles"><section class="cr-section">
+        <h2 class="cr-h2">Rules of engagement</h2>
+        <p class="cr-lead">Clean rooms work best when every party agrees up front how the room will be run. The platform enforces what it can (who sees what, who approves, who runs); the parties agree the rest. Pick a role to see what it can do, what it must do, and what it can't do.</p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px">
+          <template data-tc="for" data-list="roleTabs" data-as="rtab">
+            <button data-on-click="rtab.onSelect" style="{{ rtab.style }}">{{ rtab.label }}</button>
+          </template>
+        </div>
+        <div class="cr-card" style="margin-bottom: 16px; border-left: 4px solid #FF3621">
+          <div style="font-size: 18px; font-weight: 800">{{ roleView.title }}</div>
+          <p class="cr-p" style="margin-top: 4px">{{ roleView.summary }}</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 8px">
+            <div>
+              <div style="font-weight: 800; color: #00875A; font-size: 12px; letter-spacing: .5px; margin-bottom: 6px">CAN</div>
+              <template data-tc="for" data-list="roleView.can" data-as="x"><div class="cr-li">✔ {{ x }}</div></template>
+            </div>
+            <div>
+              <div style="font-weight: 800; color: #2272B4; font-size: 12px; letter-spacing: .5px; margin-bottom: 6px">MUST</div>
+              <template data-tc="for" data-list="roleView.must" data-as="x"><div class="cr-li">▸ {{ x }}</div></template>
+            </div>
+            <div>
+              <div style="font-weight: 800; color: #FF3621; font-size: 12px; letter-spacing: .5px; margin-bottom: 6px">CANNOT</div>
+              <template data-tc="for" data-list="roleView.cannot" data-as="x"><div class="cr-li">✕ {{ x }}</div></template>
+            </div>
+          </div>
+        </div>
+        <div class="cr-card">
+          <h3 class="cr-h3">Ground rules every party should agree before the room is created</h3>
+          <table class="cr-table">
+            <tr><th style="width: 4%">#</th><th style="width: 26%">Agree on</th><th>Why it matters</th></tr>
+            <template data-tc="for" data-list="groundRules" data-as="gr"><tr><td style="font-weight: 700; color: #FF3621">{{ gr.n }}</td><td style="font-weight: 600">{{ gr.t }}</td><td>{{ gr.w }}</td></tr></template>
+          </table>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.responsibility"><section class="cr-section">
+        <h2 class="cr-h2">Shared responsibility</h2>
+        <p class="cr-lead">Like the cloud, a clean room runs on a shared-responsibility model. Databricks secures and operates the central room and enforces its isolation and approval rules. Each party remains responsible for its own data, its own people, and the content of the analyses it writes or approves.</p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px">
+          <span class="cr-muted" style="font-weight: 700">Show responsibilities for:</span>
+          <template data-tc="for" data-list="partyTabs" data-as="pt"><button data-on-click="pt.onSelect" style="{{ pt.style }}">{{ pt.label }}</button></template>
+        </div>
+        <div class="cr-card" style="margin-bottom: 14px; padding: 0; overflow: hidden">
+          <table class="cr-table">
+            <tr><th style="width: 20%">Area</th><th style="width: 26%">Databricks</th><th style="width: 27%">Creator</th><th style="width: 27%">Each collaborator</th></tr>
+            <template data-tc="for" data-list="respRows" data-as="r">
+              <tr>
+                <td style="font-weight: 700">{{ r.area }}</td>
+                <td style="{{ r.dStyle }}">{{ r.d }}</td>
+                <td style="{{ r.cStyle }}">{{ r.c }}</td>
+                <td style="{{ r.kStyle }}">{{ r.k }}</td>
+              </tr>
+            </template>
+          </table>
+        </div>
+        <div class="cr-grid">
+          <div class="cr-card" style="border-top: 4px solid #1B3139"><h3 class="cr-h3">What the platform guarantees</h3><div class="cr-li">No party can query another party's source data through the room.</div><div class="cr-li">Code runs only after the required approvals, and only for named runners.</div><div class="cr-li">Outputs are delivered only to the runner (and to shared output, if enabled).</div><div class="cr-li">Actions are recorded in audit logs and the clean room events table.</div></div>
+          <div class="cr-card" style="border-top: 4px solid #FF3621"><h3 class="cr-h3">What the parties must still decide</h3><div class="cr-li">Whether an analysis's outputs could re-identify individuals or reveal a partner's business.</div><div class="cr-li">Legal basis, consent and data use agreements for every dataset shared.</div><div class="cr-li">Who in each organization may author, approve and run.</div><div class="cr-li">Validation and qualification of the room for regulated use (for example GxP).</div></div>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.requirements"><section class="cr-section">
+        <h2 class="cr-h2">Requirements</h2>
+        <p class="cr-lead">Most delays in clean room projects come from prerequisites discovered late, often on the partner's side. Check these with every party before the room is created.</p>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px">
+          <template data-tc="for" data-list="reqTabs" data-as="rq"><button data-on-click="rq.onSelect" style="{{ rq.style }}">{{ rq.label }}</button></template>
+        </div>
+        <div class="cr-card" style="margin-bottom: 16px">
+          <template data-tc="for" data-list="reqList" data-as="rqi">
+            <div style="display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EEEDE9">
+              <div style="flex: none; width: 150px; font-weight: 700; font-size: 13px; color: #1B3139">{{ rqi.area }}</div>
+              <div class="cr-li" style="margin: 0">{{ rqi.text }}</div>
+            </div>
+          </template>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px">
+          <div class="cr-card" style="background: #FFF4F2; border-color: #FFC9C0">
+            <h3 class="cr-h3" style="color: #C42B1C">Fixed at creation: decide these first</h3>
+            <template data-tc="for" data-list="fixedSettings" data-as="fx"><div class="cr-li"><b>{{ fx.k }}</b> — {{ fx.v }}</div></template>
+            <div class="cr-muted" style="margin-top: 6px">Changing any of these means creating a new room and re-sharing assets.</div>
+          </div>
+          <div class="cr-card">
+            <h3 class="cr-h3">Limits and behaviors to plan around</h3>
+            <template data-tc="for" data-list="limits" data-as="lm"><div class="cr-li">• {{ lm }}</div></template>
+          </div>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.sdk"><section class="cr-section">
+        <h2 class="cr-h2">The Clean Rooms SDK</h2>
+        <p class="cr-lead">The Clean Rooms SDK is a Python package and Lakeflow job that deploys a clean room and its collaborators from one declarative manifest. It uses the documented Databricks Clean Rooms APIs through the Databricks Python SDK, because clean rooms aren't a resource type in Declarative Automation Bundles or Terraform. Bundles still deploy everything around the room: the package, the job, schemas, volumes and grants.</p>
+        <div class="cr-grid" style="margin-bottom: 16px">
+          <template data-tc="for" data-list="sdkValues" data-as="sv">
+            <div class="cr-card" style="border-top: 4px solid #FF3621"><div style="font-weight: 800; font-size: 14px; margin-bottom: 4px">{{ sv.t }}</div><div class="cr-muted" style="line-height: 1.5">{{ sv.d }}</div></div>
+          </template>
+        </div>
+        <div class="cr-card" style="margin-bottom: 16px">
+          <h3 class="cr-h3">How it works: click a step</h3>
+          <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 6px 0 14px 0">
+            <template data-tc="for" data-list="sdkSteps" data-as="st">
+              <button data-on-click="st.onSelect" style="{{ st.style }}">{{ st.label }}</button>
+              <span style="color: #C9CFD3; font-weight: 700">{{ st.arrow }}</span>
+            </template>
+          </div>
+          <div style="display: grid; grid-template-columns: minmax(280px, 1fr) minmax(260px, 1fr); gap: 16px">
+            <div>
+              <div class="cr-pill" style="{{ sdkStep.pill }}">{{ sdkStep.kind }}</div>
+              <div style="font-size: 18px; font-weight: 800; margin: 8px 0 6px 0">{{ sdkStep.title }}</div>
+              <p class="cr-p">{{ sdkStep.text }}</p>
+              <template data-tc="for" data-list="sdkStep.points" data-as="pp"><div class="cr-li">▸ {{ pp }}</div></template>
+            </div>
+            <div style="background: #F9F7F4; border-radius: 8px; padding: 12px 14px">
+              <div style="font-weight: 800; font-size: 12px; color: #5F7281; letter-spacing: .5px; margin-bottom: 6px">PRODUCES</div>
+              <template data-tc="for" data-list="sdkStep.out" data-as="oo"><div class="cr-li" style="font-family: ui-monospace, Menlo, monospace; font-size: 12.5px">{{ oo }}</div></template>
+              <div style="font-weight: 800; font-size: 12px; color: #5F7281; letter-spacing: .5px; margin: 10px 0 6px 0">STOPS THE RUN WHEN</div>
+              <template data-tc="for" data-list="sdkStep.stops" data-as="so"><div class="cr-li">{{ so }}</div></template>
+            </div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: minmax(340px, 1.1fr) minmax(280px, 1fr); gap: 14px; margin-bottom: 16px">
+          <div class="cr-card">
+            <h3 class="cr-h3">One manifest per room (excerpt)</h3>
+            <pre class="cr-code">{{ manifestSample }}</pre>
+          </div>
+          <div class="cr-card">
+            <h3 class="cr-h3">What's in the box</h3>
+            <template data-tc="for" data-list="sdkParts" data-as="sp"><div style="margin-bottom: 10px"><div style="font-weight: 700; font-size: 13.5px">{{ sp.t }}</div><div class="cr-muted" style="line-height: 1.5">{{ sp.d }}</div></div></template>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px">
+          <div class="cr-card" style="background: #1B3139; border-color: #1B3139">
+            <h3 class="cr-h3" style="color: #ffffff">Genie at the edges, never in the critical path</h3>
+            <p class="cr-p" style="color: #DCE3E7">Four skills let people use the SDK from Genie Code or Genie One: <b style="color: #ffffff">author</b> (interview and write the manifest), <b style="color: #ffffff">operator</b> (explain the plan, run the job once approved), <b style="color: #ffffff">auditor</b> (answer questions from the evidence pack) and <b style="color: #ffffff">collaborator</b> (walk a partner through its kit). Genie explains and drafts; it never changes the room and never approves anything. Every change runs as deterministic Python in the job.</p>
+            <div style="color: #FFB4A8; font-size: 12.5px; font-style: italic">“Create a packaged clean room in eu-west-1 with restricted egress, invite our data partner, and share the study cohort and the scoring JAR.”</div>
+          </div>
+          <div class="cr-card">
+            <h3 class="cr-h3">What the SDK does not do</h3>
+            <template data-tc="for" data-list="sdkNot" data-as="sn"><div class="cr-li">✕ {{ sn }}</div></template>
+          </div>
+        </div>
+      </section></template>
+      <template data-tc="if" data-value="show.start"><section class="cr-section">
+        <h2 class="cr-h2">Getting started</h2>
+        <p class="cr-lead">A typical path from first conversation to a production clean room. Phases can overlap, and the partner's readiness usually sets the pace.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px">
+          <template data-tc="for" data-list="phases" data-as="ph">
+            <div class="cr-card" style="border-top: 4px solid #1B3139">
+              <div style="font-size: 11px; font-weight: 800; color: #FF3621; letter-spacing: .5px">PHASE {{ ph.n }}</div>
+              <div style="font-weight: 800; font-size: 15px; margin: 2px 0 6px 0">{{ ph.t }}</div>
+              <template data-tc="for" data-list="ph.items" data-as="it"><div class="cr-li" style="font-size: 13px">• {{ it }}</div></template>
+              <div class="cr-muted" style="margin-top: 8px"><b>Exit:</b> {{ ph.exit }}</div>
+            </div>
+          </template>
+        </div>
+        <div class="cr-card">
+          <h3 class="cr-h3">Frequently asked questions</h3>
+          <div class="acc" data-single="1">
+            <template data-tc="for" data-list="faqs" data-as="fq">
+              <details class="acc-item" data-key="{{ fq.id }}">
+                <summary><span style="font-weight: 700; font-size: 14px; text-align: left">{{ fq.q }}</span></summary>
+                <div class="acc-content"><div class="cr-p" style="margin: 0">{{ fq.a }}</div></div>
+              </details>
+            </template>
+          </div>
+        </div>
+      </section></template>
+      <div class="cr-muted" style="margin-top: 28px; border-top: 1px solid #E4E2DC; padding-top: 12px">Product behavior described here reflects Databricks documentation as of December 2026. Features marked Beta or Public Preview may change. The Clean Rooms SDK is a Databricks Field Engineering accelerator in active development, not a Databricks product.</div>
+    </div>
+  </div>
+</template>
+<script>
+(function () {
+  class GALogic {
+    setState(patch) {
+      const p = typeof patch === 'function' ? patch(this.state) : patch;
+      this.state = Object.assign({}, this.state, p);
+      schedule();
+    }
+  }
+  window.GALogic = GALogic;
+  let comp = null, pending = false;
+  const root = document.getElementById('app');
+  const tpl = document.getElementById('page');
+  function lookup(path, scope) {
+    const parts = path.trim().split('.');
+    let v = scope[parts[0]];
+    for (let i = 1; i < parts.length; i++) v = v == null ? undefined : v[parts[i]];
+    return v;
+  }
+  function interp(str, scope) {
+    return str.replace(/\{\{\s*([\w.]+)\s*\}\}/g, function (m, p) { const v = lookup(p, scope); return v == null ? '' : String(v); });
+  }
+  function build(nodes, scope, parent) {
+    for (const n of nodes) {
+      if (n.nodeType === 3) { parent.appendChild(document.createTextNode(interp(n.nodeValue, scope))); continue; }
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'TEMPLATE' && n.dataset.tc === 'if') { if (lookup(n.dataset.value, scope)) build(n.content.childNodes, scope, parent); continue; }
+      if (n.tagName === 'TEMPLATE' && n.dataset.tc === 'for') {
+        const list = lookup(n.dataset.list, scope) || [];
+        for (const item of list) { const sc = Object.create(scope); sc[n.dataset.as] = item; build(n.content.childNodes, sc, parent); }
+        continue;
+      }
+      const el = document.createElement(n.tagName.toLowerCase());
+      let hover = null;
+      for (const a of Array.from(n.attributes)) {
+        if (a.name === 'data-on-click') { const fn = lookup(a.value, scope); if (typeof fn === 'function') el.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+        else if (a.name === 'data-hover') hover = a.value;
+        else el.setAttribute(a.name, interp(a.value, scope));
+      }
+      if (hover) {
+        el.addEventListener('mouseenter', function () { el.dataset.base = el.getAttribute('style') || ''; el.setAttribute('style', el.dataset.base + ';' + hover); });
+        el.addEventListener('mouseleave', function () { el.setAttribute('style', el.dataset.base || ''); });
+      }
+      build(n.childNodes, scope, el);
+      parent.appendChild(el);
+    }
+  }
+  function render() {
+    pending = false;
+    const open = new Set(Array.from(root.querySelectorAll('details[open]')).map(function (d) { return d.dataset.key; }));
+    const frag = document.createDocumentFragment();
+    build(tpl.content.childNodes, comp.renderVals(), frag);
+    root.replaceChildren(frag);
+    root.querySelectorAll('details').forEach(function (d) {
+      if (open.has(d.dataset.key)) d.open = true;
+      d.addEventListener('toggle', function () {
+        const acc = d.closest('[data-single]');
+        if (d.open && acc) acc.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+  }
+  function schedule() { if (!pending) { pending = true; requestAnimationFrame(render); } }
+  window.__gaStart = function (Cls) { comp = new Cls(); render(); };
+})();
+</script>
+<script>
+
+class Component extends GALogic {
+  state = { tab: 'overview', fitChecks: {}, role: 'creator', party: 'all', sdkStep: 0, reqParty: 'creator' };
+
+  TABS = [
+    ['overview', 'Overview'], ['basics', 'Clean Rooms 101'], ['fit', 'When to use'],
+    ['roles', 'Rules of engagement'], ['responsibility', 'Shared responsibility'],
+    ['requirements', 'Requirements'], ['sdk', 'The Clean Rooms SDK'], ['start', 'Getting started'],
+  ];
+
+  go = (t) => this.setState({ tab: t });
+
+  renderVals() {
+    const s = this.state;
+    const show = {};
+    this.TABS.forEach(([k]) => { show[k] = s.tab === k; });
+    const tabs = this.TABS.map(([k, label]) => ({
+      label,
+      onSelect: () => this.go(k),
+      style: 'padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid ' +
+        (s.tab === k ? '#FF3621; background: #FF3621; color: #ffffff' : 'rgba(255,255,255,.25); background: transparent; color: #E4E8EA'),
+    }));
+    const heroStats = [
+      { value: '10', label: 'parties per clean room', note: 'The creator plus up to nine invited collaborators, in any cloud or region.' },
+      { value: '0', label: 'raw records exchanged', note: 'Each party shares into a central room through OpenSharing. No party can query another party\'s source data.' },
+      { value: '100%', label: 'of code reviewed before it runs', note: 'In approval-based rooms, every notebook version is approved by the other collaborators (or by rules they set).' },
+      { value: '1', label: 'manifest per room with the SDK', note: 'Room, collaborators, assets, grants and run jobs declared once, planned, approved and applied.' },
+    ];
+    const overviewMap = [
+      ['basics', 'Clean Rooms 101', 'What a clean room is, how data and code flow, and the three room types.'],
+      ['fit', 'When to use', 'A quick fit check, good and poor fits, and alternatives.'],
+      ['roles', 'Rules of engagement', 'What creators, collaborators, providers and consumers can and can\'t do.'],
+      ['responsibility', 'Shared responsibility', 'Who owns what: Databricks, the creator, and each collaborator.'],
+      ['requirements', 'Requirements', 'Prerequisites for each party, and the settings that are fixed at creation.'],
+      ['sdk', 'The Clean Rooms SDK', 'How the manifest, plan, approval gate, apply and evidence pack work together.'],
+      ['start', 'Getting started', 'A typical engagement path, from first workshop to production.'],
+    ].map(([k, label, text]) => ({ label, text, onSelect: () => this.go(k) }));
+    const runSteps = [
+      ['Share', 'Each party adds its own tables, views or volumes. They appear in the room under that party\'s catalog alias.'],
+      ['Author', 'A collaborator uploads a notebook (Python or SQL) that references the shared assets.'],
+      ['Review', 'The other collaborators read the code and approve or reject that exact version. Any edit creates a new version and resets approval.'],
+      ['Run', 'A designated runner triggers the approved notebook, interactively or from a Lakeflow job. It runs on serverless compute inside the room.'],
+      ['Receive', 'Output tables land in a new, read-only schema in the runner\'s output catalog. They expire after 30 days, so copy what you need.'],
+      ['Audit', 'Every share, review and run is recorded in audit logs and in the clean room events system table.'],
+    ].map(([title, text], i) => ({ n: i + 1, title, text }));
+    const roomTypes = [
+      { k: 'Parties', a: 'Creator + up to 9 collaborators', p: 'Two: a package provider and a consumer', g: 'Two: the provider and one recipient' },
+      { k: 'Who writes the code', a: 'Any collaborator', p: 'The provider only', g: 'No code. The provider shares a curated Genie Agent' },
+      { k: 'Code visibility', a: 'All code visible to everyone for review', p: 'Consumer sees analysis names only, not code', g: 'Natural-language questions and answers' },
+      { k: 'Who runs it', a: 'The runners named for each notebook', p: 'The consumer', g: 'The recipient asks questions' },
+      { k: 'Approvals', a: 'Review by other collaborators, or auto-approval rules they set', p: 'No auto-approval rules', g: 'Not applicable' },
+      { k: 'Typical use', a: 'Joint analyses where every party wants to see the logic', p: 'A provider offering a private, packaged analysis over the consumer\'s data', g: 'Self-service Q&A over a provider\'s data' },
+      { k: 'Watch-outs', a: 'Review effort scales with the number of parties', p: 'Consumer must trust the provider\'s hidden logic', g: 'Answers can include row-level data; no aggregation thresholds; conversations aren\'t logged in the events table' },
+    ];
+    const terms = [
+      ['Central clean room', 'The Databricks-managed environment where shared assets and approved code meet.'],
+      ['Sharing identifier', 'A collaborator\'s global metastore ID, workspace ID and contact email. You need it to invite them.'],
+      ['Catalog alias', 'The name under which each party\'s shared assets appear inside the room.'],
+      ['Runner', 'The collaborator allowed to trigger a given notebook and receive its private output.'],
+      ['Output catalog', 'Where each runner\'s results land, in a new read-only schema per run, kept for 30 days.'],
+      ['Shared output', 'Optional output tables visible to all collaborators, enabled per room.'],
+      ['Auto-approval rule', 'A standing approval from one party for code written by a named party or any author. Not allowed in packaged rooms.'],
+      ['Network egress policy', 'Full or restricted outbound internet access from room compute. Fixed at creation.'],
+      ['Compliance security profile', 'If the creator\'s workspace uses one (for example HIPAA), the room inherits it, and every collaborator must match it.'],
+      ['JAR analysis / JAR UDF', 'Java or Scala code, either run on its own (JAR analysis) or called as a function from an approved notebook (JAR UDF).'],
+    ].map(([term, def]) => ({ term, def }));
+    const FIT = [
+      'Two or more organizations need to combine data to answer the question.',
+      'At least one party cannot, or will not, give the others its raw records.',
+      'Each party wants a say in exactly what code runs against its data.',
+      'Outputs can be limited to aggregates, scores or agreed result sets.',
+      'Each party already uses, or can use, Databricks with Unity Catalog.',
+      'The collaboration will repeat (recurring runs, many partners, or many studies).',
+    ];
+    const checks = s.fitChecks;
+    const fitQs = FIT.map((text, i) => {
+      const on = !!checks[i];
+      return {
+        text, mark: on ? '✓' : '',
+        onToggle: () => this.setState({ fitChecks: { ...this.state.fitChecks, [i]: !this.state.fitChecks[i] } }),
+        style: 'display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 9px 10px; margin-bottom: 6px; border-radius: 8px; cursor: pointer; background: ' +
+          (on ? '#FFF4F2; border: 1px solid #FF3621' : '#ffffff; border: 1px solid #E4E2DC'),
+        boxStyle: 'flex: none; width: 18px; height: 18px; border-radius: 4px; font-size: 13px; line-height: 18px; text-align: center; font-weight: 800; color: #ffffff; background: ' + (on ? '#FF3621' : '#E4E2DC'),
+      };
+    });
+    const n = FIT.filter((_, i) => checks[i]).length;
+    const core = checks[0] && checks[1];
+    let fitResult;
+    if (n === 0) fitResult = { badge: 'START HERE', title: 'Tick the statements that apply', text: 'The first two statements are the heart of the decision: multiple parties, and data that can\'t simply be shared.', c: '#5F7281' };
+    else if (!core) fitResult = { badge: 'PROBABLY NOT', title: 'A simpler option may be enough', text: 'If the data can be shared directly, or only one organization\'s data is involved, consider OpenSharing, Marketplace or ordinary Unity Catalog governance first.', c: '#B07800' };
+    else if (n >= 5) fitResult = { badge: 'STRONG FIT', title: 'A clean room is a strong fit', text: 'Multiple parties, restricted data, reviewable code and repeatable work. This is also where the Clean Rooms SDK pays off most: one manifest per room, planned, approved and evidenced.', c: '#00875A' };
+    else fitResult = { badge: 'GOOD FIT', title: 'A clean room fits, with some groundwork', text: 'The core need is there. Work through the unticked items, such as output limits, partner readiness on Databricks, and how often the collaboration will run, before committing to a design.', c: '#2272B4' };
+    fitResult.score = n + ' of ' + FIT.length + ' statements ticked';
+    fitResult.pillStyle = 'background: ' + fitResult.c + '; color: #ffffff';
+    fitResult.cardStyle = 'border-top: 4px solid ' + fitResult.c;
+    const goodFits = [
+      'Life sciences: matching a sponsor\'s trial or study cohort with a data partner\'s real-world data, with no patient-level data leaving either party.',
+      'Payer–provider and payer–pharma: outcomes or value-based contract analysis across claims and clinical data.',
+      'Media and retail: audience overlap, reach and attribution between a brand and a retailer or publisher.',
+      'Financial services: fraud and risk signals across institutions, under strict confidentiality.',
+      'Model validation: running a provider\'s model against a partner\'s population without exposing either the model or the data (packaged room).',
+      'Identity resolution with a trusted third-party provider before joining datasets.',
+    ];
+    const poorFits = [
+      'One organization, many teams. Unity Catalog grants, row filters and column masks are simpler.',
+      'The partner may legally receive the data. Share it directly with OpenSharing.',
+      'Real-time or interactive, low-latency serving. Clean room runs are batch analyses with review gates.',
+      'Open-ended exploration of a partner\'s raw data. Clean rooms are built around agreed, reviewed analyses.',
+      'A substitute for legal agreements. A clean room enforces technical controls; it doesn\'t replace a data use agreement or privacy review.',
+      'A guarantee of anonymity on its own. Output-level protections (aggregation thresholds, suppression, noise) are the analysis author\'s job.',
+    ];
+    const alternatives = [
+      ['OpenSharing (Delta Sharing)', 'One party may share specific tables with another under agreed terms.', 'The recipient queries the shared data directly. No neutral environment and no code review.'],
+      ['Databricks Marketplace', 'Publishing or acquiring data products, often commercially.', 'Productized, one-to-many distribution, not joint analysis.'],
+      ['Unity Catalog governance', 'All parties sit inside one organization.', 'Grants, ABAC, row filters and masks within a single metastore.'],
+      ['Aggregated or de-identified extracts', 'A one-off, low-risk question where a summary file is enough.', 'Simple, but manual, hard to repeat and with weak provenance.'],
+    ].map(([o, w, d]) => ({ o, w, d }));
+    const ROLES = {
+      creator: { label: 'Creator', title: 'Creator (approval-based room)', summary: 'The organization that creates the room, invites collaborators and sets the settings that can\'t be changed later. After creation, the creator is a peer: it has no special power over other parties\' data or approvals.',
+        can: ['Create the room and choose its type, region and network egress policy', 'Invite up to nine collaborators by sharing identifier', 'Share its own tables, views, volumes, notebooks and JARs', 'Review and approve other collaborators\' code', 'Run notebooks where it is a named runner', 'Enable shared output for the room', 'Delete the room'],
+        must: ['Confirm name, collaborators, region, egress and type before creating: they are fixed', 'Hold CREATE CLEAN ROOM on its metastore (or be a metastore admin)', 'Make sure the room\'s compliance profile is one every collaborator can match', 'Assign a group, not an individual, as the owner so access survives staff changes'],
+        cannot: ['See or query any collaborator\'s source data', 'Approve on behalf of other collaborators', 'Add or remove collaborators after creation', 'Change the room\'s region, egress policy or type after creation'] },
+      collaborator: { label: 'Invited collaborator', title: 'Invited collaborator (approval-based room)', summary: 'Any organization invited into the room. Collaborators have the same privileges as the creator once they join.',
+        can: ['See the room in its own metastore as soon as the creator creates it (there is no invitation to accept)', 'Share its own assets, and remove them at any time', 'Upload notebooks and JARs', 'Approve or reject every code version, or set auto-approval rules for trusted authors', 'Run notebooks where it is a named runner, and read its own outputs', 'Grant its own teams access to the room'],
+        must: ['Provide a sharing identifier (global metastore ID, workspace ID, contact email)', 'Access the room from a workspace whose compliance profile matches the room\'s', 'Use Delta or managed Iceberg tables, with serverless and OpenSharing enabled', 'Review code promptly, so analyses aren\'t held up', 'Copy outputs it needs to keep before they expire after 30 days'],
+        cannot: ['Query other collaborators\' source tables', 'See another runner\'s private output', 'Write to output tables (they are read-only)', 'Run code that hasn\'t been approved'] },
+      provider: { label: 'Package provider', title: 'Package provider (packaged room)', summary: 'Offers a private, packaged analysis, much like a private library, for the consumer to run against the consumer\'s own data. Either party can create a packaged room; the creator names the provider.',
+        can: ['Author notebooks and JARs that stay hidden from the consumer', 'Contribute its own data assets, also hidden from the consumer', 'Read any shared output tables'],
+        must: ['Supply analyses that are safe to run on the consumer\'s data without the consumer seeing the code', 'Agree with the consumer, outside the platform, what the analysis does and what it returns', 'Version JAR files immutably, so a change is visible as a new version'],
+        cannot: ['Trigger runs', 'See the consumer\'s data or the consumer\'s private run output', 'Use auto-approval rules'] },
+      consumer: { label: 'Package consumer', title: 'Package consumer (packaged room)', summary: 'Runs the provider\'s packaged analysis against its own data and receives the output.',
+        can: ['Contribute its own data assets', 'Trigger runs of the provider\'s analyses', 'View run output and read its output tables', 'See analysis names (not code)'],
+        must: ['Accept that it can\'t inspect the provider\'s code, and make that a contractual decision', 'Validate outputs against what the provider said the analysis does', 'Copy outputs it needs to keep before they expire'],
+        cannot: ['See the provider\'s notebooks, JARs or data assets', 'Add notebooks or JARs', 'Use auto-approval rules'] },
+    };
+    const roleTabs = Object.entries(ROLES).map(([k, r]) => ({ label: r.label, onSelect: () => this.setState({ role: k }),
+      style: 'padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid ' + (s.role === k ? '#1B3139; background: #1B3139; color: #ffffff' : '#C9CFD3; background: #ffffff; color: #1B3139') }));
+    const roleView = ROLES[s.role];
+    const groundRules = [
+      ['Purpose and permitted analyses', 'Defines what questions the room exists to answer, so reviewers know what to approve and what to reject.'],
+      ['Output policy', 'Minimum cell sizes, suppression, aggregation level and whether shared output is used. Clean rooms enforce who gets outputs, not what the outputs contain.'],
+      ['Review service levels', 'How quickly each party reviews new code versions. Every edit resets approval.'],
+      ['Runners and schedules', 'Who may trigger each analysis, and how often.'],
+      ['Auto-approval policy', 'Whether any party trusts another party\'s code without per-version review. Usually none for regulated work.'],
+      ['Retention and copy-out', 'Where each party copies results before the 30-day expiry, and for how long it keeps them.'],
+      ['Change control', 'How new assets, code versions and collaborators are proposed, approved and recorded. Adding a collaborator means a new room.'],
+      ['Exit and offboarding', 'What happens to shared assets and outputs when a party leaves or the collaboration ends.'],
+      ['Incident contacts', 'Who each party calls if an output looks wrong or an asset was shared by mistake.'],
+    ].map(([t, w], i) => ({ n: i + 1, t, w }));
+    const PARTIES = [['all', 'Everyone'], ['d', 'Databricks'], ['c', 'Creator'], ['k', 'Each collaborator']];
+    const partyTabs = PARTIES.map(([k, label]) => ({ label, onSelect: () => this.setState({ party: k }),
+      style: 'padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid ' + (s.party === k ? '#FF3621; background: #FF3621; color: #ffffff' : '#C9CFD3; background: #ffffff; color: #1B3139') }));
+    const RESP = [
+      ['Central room infrastructure', 'Provisions, patches and isolates the central room and its serverless compute.', 'Chooses cloud and region at creation.', '—'],
+      ['Isolation and access enforcement', 'Enforces that parties see only their own data, outputs reach only runners, and unapproved code can\'t run.', 'Configures grants on the room for its own teams.', 'Configures grants on the room for its own teams.'],
+      ['Network egress', 'Enforces the room\'s egress policy.', 'Chooses full or restricted egress and the allowlist, once.', 'Agrees the policy before creation.'],
+      ['Compliance profile', 'Applies the creator workspace\'s compliance security profile to the room.', 'Creates the room from a workspace with the right profile.', 'Joins from a workspace with a matching profile.'],
+      ['Source data', '—', 'Owns, classifies and lawfully shares its own assets; keeps them in Delta or managed Iceberg.', 'Same, for its own assets.'],
+      ['Analysis content', 'Runs approved code as written.', 'Writes safe code; reviews others\' code against the agreed purpose.', 'Same: authors and reviews, or sets auto-approval rules deliberately.'],
+      ['Output protection', 'Delivers outputs only to permitted parties; expires private outputs after 30 days.', 'Defines aggregation, suppression and thresholds in its analyses.', 'Checks outputs before using them; copies what it must retain.'],
+      ['Identity and people', 'Authenticates principals and records actions.', 'Manages who in its organization can author, approve and run.', 'Same, inside its own organization.'],
+      ['Audit and evidence', 'Writes audit logs and the clean room events system table.', 'Retains logs and evidence to its own policy.', 'Retains logs and evidence to its own policy.'],
+      ['Agreements and regulation', '—', 'Data use agreements, privacy reviews, validation where required.', 'Same, for its own obligations.'],
+    ];
+    const hl = (col) => (s.party === 'all' || s.party === col) ? '' : 'opacity: .28';
+    const respRows = RESP.map(([area, d, c, k]) => ({ area, d, c, k, dStyle: hl('d'), cStyle: hl('c'), kStyle: hl('k') }));
+    const REQ = {
+      creator: [
+        ['Platform', 'A Databricks workspace enabled for Unity Catalog.'],
+        ['Privileges', 'CREATE CLEAN ROOM on the metastore, or metastore admin.'],
+        ['Compute', 'Serverless compute enabled, with its terms accepted for the account.'],
+        ['Sharing', 'OpenSharing (Delta Sharing) enabled on the metastore.'],
+        ['Data', 'Tables in Delta or managed Iceberg format. External Parquet, CSV or JSON tables can\'t be shared.'],
+        ['Asset access', 'The room owner (ideally a group) holds SELECT / READ VOLUME, USE CATALOG and USE SCHEMA on every asset it shares.'],
+        ['Compliance profile', 'If the workspace uses a compliance security profile, such as HIPAA, the room inherits it, and every collaborator needs the same profile.'],
+        ['Region', 'A supported region for the central room. The cloud must match the creator\'s workspace; the region can differ.'],
+        ['Partner details', 'A sharing identifier from each collaborator before creation.'],
+      ],
+      collaborator: [
+        ['Platform', 'A Databricks workspace with Unity Catalog, in any supported cloud or region.'],
+        ['Privileges', 'CREATE CLEAN ROOM (or metastore admin) to obtain a sharing identifier and join the room.'],
+        ['Compute', 'Serverless compute enabled, with its terms accepted.'],
+        ['Sharing', 'OpenSharing enabled on the metastore.'],
+        ['Data', 'Any tables it contributes in Delta or managed Iceberg format.'],
+        ['Compliance profile', 'A workspace whose compliance security profile matches the room\'s. Otherwise access is restricted (CSP mismatch).'],
+        ['People', 'Named reviewers and runners, and a group to own its side of the room.'],
+        ['Output handling', 'An output catalog, and a plan to copy results out within 30 days.'],
+      ],
+    };
+    const reqTabs = [['creator', 'Creator'], ['collaborator', 'Each collaborator']].map(([k, label]) => ({ label, onSelect: () => this.setState({ reqParty: k }),
+      style: 'padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid ' + (s.reqParty === k ? '#1B3139; background: #1B3139; color: #ffffff' : '#C9CFD3; background: #ffffff; color: #1B3139') }));
+    const reqList = REQ[s.reqParty].map(([area, text]) => ({ area, text }));
+    const fixedSettings = [
+      ['Name', 'no spaces, periods or forward slashes'], ['Collaborators', 'the full list of parties'],
+      ['Cloud and region', 'of the central room'], ['Network egress policy', 'full, or restricted with an allowlist'],
+      ['Room type', 'approval-based, packaged (and which party is the provider), or Genie'],
+    ].map(([k, v]) => ({ k, v }));
+    const limits = [
+      'Up to 10 parties per approval-based room; packaged and Genie rooms are two-party.',
+      'Collaborators can be in at most two regions other than the central room\'s region.',
+      'Each notebook edit creates a new version and resets its approvals.',
+      'Private outputs land in a new read-only schema per run and expire after 30 days.',
+      'Restricted egress can delay asset availability by up to ten minutes.',
+      'Standalone JAR analyses are started from the UI; JAR code can be scheduled as a UDF inside an approved notebook.',
+      'The clean room events system table is in Public Preview.',
+      'Resource quotas apply to clean room objects per metastore.',
+    ];
+    const phases = [
+      { t: 'Frame', items: ['Agree the question and the permitted analyses', 'Name every party and its contacts', 'Choose the room type', 'Start data use agreements and privacy review'], exit: 'Signed-off purpose and output policy' },
+      { t: 'Ready', items: ['Each party checks the requirements', 'Collect sharing identifiers', 'Align compliance profiles and regions', 'Decide the egress policy'], exit: 'All parties pass preflight' },
+      { t: 'Prove', items: ['Same-metastore test room with synthetic data', 'Write and review the first analysis', 'Run the negative tests', 'Agree the approval and runner model'], exit: 'Test room behaves as agreed' },
+      { t: 'Deploy', items: ['Write the production manifest', 'Plan, approve and apply', 'Partners run their kits', 'Schedule runs and copy-out'], exit: 'First production run with an evidence pack' },
+      { t: 'Operate', items: ['Review new code versions to the agreed SLA', 'Monitor events and audit logs', 'Refresh evidence on a schedule', 'Re-plan for every change'], exit: 'Ongoing, repeatable operation' },
+    ].map((p, i) => ({ ...p, n: i + 1 }));
+    const faqs = [
+      ['Can a collaborator see our raw data?', 'No. Assets are shared into the central room only. Other parties can use them only through approved code, and receive only that code\'s outputs. In an approval-based room they can see the names and schemas of shared assets; in a packaged room the consumer can\'t see the provider\'s assets at all.'],
+      ['Does a clean room make our outputs anonymous?', 'Not by itself. The platform controls who can run code and who receives results. Whether a result could identify a person or reveal a partner\'s business depends on the analysis, so build thresholds, suppression or aggregation into the code and check them in review.'],
+      ['Do all parties need to be on the same cloud?', 'No. Collaborators can be in any supported cloud or region, with at most two regions other than the central room\'s. The central room uses the creator\'s cloud.'],
+      ['Can we add a partner later?', 'Not to the same room: the collaborator list is fixed at creation. Create a new room. With the SDK, that\'s a new manifest that reuses the same definitions.'],
+      ['Why not just use Declarative Automation Bundles or Terraform?', 'Clean rooms aren\'t a resource type in either today. The SDK uses the Databricks Python SDK for the room itself and bundles for everything around it.'],
+      ['Does Genie make changes to the room?', 'No. Genie helps people write the manifest, understand the plan and read the evidence. Every change runs as deterministic Python after a named person approves the plan.'],
+      ['How does this support GxP or other qualification?', 'The same manifest always produces the same plan, a named approver signs every change, negative tests mirror common qualification cases, and each run produces a hashed evidence pack. Qualification itself remains the customer\'s process.'],
+      ['Can JAR code run on a schedule?', 'Yes, as a JAR UDF called from an approved notebook that a Lakeflow job runs. Standalone JAR analyses are started from the UI today, and the SDK records their runs.'],
+    ].map(([q, a], i) => ({ id: 'f' + i, q, a }));
+    const sdkValues = [
+      { t: 'Declarative', d: 'Room, collaborators, assets, grants, approval rules and run jobs live in one reviewable cleanroom.yml, under version control.' },
+      { t: 'Safe by design', d: 'Settings that can\'t change after creation are flagged up front and never altered silently. Destructive changes are off unless explicitly approved.' },
+      { t: 'Human-approved', d: 'Nothing changes until a named approver signs the exact plan. Separation of duties is on by default in production.' },
+      { t: 'Evidence by default', d: 'Every run writes a timestamped evidence pack that regulated teams can use to qualify the creation procedure.' },
+    ];
+    const STEPS = [
+      { label: 'Validate', kind: 'OFFLINE', title: 'Validate the manifest', text: 'Checks cleanroom.yml against a JSON Schema and cross-field rules before anything touches the workspace.', points: ['10 parties max; packaged rooms are two-party', 'Unique, catalog-safe aliases; runners must be real parties', 'Restricted egress allowlist entries are valid hostnames', 'Regulated rooms must declare their compliance standards', 'JAR files are versioned and stored in a shared volume'], out: ['validation report'], stops: ['Any rule error'] },
+      { label: 'Preflight', kind: 'READ-ONLY', title: 'Check the workspace is ready', text: 'Confirms the prerequisites on the creator\'s side, so problems surface before the room exists.', points: ['CREATE CLEAN ROOM, serverless and OpenSharing are in place', 'Every shared table is Delta or managed Iceberg and the owner group can read it', 'The workspace compliance profile matches what the manifest expects', 'Notebook and JAR files exist and match their checksums'], out: ['preflight_report.json / .md'], stops: ['A missing prerequisite or compliance mismatch'] },
+      { label: 'Plan', kind: 'READ-ONLY', title: 'Compare the manifest with the live room', text: 'Produces a deterministic plan: the exact list of changes, with settings you can\'t change later shown first.', points: ['Mutable changes: assets, grants, approval rules, shared output', 'Fixed-setting differences are reported, never applied', 'Destructive changes are listed separately', 'The plan is hashed, so approval covers exactly this plan'], out: ['plan.json', 'plan.md', 'plan_sha256'], stops: ['A fixed setting differs from the live room'] },
+      { label: 'Approve', kind: 'HUMAN GATE', title: 'A named approver signs the plan', text: 'An authorized person reviews plan.md and approves it. The approval is tied to the plan\'s hash and expires after a set time.', points: ['Only members of the approvers group can approve', 'In production, the approver must differ from the plan\'s author', 'Any change to the plan or the live room invalidates the approval', 'Approver and timestamp go into the evidence record'], out: ['approval.json'], stops: ['Missing, expired, mismatched or self-approval'] },
+      { label: 'Apply', kind: 'CHANGES STATE', title: 'Carry out the approved plan', text: 'Creates the room if needed, then shares assets, sets up the output catalog, approval rules and grants, in a fixed order.', points: ['Idempotent: re-running a completed plan changes nothing', 'Re-checks the live room first and stops if it changed', 'Resumes from the first unfinished step after a failure', 'Generates a kit for each collaborator'], out: ['run_record.json', 'collaborator kits'], stops: ['The live room changed since the plan was approved'] },
+      { label: 'Verify', kind: 'OPTIONAL', title: 'Prove the controls work', text: 'Scripted negative tests, matching the cases regulated teams write into their qualification protocols.', points: ['Code can\'t run before approval; edits reset approval', 'Non-runners are blocked; outputs are read-only', 'Each run gets a new output schema', 'Restricted egress blocks outbound calls; removed assets end access'], out: ['verify_report.json'], stops: ['Reports failures; never changes the production configuration'] },
+      { label: 'Evidence', kind: 'RECORD', title: 'Write the evidence pack', text: 'A complete, hashed record of what was requested, approved, created and run.', points: ['Resolved manifest, plan and approval', 'Room, asset, review and run snapshots', 'Clean room events and audit-log extracts', 'A readable summary with a hash for every file'], out: ['evidence/<run_id>/summary.md', '... plus every artifact above'], stops: ['Never: it only writes to the evidence volume'] },
+    ];
+    const sdkSteps = STEPS.map((st, i) => ({ label: (i + 1) + '. ' + st.label, arrow: i < STEPS.length - 1 ? '→' : '', onSelect: () => this.setState({ sdkStep: i }),
+      style: 'padding: 7px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid ' + (s.sdkStep === i ? '#FF3621; background: #FF3621; color: #ffffff' : '#C9CFD3; background: #ffffff; color: #1B3139') }));
+    const cur = STEPS[s.sdkStep];
+    const kindColor = { 'OFFLINE': '#5F7281', 'READ-ONLY': '#2272B4', 'HUMAN GATE': '#B07800', 'CHANGES STATE': '#FF3621', 'OPTIONAL': '#5F7281', 'RECORD': '#00875A' }[cur.kind];
+    const sdkStep = { ...cur, pill: 'background: ' + kindColor + '; color: #ffffff' };
+    const manifestSample = [
+      'clean_room:',
+      '  name: ${var.room_name}          # fixed',
+      '  type: approval                  # fixed',
+      '  cloud: aws',
+      '  region: eu-west-1               # fixed',
+      '  egress: restricted              # fixed',
+      '  owner_group: cr_owners_${env}',
+      '  expected_compliance_standards: [HIPAA]',
+      'collaborators:                    # fixed, up to 9',
+      '  - alias: partner_a',
+      '    sharing_identifier: <from partner>',
+      'assets:',
+      '  - type: table',
+      '    local_name: ${catalog}.study.cohort',
+      '  - type: notebook',
+      '    path: ./analyses/overlap.ipynb',
+      '    runners: [partner_a]',
+      'grants:',
+      '  - principal: cr_runners_${env}',
+      '    privileges: [EXECUTE CLEAN ROOM TASK]',
+      'auto_approval_rules: []',
+      'approval: { separation_of_duties: true, ttl_hours: 24 }',
+    ].join('\n');
+    const sdkParts = [
+      { t: 'cleanroomsdk Python package', d: 'Commands: validate, preflight, plan, approve, apply, verify, evidence. Runs the same from a terminal, a notebook or a job.' },
+      { t: 'One Lakeflow job', d: 'Preflight → plan → approval gate → create room → share assets → governance → verify → evidence, as plain Python tasks.' },
+      { t: 'Declarative Automation Bundles', d: 'Deploy the package, the job, schemas, volumes and input grants (infrastructure), and the scheduled notebook-run and copy-out jobs (operations).' },
+      { t: 'Collaborator kit', d: 'A small bundle or notebook each partner runs in its own workspace to grant its teams, add its assets, create its output catalog and review code.' },
+      { t: 'Genie skills', d: 'Author, operator, auditor and collaborator skills for Genie Code and Genie One.' },
+    ];
+    const sdkNot = [
+      'Change a room\'s fixed settings. It reports the difference and leaves delete-and-recreate to a person.',
+      'Approve analyses on anyone\'s behalf, or bypass the platform\'s own review rules.',
+      'Reach into a partner\'s workspace. Partners run their own kit.',
+      'Decide what outputs are safe to release. That stays with the parties and their agreements.',
+      'Start standalone JAR analyses (no API for that today). It records their runs, and supports JAR code as UDFs in scheduled notebooks.',
+      'Create Genie Clean Rooms (Beta) in this version.',
+    ];
+    return { tabs, show, heroStats, overviewMap, goSdk: () => this.go('sdk'), runSteps, roomTypes, terms, fitQs, fitResult, goodFits, poorFits, alternatives, roleTabs, roleView, groundRules, partyTabs, respRows, reqTabs, reqList, fixedSettings, limits, sdkValues, sdkSteps, sdkStep, manifestSample, sdkParts, sdkNot, phases, faqs };
+  }
+}
+
+window.__gaStart(Component);
+</script>
+</body>
+</html>
