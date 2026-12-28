@@ -1,5 +1,6 @@
 # Session index
 
+- 2026-12-28 — merge (interactive) — [Merge the open branches (PRs #8-#10) and refresh project memory](2026-12-28_merge-open-branches.md) · docs · 536 tests pass
 - 2026-12-21 — pre-merge cleanup (interactive) — [Stale text fixes: no invitation step, exit 40, project memory](2026-12-21_stale-text-fixes.md) · edit · pass
 - 2026-12-14 — after the demo (interactive) — [JAR analysis for the demo, and the jar_greet root cause](2026-12-14_jar-analysis-demo.md) · edit · pass (room run not verified)
 - 2026-12-14 — live demo setup (interactive) — [plan_summary.py reads the CLI's plan JSON](2026-12-14_plan-summary-cli-json.md) · fix · 531 tests pass
