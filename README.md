@@ -15,6 +15,8 @@ Databricks Clean Rooms demos and the **Clean Rooms SDK** (`cleanroomsdk`).
 | `skills/` | Genie Code skills: `cleanroom-operator` (creator; runs the CLI, never approves), `cleanroom-collaborator` (partner, draft) and the `cleanroomsdk-builder` build skill. Getting started: [`skills/README.md`](skills/README.md) |
 | `docs/` | Design (L100, L200 A–F, L300), diagrams, Build Waves plans (`docs/plans/`), demo runbook and live script (`docs/demo/`), spike research (`docs/research/`), session logs (`docs/sessions/`) |
 
+**Start here:** [`clean-rooms-overview.html`](clean-rooms-overview.html) is an interactive L100 overview of Databricks Clean Rooms and the Clean Rooms SDK (what clean rooms are, when to use them, rules of engagement, shared responsibility, requirements, how the SDK works, getting started). Download it and open it in any web browser; it needs no network access.
+
 Project memory for people and agents working in this repo: [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md).
 
 ## Clean Rooms SDK
