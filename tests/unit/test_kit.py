@@ -207,6 +207,8 @@ def test_generate_kits_writes_every_file(tmp_path):
     readme = (root / "README.md").read_text()
     for needle in (ROOM, "us-east-1", "restricted", "`partner_a`", "How to approve", "overlap"):
         assert needle in readme
+    # an invited collaborator's room just appears; there is no invitation to accept
+    assert "accept the invitation" not in readme.lower() and "nothing to accept" in readme
     # the pre-filled subset validates against the collaborator schema
     cm = load_collaborator_manifest(root / "cleanroom.collaborator.yml", env="dev", catalog="hls_fde_dev")
     assert (cm.room_name, cm.alias, cm.output_catalog) == (ROOM, ALIAS, f"{ROOM}_partner_a_output")
@@ -266,6 +268,7 @@ def test_preflight_failures(tmp_path):
     cm = _cm(tmp_path)
     res = partner.collaborator_preflight(FakePartner(), cm, ROOM, retry_opts=RETRY)
     assert not res.ok and res.exit_code == ExitCode.VALIDATION and res.checks[0].id == "K01_room_visible"
+    assert "nothing to accept" in res.checks[0].detail and "accept the invitation" not in res.checks[0].detail
     res = partner.collaborator_preflight(FakePartner(csp_mismatch=True), cm, PROOM, retry_opts=RETRY)
     assert {c.id for c in res.checks if not c.ok} == {"K03_not_csp_mismatch"}
     res = partner.collaborator_preflight(FakePartner(owner="someone@else.com"), cm, PROOM, retry_opts=RETRY)

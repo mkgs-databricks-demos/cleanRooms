@@ -91,7 +91,8 @@ def render_readme(m: ResolvedManifest, alias: str, catalog: str) -> str:
         + (f" ({c.organization_name})" if c.organization_name else ""),
         f"* Invited by: `{m.creator_alias}`", "",
         "## What to contribute", "",
-        "1. Accept the invitation in Catalog Explorer, so the room appears in your metastore.",
+        "1. Check that the room appears in your metastore (Catalog Explorer > Clean Rooms). There is nothing to "
+        "accept: it appears once the creator has created it with your sharing identifier.",
         f"2. Edit `{COLLABORATOR_MANIFEST}`: list the tables, views or volumes you contribute (`local_name` is the "
         "real `catalog.schema.object`) and the users or service principals to grant.",
         f"3. Your output catalog defaults to `{m.name}_{alias}_output`. If the metastore catalog quota is reached it is "

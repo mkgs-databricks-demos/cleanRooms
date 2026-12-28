@@ -53,6 +53,7 @@ def test_share_assets_keys_need_no_notebook_exporter():
     m = load_manifest(str(ROOT / "examples" / "demo_oq" / "cleanroom.yml"), example_vars("demo_oq"),
                       env="dev", catalog="main_cr")
     keys = dt.manifest_asset_keys(m)
-    assert len(keys) == len(m.assets) == 7
+    assert len(keys) == len(m.assets) == 8
+    assert (T.JAR_ANALYSIS, "cohort_stats") in keys
     assert {n for t, n in keys if t == T.NOTEBOOK_FILE} == {"overlap", "read_files", "jar_greet"}
     assert (T.VOLUME, "creator.study.files") in keys

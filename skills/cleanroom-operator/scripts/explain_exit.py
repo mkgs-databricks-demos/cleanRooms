@@ -23,8 +23,10 @@ EXIT_CODES: dict[int, tuple[str, str]] = {
     30: ("approval", "No valid approval for this exact plan (missing, expired, wrong plan_sha256, self-approval or "
                      "stale live state). Name who can approve from approval.approvers; re-plan if the live state "
                      "changed. Never approve on the approver's behalf."),
-    40: ("retryable remote", "A transient API or permission error. Retry; if it repeats, show the error and its fix "
-                             "hint (permission gaps are fixed by an admin)."),
+    40: ("retryable remote", "A transient API or permission error. Retry once; if it repeats, show the error and its "
+                             "fix hint (permission gaps are fixed by an admin). Do not retry when the text says the "
+                             "caller is not permitted (for example 'Caller collaborator is not permitted to run this "
+                             "notebook'): that is a room rule, not a transient error."),
     50: ("partial apply", "Some actions were applied before a failure. Fix the cause, then re-run the same apply: it "
                           "resumes from run_record.json."),
 }

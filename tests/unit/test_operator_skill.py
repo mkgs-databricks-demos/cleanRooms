@@ -129,6 +129,8 @@ def test_exit_codes_match_errors_module_and_skill_table():
         assert re.search(rf"^\| {int(c)} \|", table, re.MULTILINE), f"exit {int(c)} missing from SKILL.md"
     assert "never 'fix'" in mod.explain(20).lower()
     assert "resumes" in mod.explain(50)
+    assert "not permitted" in mod.explain(40) and "room rule" in mod.explain(40)  # not always transient
+    assert re.search(r"^\| 40 \|.*not permitted.*do not retry", table, re.MULTILINE)
     assert "unexpected" in mod.explain(99)
     assert mod.main(["30"]) == 0
 

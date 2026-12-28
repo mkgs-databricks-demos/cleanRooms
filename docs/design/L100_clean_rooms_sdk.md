@@ -20,7 +20,7 @@ It follows the manifest-first approach of the Genie Ontology Modeled Knowledge S
 - Share tables, views, volumes, notebooks and JAR analyses, with the right grants.
 - Set auto-approval rules, output catalogs and the jobs that run analyses.
 - Produce an **evidence pack** for regulated customers that holds the config snapshot, the event log and a validation report.
-- Give each collaborator a **collaborator kit** to accept the invitation and contribute their own assets.
+- Give each collaborator a **collaborator kit** to contribute their own assets. There is no invitation to accept: the room appears in the collaborator's metastore once the creator creates it.
 
 **Out of scope for v1:** Genie Clean Rooms (Beta), changes to an existing room's fixed settings, and Terraform.
 
@@ -180,7 +180,7 @@ The layout follows the two-bundle pattern. See diagram 04 for the multi-party to
   - CLI entry point exposing `validate`, `plan`, `apply`, `verify`, `evidence`
 - **Bundle 1 — Room infrastructure:** schemas, volumes, grants on input data, the wheel artifact, and the single deployment job from §5.2. **No setup job.**
 - **Bundle 2 — Room operations:** Clean Room notebook-task jobs, copy-out jobs, scheduled evidence refresh.
-- **Collaborator bundle:** a slim template that each partner runs in their own workspace. It accepts the room, creates their output catalog, shares their assets and grants their teams.
+- **Collaborator bundle:** a slim template that each partner runs in their own workspace. It checks that the room is visible (nothing to accept), creates their output catalog, shares their assets and grants their teams.
 - **Targets:** `dev` (a same-metastore test room, which the docs explicitly support), `tst` (a separate-metastore test collaborator), `prd`.
 
 ### 7. Genie Code and Genie One experience (interactive only)
@@ -212,6 +212,7 @@ Genie is how people **use** the SDK, never how it **makes changes**. Every chang
 ### 8a. Correction log
 
 - **Dec 7, 2026:** packaged clean rooms are two-party (one provider, one consumer). The provider authors hidden notebooks/JARs and can't trigger runs; the consumer is the runner; either party can create the room and designate the provider. Schema, rule A06, the packaged example and tests were updated to match.
+- **Dec 21, 2026:** collaborators have no invitation to accept. An invited collaborator's room appears in its metastore once the creator creates it with that collaborator's sharing identifier (observed on the two-metastore demo rooms, Dec 13-14). §1 and §6 were corrected; the kit README and preflight check K01 say the same.
 
 ### 9. Open questions
 

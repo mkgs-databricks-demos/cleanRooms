@@ -153,7 +153,8 @@ def collaborator_preflight(w: Any, cm: CollaboratorManifest, room: str, *, env: 
     live = _get_room(w, room, retry_opts)
     res.checks.append(Check("K01_room_visible", live is not None,
                             "" if live is not None else f"clean room {room!r} is not visible in this metastore "
-                            "(accept the invitation; on a same-metastore self-invite use --same-metastore)"))
+                            "(there is nothing to accept: check that the creator created it with this metastore's "
+                            "sharing identifier; on a same-metastore self-invite use --same-metastore)"))
     if live is None:
         return res
     status = str(_value(live.get("status")) or "")

@@ -34,9 +34,9 @@ What each side owns:
 | | Creator | Collaborator (`partner_a`) |
 |---|---|---|
 | Workspace / metastore | Creator's own (AWS us-east-1) | Collaborator's own, different metastore (AWS us-west-2) |
-| Contributes | Tables `study.cohort`, `study.cohort_summary`; volumes `study.files`, `study.jars`; notebooks `overlap`, `read_files`, `jar_greet` | Table `study.reference_features` |
+| Contributes | Tables `study.cohort`, `study.cohort_summary`; volumes `study.files`, `study.jars`; notebooks `overlap`, `read_files`, `jar_greet`; JAR analysis `cohort_stats` | Table `study.reference_features` |
 | Runs notebooks | No (the platform refuses) | Yes, the only runner |
-| Sees results | Run history and audit events | The output tables of its own runs |
+| Sees results | Run history and audit events; the shared output of `cohort_stats` (step 8b) | The output tables of its own runs |
 
 ## How to open a terminal on serverless (both sides)
 
@@ -162,7 +162,7 @@ echo "PLAN_ID=$PLAN_ID"
 cat "/Volumes/$CATALOG/cleanrooms/$ROOM/plans/$PLAN_ID/plan.md"
 ```
 
-**Expect:** `PLAN_ID=<date>T<time>Z_<6 hex>`, then the plan: 9 actions, 0 destructive. Phase 0 creates the room; phase 2 adds `creator.study.cohort`, `creator.study.cohort_summary`, `creator.study.files`, `creator.study.jars`, `jar_greet`, `overlap`, `read_files`; phase 3 creates `crsdk_demo_20261214_live_output`. The `plan_sha256` is at the top.
+**Expect:** `PLAN_ID=<date>T<time>Z_<6 hex>`, then the plan: 10 actions, 0 destructive. Phase 0 creates the room; phase 2 adds `creator.study.cohort`, `creator.study.cohort_summary`, `creator.study.files`, `creator.study.jars`, `jar_greet`, `overlap`, `read_files` and, last, the JAR analysis `cohort_stats`; phase 3 creates `crsdk_demo_20261214_live_output`. The `plan_sha256` is at the top.
 
 **Say (C):** "The plan is deterministic: the same manifest and the same live state always produce the same plan and the same hash. In test and production, an approver who is not me signs off on this exact hash before the next step can run; here, in development, the policy allows me to go straight on. You saw the approval gate stopping a run earlier."
 
@@ -173,7 +173,7 @@ cat "/Volumes/$CATALOG/cleanrooms/$ROOM/plans/$PLAN_ID/plan.md"
 cleanroomsdk apply "${COMMON[@]}" "${VARS[@]}" --plan-id "$PLAN_ID"
 ```
 
-**Expect (3-4 minutes):** `apply ok  run=<run id>  plan=<PLAN_ID>  approval=not_required  counts={'applied': 9}`, then `output_catalog=created` and the run record path. While it runs, switch to tab C-5a (Catalog > Clean Rooms) and refresh until `crsdk_demo_20261214_live` appears.
+**Expect (3-4 minutes):** `apply ok  run=<run id>  plan=<PLAN_ID>  approval=not_required  counts={'applied': 10}`, then `output_catalog=created` and the run record path. While it runs, switch to tab C-5a (Catalog > Clean Rooms) and refresh until `crsdk_demo_20261214_live` appears.
 
 **Then run (proof that the room matches the file):**
 
@@ -183,7 +183,7 @@ cleanroomsdk plan "${COMMON[@]}" "${VARS[@]}"
 
 **Expect:** `actions=0  destructive=0  fixed_drift=0`.
 
-**Say (C):** "The SDK is creating the central room, inviting partner_a by its sharing identifier, adding our seven assets and creating our output catalog. Each step is recorded in a run record. The second plan finding nothing to do is our proof that the live room matches the file."
+**Say (C):** "The SDK is creating the central room, inviting partner_a by its sharing identifier, adding our eight assets and creating our output catalog. Each step is recorded in a run record. The second plan finding nothing to do is our proof that the live room matches the file."
 
 **Collaborator, at the same time. Where:** Catalog Explorer, left sidebar **Catalog** > gear > **Clean Rooms**. **Run:** refresh until `crsdk_demo_20261214_live` appears; click it; show the **Collaborators** and the creator's **Assets** (names and descriptions only).
 
@@ -198,7 +198,7 @@ cat "/Volumes/$CATALOG/cleanrooms/$ROOM/kits/partner_a/README.md"
 cleanroomsdk status --room "$ROOM" "${COMMON[@]}" "${VARS[@]}"
 ```
 
-**Expect:** `kit written: .../kits/partner_a`; the kit README (room, cloud and region `aws` / `us-east-1`, egress restricted, alias `partner_a`); then a status table: `creator` joined, 7 assets; `partner_a` not joined, 0 assets.
+**Expect:** `kit written: .../kits/partner_a`; the kit README (room, cloud and region `aws` / `us-east-1`, egress restricted, alias `partner_a`); then a status table: `creator` joined, 8 assets; `partner_a` not joined, 0 assets.
 
 **Say (C):** "The kit is what we hand the partner: which room, which region, what egress, and their alias. The status board shows partner_a hasn't contributed anything yet. Over to the partner."
 
@@ -273,10 +273,25 @@ cleanroomsdk copy-out --room "$ROOM" --from-catalog "$OUT_CATALOG" --from-schema
 
 **Expect:** `copied`. Then in the SQL editor `SHOW TBLPROPERTIES <your_catalog>.study_results.overlap_counts` lists `cleanroomsdk.room`, `cleanroomsdk.etag`, `cleanroomsdk.run_id`, `cleanroomsdk.source`.
 
-Optional: run `read_files` the same way (`--notebook read_files`); it inventories the creator's reference files inside the room.
+Optional: run `read_files` the same way (`--notebook read_files`); it inventories the creator's reference files inside the room. `jar_greet` (the JAR UDF) also runs this way, but always with `--param min_cell_size=11`: without it, the run fails with `UNBOUND_SQL_PARAMETER` (rehearsal, 2026-12-14).
+
+### 8b. Optional: the collaborator runs the JAR analysis (P and C, about 3 minutes)
+`cohort_stats` is a standalone JAR analysis: compiled Java code (`examples/demo_oq/jar_analysis`) that the creator ships and only `partner_a` can run. It computes the same released cells as `overlap`, but writes them to the room's **shared output schema**, so the creator can read the result too. A JAR analysis has no Jobs task type, so it is started from the room page, not from the SDK.
+
+**Where:** Catalog Explorer (Collaborator): **Catalog** > gear > **Clean Rooms** > `crsdk_demo_20261214_live`. **Run:** find `cohort_stats` in the room's analyses (type JAR analysis), click **Run**, leave the parameters empty (`min_cell_size` defaults to 11), and wait for the run to finish in the room's run history. Note the run's shared output schema (`shared_output_schema_<run id>`).
+
+**Then, where:** SQL Editor (Collaborator, then Creator). **Run** (replace `<run id>`; the output catalog is your own side's output catalog: `crsdk_demo_20261214_live_partner_a_output` for the collaborator, `crsdk_demo_20261214_live_output` for the creator):
+
+```sql
+SELECT * FROM crsdk_demo_20261214_live_output.shared_output_schema_<run id>.cohort_stats ORDER BY region, sex;
+```
+
+**Expect:** the same 4 rows as `overlap` (every `cohort_n` at least 11, `partner_feature_count` = 20, `partner_weight_total` = 10.5772, `min_cell_size` = 11), plus `produced_by` = `crsdk-cohort-stats 1.0.0`, readable from both sides.
+
+**Say (P, then C):** "This time the analysis is a compiled JAR, not a notebook: the creator's code is approved like a notebook, I run it, and it never sees more than the in-room aliases. Because it writes to the shared output, the creator can read the released cells too, without ever seeing my rows."
 
 ### 9. What the creator sees (C, 22:00-25:00)
-**Where:** Catalog Explorer (Creator): the room > **Runs**. **Expect:** `overlap`, run by `partner_a`, SUCCESS, with its notebook version (etag).
+**Where:** Catalog Explorer (Creator): the room > **Runs**. **Expect:** `overlap`, run by `partner_a`, SUCCESS, with its notebook version (etag); and `cohort_stats` if step 8b ran.
 
 **Where:** SQL Editor (Creator), tab C-5b, warehouse `Serverless Starter Warehouse`. **Run:**
 
@@ -292,7 +307,7 @@ WHERE clean_room_name = 'crsdk_demo_20261214_live'
 ORDER BY event_time;
 ```
 
-**Expect:** `CLEAN_ROOM_CREATED` by `creator`; a series of `CLEAN_ROOM_ASSETS_UPDATED` events while the assets were added (11 in the rehearsal room) and one `ASSET_REVIEW_CREATED` per notebook (3); the partner's asset added; then the partner's `overlap` run started and completed, with its notebook name and etag. Events can take a few minutes to appear; re-run if the run is missing.
+**Expect:** `CLEAN_ROOM_CREATED` by `creator`; a series of `CLEAN_ROOM_ASSETS_UPDATED` events while the assets were added (11 in the rehearsal room) and one `ASSET_REVIEW_CREATED` per notebook (3 in the rehearsal room); the partner's asset added; then the partner's `overlap` run started and completed, with its notebook name and etag. Events can take a few minutes to appear; re-run if the run is missing. JAR analysis runs (`cohort_stats`) do not appear in this table, by design ([Run JAR workloads in Databricks clean rooms](https://docs.databricks.com/aws/en/clean-rooms/clean-room-jar-task)); the room's **Runs** tab is their record.
 
 **Where:** Creator terminal. **Run:**
 
@@ -324,15 +339,20 @@ cat "$(ls -d /Volumes/$CATALOG/cleanrooms/$ROOM/evidence/*/ | tail -1)summary.md
 | Collaborator apply fails writing its run record | The `<your_catalog>.cleanrooms` schema from P-2 is missing, or you cannot create volumes in it. |
 | Output catalog `skipped_quota` | The run still works, but the Collaborator can only read the output if an output catalog exists; use the rehearsal room for step 8. |
 | `overlap` FAILED | Usually the partner table is not Active yet: wait, check the asset, run again. |
-| `jar_greet` FAILED across metastores | Known open issue (same-metastore runs pass); show it in the same-metastore room from RUNBOOK segment 3 instead. |
+| `jar_greet` FAILED (`UNBOUND_SQL_PARAMETER` in the runner's job run) | Run it with `--param min_cell_size=11`. The creator side shows only INTERNAL_ERROR; the error text is in the runner's job run (Jobs & Pipelines > Job runs > `cleanroomsdk <room> jar_greet`). |
+| `cohort_stats` not in the room | The JAR is missing from `<catalog>.study.jars` (run `examples/demo_oq/seed/creator_seed`), or the room was created before the asset was added: re-run steps 3 and 4. |
 
 ## After the call
 
 * Do not delete either `_live` room without the owner's explicit approval. Deleting a room ends the partner's access and is itself an audited event (OQ 5.7).
 * Record run ids and results in `docs/sessions/` and update [coverage_matrix.md](coverage_matrix.md) only for steps that ran.
 
-## Not verified yet (rehearsal tonight)
+## Not verified yet
+
+Rehearsal on a second metastore (Anna, us-west-2, 2026-12-13 11:29-11:44 PM ET, Genie Code version, room `crsdk_demo_20261213_live`): the collaborator steps 6 and 8 matched this script (preflight, plan with 2 actions, apply, review, `overlap` SUCCESS in 2.4 minutes, 4 rows). `jar_greet` failed twice because `min_cell_size` was not passed; a re-run with the parameter has not happened yet.
+
+Not yet run in any room: step 8b (the `cohort_stats` JAR analysis, added 2026-12-14). Checked offline only: the JAR builds reproducibly (sha256 `326e2e5e...`), its checks pass, and its SQL on the seed data gives the 4 expected rows. The room page labels (where the analysis appears, the run parameters box, the run history entry and its shared output schema name) are from the documentation, not observed. Run it once in a room before relying on it in a demo.
+
+Earlier notes from the 2026-12-13 rehearsal:
 
 Checked on the evening of 2026-12-13 (ET): every creator copy block in C-3 and steps 2-5, 7 and 9 ran as written, as bash on serverless compute in the creator workspace, against the rehearsal room `crsdk_demo_20261213_live`: preflight PASS, plan-id capture, apply (on that room's no-op plan; its first apply created the room with 9 of 9 actions), re-plan 0 actions, kit, status board, the refused run (exit 40), evidence (12 present, 4 skipped). Not yet tried in the notebook's web terminal itself, which runs on the same serverless compute; do one paste of C-3 there before the call.
-
-Not yet run on a second metastore: the collaborator commands in steps 6 and 8 (`collaborator preflight`, `plan`, `apply`, `review`, `run-notebook` from the partner side, partner-side `copy-out`). The rehearsal with `partner_a.rehearsal.collaborator.yml` and room `crsdk_demo_20261213_live` checks them; fix this script from its results before the call.

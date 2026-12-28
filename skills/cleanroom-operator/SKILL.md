@@ -66,7 +66,7 @@ Optional, when the user asks: `cleanroomsdk run-notebook` to run an approved roo
 | 10 | Validation | The manifest, input or evidence folder is wrong. List the findings and the fix; do not retry unchanged. |
 | 20 | Fixed drift | A setting that cannot change after create differs. Explain it; fix the manifest or create a new room. Never "fix" it by applying. |
 | 30 | Approval | No valid approval for this exact plan (missing, expired, wrong hash, self-approval, stale live state). Name who can approve; re-plan if the live state changed. |
-| 40 | Retryable remote | A transient API or permission error. Suggest a retry; if it repeats, show the error and the fix hint. |
+| 40 | Retryable remote | A transient API or permission error. Suggest one retry; if it repeats, show the error and the fix hint. If the text says the caller is not permitted ("Caller collaborator is not permitted to run this notebook"), it is a room rule: do not retry, explain who the room's runners are. |
 | 50 | Partial apply | Some actions were applied before a failure. Fix the cause, then re-run the same apply: it resumes from the run record. |
 
 Any other code is an unexpected error: show stderr and stop.

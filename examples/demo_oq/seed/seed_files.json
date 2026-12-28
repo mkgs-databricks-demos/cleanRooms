@@ -7,6 +7,11 @@
       "source": "jars/crsdk-spike-udf-1.0.0.jar",
       "volume": "study.jars",
       "sha256": "fb44b355a5694e558e96c4db512956d7ab0668a48c1293684ba7f9eb2bbc11af"
+    },
+    {
+      "source": "jars/crsdk-cohort-stats-1.0.0.jar",
+      "volume": "study.jars",
+      "sha256": "326e2e5edc5b285e8213143652d602171cefc0842c40d30a8d4bf26c6c6d8036"
     }
   ]
 }

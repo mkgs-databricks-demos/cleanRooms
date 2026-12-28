@@ -5,7 +5,7 @@ Everything the `examples/demo_oq` room shares, created from files in this folder
 | File | Side | Creates |
 |---|---|---|
 | `creator_seed` (notebook) + `creator_seed.sql` | creator | `<catalog>.study.cohort` (1,000 rows), view `<catalog>.study.cohort_summary` (cells of 11 or more), volumes `<catalog>.study.files` and `<catalog>.study.jars`, and the files in `seed_files.json` |
-| `seed_files.json` | creator | The list of files to copy: `data/site_reference.csv`, `data/lab_reference_ranges.csv` into `study.files`; `jars/crsdk-spike-udf-1.0.0.jar` into `study.jars` (a copy of the JAR built in `spikes/udf`; its sha256 must equal the `jar_udfs` pin in `../cleanroom.yml`) |
+| `seed_files.json` | creator | The list of files to copy: `data/site_reference.csv`, `data/lab_reference_ranges.csv` into `study.files`; `jars/crsdk-spike-udf-1.0.0.jar` into `study.jars` (a copy of the JAR built in `spikes/udf`; its sha256 must equal the `jar_udfs` pin in `../cleanroom.yml`); `jars/crsdk-cohort-stats-1.0.0.jar` into `study.jars` (the `cohort_stats` JAR analysis, built by `../jar_analysis/build.sh`; pinned here, since the manifest has no sha256 field for JAR analyses) |
 | `partner_a_seed.sql` | partner_a | `<catalog>.study.reference_features` (20 rows, `rand(42)`) |
 
 Names matter: in the room, each collaborator's catalog is replaced by its alias, so the notebooks read `creator.study.*` and `partner_a.study.reference_features`. Keep the schema `study` and the table and volume names. The catalog can be any catalog you can write to.
