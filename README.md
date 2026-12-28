@@ -38,7 +38,7 @@ All commands are implemented. Manifest schema versions 1.0–1.3 load (1.3 adds 
 | `copy-out`, `run-notebook` | Copy room outputs to a governed schema with lineage properties; run a room notebook with a pinned etag and JAR re-check |
 | `collaborator` | Partner kit: `generate`, `preflight`, `plan`, `apply`, `review` (notebook and bundle mode) |
 
-Plans: [`docs/plans/INDEX.md`](docs/plans/INDEX.md) (Build 1: 16 sessions; Build 2: sessions 21–27). Build 3 (Unity Catalog skills library, tst on two metastores) is planned on branch `mg-genie-build-3-plans`.
+Plans: [`docs/plans/INDEX.md`](docs/plans/INDEX.md) (Build 1: 16 sessions; Build 2: sessions 21–27). Build 3 (Unity Catalog skills library, tst on two metastores) is planned as sessions 31–38 with prerequisites P3 and P4; its decisions D13–D19 were confirmed on 2026-12-28 ([L200-G](docs/design/L200-G_uc_skills_library.md)).
 
 Demo: [`docs/demo/RUNBOOK.md`](docs/demo/RUNBOOK.md) and the live two-party script, as terminal commands ([`docs/demo/LIVE_SCRIPT.md`](docs/demo/LIVE_SCRIPT.md)) or as Genie Code requests ([`docs/demo/GENIE_LIVE_SCRIPT.md`](docs/demo/GENIE_LIVE_SCRIPT.md)).
 

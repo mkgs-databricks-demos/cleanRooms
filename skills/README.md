@@ -8,7 +8,7 @@ Skills are instruction files that Genie Code (the Databricks assistant) loads wh
 | [`cleanroom-collaborator`](cleanroom-collaborator/SKILL.md) (draft) | An invited **collaborator** (partner) | Seed SQL, `collaborator preflight`, `plan`, `apply`, `review`, `run-notebook`, `copy-out`; reads its own run outputs | Approve or reject an analysis unless the user states the decision for one exact asset and etag; run creator commands |
 | [`cleanroomsdk-builder`](cleanroomsdk-builder/SKILL.md) | Genie Build Waves sessions that build this SDK | Rules for implementing a session plan | Operate clean rooms; turn it off for normal use |
 
-These are workspace-folder skills for Genie Code. The Unity Catalog skills library (published by the SDK, also readable by Genie One) is Build 3: `docs/design/L200-G_uc_skills_library.md` on branch `mg-genie-build-3-plans`.
+These are workspace-folder skills for Genie Code. The Unity Catalog skills library (published by the SDK, also readable by Genie One) is Build 3: [`docs/design/L200-G_uc_skills_library.md`](../docs/design/L200-G_uc_skills_library.md). When Build 3 lands, `cleanroom-operator` and `cleanroom-collaborator` move to published Unity Catalog skills of the same names and these workspace folders are removed (D18); Genie Code then uses the UC skills, which each user switches on once in Customizations > Skills (D17). `cleanroomsdk-builder` stays a workspace skill.
 
 ## Get started (both sides)
 
