@@ -12,7 +12,7 @@ Implement `copy-out` (read a run's output tables from the room's output catalog 
 - **CLI contract (shared with 08, 12, 13, 15):** `src/cleanroomsdk/runs/cli.py` defines `register(subparsers)` adding `copy-out` (`--room`, `--from-catalog`, `--from-schema`, `--to catalog.schema`, `--tables` optional) and `run-notebook` (`--room`, `--notebook`, `--etag` optional, `--param k=v`..., `--wait-minutes`). Handlers return `int`.
 
 ## Known issues
-- **D4 (probe 2026-12-09):** on FEVM, `create_output_catalog` fails with "estimated count: 5000, limit: 5000". Without an output catalog, output tables are not readable. `copy-out` must detect a missing/NOT_CREATED output catalog (or that error text) and return a `CopyOutResult(status="skipped", reason="catalog quota")` with exit code 0, so the integration cycle records it as skipped, not failed. Any other error is a failure.
+- **D4 (probe 2026-12-09):** on the dev workspace, `create_output_catalog` fails with "estimated count: 5000, limit: 5000". Without an output catalog, output tables are not readable. `copy-out` must detect a missing/NOT_CREATED output catalog (or that error text) and return a `CopyOutResult(status="skipped", reason="catalog quota")` with exit code 0, so the integration cycle records it as skipped, not failed. Any other error is a failure.
 - Output tables expire (30 days); each run gets a new output schema (`output_info.output_schema_name`).
 - Spike f: a JAR overwrite in place does not reset approval. `run-notebook` pins `etag` when the manifest job has `pin_etag: true` and, when the notebook uses `jar_udfs`, calls session 03's P09 check before submitting (fail on sha256 mismatch).
 - JAR analyses have no Jobs task type: `room_ops` skips them.

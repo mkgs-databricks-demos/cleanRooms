@@ -1,15 +1,15 @@
 # Databricks notebook source
 # DBTITLE 1,Overview
 # MAGIC %md
-# MAGIC # Clean Rooms SDK — FEVM dev setup (manual prerequisite P1)
+# MAGIC # Clean Rooms SDK — Dev setup (manual prerequisite P1)
 # MAGIC **Matthew Giglia | Field Engineering** · 2026-12-07
 # MAGIC
-# MAGIC Creates or checks everything Build 1 needs on the FEVM **dev** target, then writes
-# MAGIC `docs/research/fevm_dev_setup_report.md`. Idempotent: safe to re-run. Starts in **dry run** (prints the SQL only).
+# MAGIC Creates or checks everything Build 1 needs on the **dev** target, then writes
+# MAGIC `docs/research/dev_setup_report.md`. Idempotent: safe to re-run. Starts in **dry run** (prints the SQL only).
 # MAGIC
 # MAGIC | Step | Creates / checks |
 # MAGIC |---|---|
-# MAGIC | 1 | Checks the existing catalog `<catalog>` (default `hls_fde_dev`; FEVM is at its catalog quota, so the notebook never creates one) and creates schema `cleanrooms` |
+# MAGIC | 1 | Checks the existing catalog `<catalog>` (required; the notebook never creates a catalog — it must already exist) and creates schema `cleanrooms` |
 # MAGIC | 2 | Volumes `runs`, `plans`, `approvals`, `evidence`, `kits`, `artifacts` |
 # MAGIC | 3 | Checks that each role principal (owners, approvers, runners, reviewers) resolves in Unity Catalog; optionally removes the v1 workspace-local `cr_*_dev` groups |
 # MAGIC | 4 | Grants (approvals volume writable by approvers only; the run-as SP can read approvals but not write them) |
@@ -22,7 +22,7 @@
 # COMMAND ----------
 
 # DBTITLE 1,Widgets
-dbutils.widgets.text("catalog", "hls_fde_dev", "SDK state + example data catalog (must already exist)")
+dbutils.widgets.text("catalog", "", "SDK state + example data catalog (required; must already exist)")
 dbutils.widgets.text("run_as_sp", "", "Run-as service principal application ID")
 # Role principals: comma-separated ACCOUNT-level group names or user emails
 dbutils.widgets.text("owners", "cr_owners_dev", "Owners (account groups / user emails)")
@@ -41,6 +41,7 @@ from databricks.sdk.service import iam
 
 w = WorkspaceClient()
 CAT = dbutils.widgets.get("catalog").strip()
+assert CAT, "set the catalog widget"
 SP = dbutils.widgets.get("run_as_sp").strip()
 REMOVE_LOCAL = dbutils.widgets.get("remove_workspace_local_groups") == "true"
 DRY = dbutils.widgets.get("dry_run") == "true"
@@ -101,7 +102,7 @@ if SP and SP in ROLE["approvers"]:
 
 # DBTITLE 1,Catalog check, schema, volumes
 def check_catalog():
-    """Read-only: never create a catalog (FEVM metastore is at its catalog quota)."""
+    """Read-only: never create a catalog (the dev metastore's catalog quota may be exhausted)."""
     c = w.catalogs.get(CAT)
     return f"exists; owner={c.owner}"
 
@@ -243,12 +244,12 @@ nb_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().note
 repo = "/Workspace" + nb_path.rsplit("/setup/", 1)[0]
 os.makedirs(f"{repo}/docs/research", exist_ok=True)
 fails = [r for r in REPORT if r[1] == "FAIL"]
-lines = [f"# FEVM dev setup report — {dt.date.today().isoformat()}", "",
+lines = [f"# Dev setup report — {dt.date.today().isoformat()}", "",
          f"Run by {ME} · catalog `{CAT}` · run-as SP `{SP or 'not set'}` · dry run: {DRY}", "",
          f"**Result:** {'FAIL' if fails else ('DRY RUN' if DRY else 'PASS')} ({len(fails)} failures)", "",
          "| Step | Status | Detail |", "|---|---|---|"]
 lines += [f"| {n} | {s} | {str(d).replace('|', '/').replace(chr(10), ' ')[:240]} |" for n, s, d in REPORT]
-out = f"{repo}/docs/research/fevm_dev_setup_report.md"
+out = f"{repo}/docs/research/dev_setup_report.md"
 if DRY:
     print("\n".join(lines)); print("\nDry run: report not written. Re-run with dry_run=false.")
 else:

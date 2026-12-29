@@ -45,7 +45,7 @@ Written per run to `/Volumes/<catalog>/cleanrooms/<room>/evidence/<run_id>/`:
 L200-A/B/C outputs, system tables access (`system.access`), Databricks Python SDK.
 
 ## Testing
-Golden tests on the `summary.md` structure; a FEVM run produces a complete pack whose hashes verify.
+Golden tests on the `summary.md` structure; a dev-workspace run produces a complete pack whose hashes verify.
 
 ## Open questions
 - `clean_room_events` coverage of JAR runs (docs conflict).

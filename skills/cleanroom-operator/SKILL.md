@@ -10,7 +10,7 @@ Interactive operator for the Clean Rooms SDK (L200-F). You run wheel commands an
 Authoring a new manifest is a different skill (`cleanroom-author`). Audit questions ("who approved...") belong to `cleanroom-auditor`. A partner who was invited uses `cleanroom-collaborator`.
 
 ## Inputs to collect first
-* Manifest path (`cleanroom.yml`), target (`dev`, `tst`, `uat`, `prd`; default `dev`), catalog (FEVM dev: `hls_fde_dev`), and any `--var KEY=VALUE` values the manifest needs.
+* Manifest path (`cleanroom.yml`), target (`dev`, `tst`, `uat`, `prd`; default `dev`), catalog (e.g. `<catalog>`), and any `--var KEY=VALUE` values the manifest needs.
 * The room name (from `cleanroomsdk validate --json`, field `room`).
 * The current user: `databricks current-user me` (field `userName`). You need it for the approval step.
 
@@ -56,7 +56,7 @@ Helper scripts in `scripts/` wrap the CLI and format its output:
 7. **Evidence.** `cleanroomsdk evidence --room <room> --manifest <m> --catalog <c> --run-id <run> --json`. The pack is immutable: an existing folder for that run is exit 10, so use a new run id instead of overwriting.
 8. **Status board.** `scripts/status_board.py -- --room <room> --manifest <m> --catalog <c>`. Explain per collaborator: invited, joined (observed through contributed assets), assets contributed, pending notebook reviews, CSP mismatch.
 
-Optional, when the user asks: `cleanroomsdk run-notebook` to run an approved room notebook (pinned etag), then `cleanroomsdk copy-out`. A copy-out with `status: skipped` and reason `catalog quota` exits 0 and is expected on FEVM.
+Optional, when the user asks: `cleanroomsdk run-notebook` to run an approved room notebook (pinned etag), then `cleanroomsdk copy-out`. A copy-out with `status: skipped` and reason `catalog quota` exits 0 and is expected when the metastore's catalog quota is reached.
 
 ## Exit codes
 

@@ -1,7 +1,7 @@
 """Collaborator (partner-side) commands of the kit (L200-D, L300 §2.2-§2.3, D2/D3/D4).
 
 The partner runs the same wheel against **its own side** of the room. On a same-metastore self-invite
-(FEVM dev, spike runs 3-5) that side is the securable ``<room>_<alias>``; ``partner_room_name`` resolves it.
+(dev workspace, spike runs 3-5) that side is the securable ``<room>_<alias>``; ``partner_room_name`` resolves it.
 
 - ``collaborator_preflight``: room visible, ``ACTIVE``, not ``CSP_MISMATCH``, our alias matches, the caller
   can manage the room (owner or MANAGE), and every contributed asset is well formed and readable.

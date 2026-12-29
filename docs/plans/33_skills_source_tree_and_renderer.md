@@ -3,7 +3,7 @@
 **Build 3, wave 3-1 · mode: edit · depends on: — · owned paths: `src/cleanroomsdk/skills/**` (except `publish.py`), `skills/templates/**`, `tests/unit/test_skills_render*.py`**
 
 ## Why
-The existing `skills/cleanroom-operator/SKILL.md` hard-codes the dev environment (for example the `hls_fde_dev` catalog). Published skills must work in any catalog and deployment (L200-G principle 4).
+The existing `skills/cleanroom-operator/SKILL.md` hard-codes the dev environment (for example its dev catalog). Published skills must work in any catalog and deployment (L200-G principle 4).
 
 ## Work
 1. Move published skills to `skills/templates/<skill>/` (`SKILL.md` plus text scripts and references). Keep `skills/cleanroomsdk-builder/` as a development-only skill outside `templates/`.

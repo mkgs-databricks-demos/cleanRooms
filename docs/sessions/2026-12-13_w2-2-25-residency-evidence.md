@@ -1,6 +1,6 @@
 # Session 25 (wave 2-2): Residency evidence
 
-Build 2 · run 598033224056625 · mode edit · branch `mg-clean-rooms-sdk-build` (HEAD 87fff24) · 2026-12-13
+Build 2 · run `<run-id>` · mode edit · branch `mg-clean-rooms-sdk-build` (HEAD 87fff24) · 2026-12-13
 
 Status: **pass**.
 

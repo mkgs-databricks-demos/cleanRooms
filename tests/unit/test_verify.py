@@ -24,15 +24,15 @@ from cleanroomsdk.verify.suite import REPORT_NAME, applicability, parse_tests, r
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "examples" / "two_party_approval" / "cleanroom.yml"
-U = "matthew.giglia@databricks.com"
+U = "owner@example.com"
 DEV_VARS = dict(room_name="example", regulated=False, expected_compliance_standards=[], owner_principal=U,
                 approver_principal=U, runner_principal=U, reviewer_principal=U, browser_principal=U,
-                partner_a_global_metastore_id="aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
-                partner_a_workspace_id=7474657291520070, partner_a_email=U)
+                partner_a_global_metastore_id="aws:us-east-1:33333333-3333-3333-3333-333333333333",
+                partner_a_workspace_id=4444444444444444, partner_a_email=U)
 ROOM = "example"
 PARTNER_ROOM = "example_partner_a"
 RUN_ID = "20261209T101500Z-1a2b3c"
-CATALOG = "hls_fde_dev"
+CATALOG = "example_dev"
 OUT_CAT = "example_output"
 
 

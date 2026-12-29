@@ -135,5 +135,5 @@ def test_overlap_notebook_uses_in_room_names_only():
     assert ":min_cell_size" in sql
     params = set(re.findall(r":([a-z_]+)", sql_no_comments))
     assert params == {"cr_output_catalog", "cr_output_schema", "min_cell_size"}
-    for banned in ("http", "hls_fde_dev", "@", "${"):
+    for banned in ("http", "example_dev", "@", "${"):
         assert banned not in sql_no_comments

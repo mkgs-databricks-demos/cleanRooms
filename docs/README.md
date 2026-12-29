@@ -5,7 +5,7 @@ Matthew Giglia | Field Engineering · 2026-12-07, updated 2026-12-13
 | Folder | Contents |
 |---|---|
 | `plans/` | Genie Build Waves plan (framework format): `INDEX.md`, `waves.json`, Build 1 session plans 01–16, Build 2 plans 21–27, Build 3 plans 31–38, prerequisites P1–P4 (P4: tst on a second metastore), `build-waves.vars.json` |
-| `design/` | L100 (v0.2-draft), L200 index and L200-A…F (v0.1-draft), L300. L200-G (Unity Catalog skills library, Build 3; decisions D13–D19 to confirm) |
+| `design/` | L100 (v0.2-draft), L200 index and L200-A…F (v0.1-draft), L300. L200-G (Unity Catalog skills library, Build 3; v0.2-draft; decisions D13–D19 confirmed 2026-12-28) |
 | `demo/` | OQ demonstration: `RUNBOOK.md`, live two-party script as terminal commands (`LIVE_SCRIPT.md`) or as Genie Code requests (`GENIE_LIVE_SCRIPT.md`), `coverage_matrix.md`, screenshot checklist `screens/` |
 | `research/` | Spike results and research notes |
 | `sessions/` | Session logs (`YYYY-MM-DD_short-description.md`) |

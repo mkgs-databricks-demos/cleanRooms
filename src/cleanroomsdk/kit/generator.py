@@ -4,8 +4,9 @@
 - ``README.md``: room name, central region, egress mode, alias, what to contribute, how to approve.
 - ``cleanroom.collaborator.yml``: the session 11 subset, pre-filled with ``room_name``, ``alias`` and the
   default ``output_catalog``; assets and grants are for the partner to fill in.
-- ``bundle/``: the bundle-mode template (packaged copy of ``bundles/collaborator_kit/``) plus a copy of
-  the manifest, so the bundle's default ``collaborator_manifest`` path resolves.
+- ``bundle/``: the bundle-mode template (packaged copy of ``bundles/collaborator_kit/``, including its
+  ``.gitignore`` so the partner's ``.databricks/bundle/<target>/variable-overrides.json`` is never
+  committed) plus a copy of the manifest, so the bundle's default ``collaborator_manifest`` path resolves.
 - ``notebook/collaborator_setup.ipynb``: the notebook-mode template.
 
 Templates are read with ``importlib.resources`` from ``cleanroomsdk/kit/templates`` (shipped in the wheel
@@ -101,6 +102,10 @@ def render_readme(m: ResolvedManifest, alias: str, catalog: str) -> str:
         "* Notebook mode: import `notebook/collaborator_setup.ipynb`, set the widgets and run the cells in order.",
         "* Bundle mode: from `bundle/`, run `databricks bundle deploy -t dev --var room_name=" + m.name
         + f" --var alias={alias} --var catalog=<your catalog>` then `databricks bundle run collaborator_apply -t dev`.",
+        "* Bundle mode from the workspace Deployments panel (it cannot pass `--var`): put the values in "
+        "`bundle/.databricks/bundle/dev/variable-overrides.json`, for example `{\"room_name\": \"" + m.name
+        + f"\", \"alias\": \"{alias}\", \"catalog\": \"<your catalog>\"}}` (add `run_as` for `prd`). "
+        "`bundle/.gitignore` keeps `.databricks/` out of Git; don't commit it.",
         "* CLI: `cleanroomsdk collaborator preflight|plan|apply --room " + m.name + f" --alias {alias} "
         f"--manifest {COLLABORATOR_MANIFEST}` (add `--same-metastore` on a same-metastore test).", "",
         "## How to approve", "",

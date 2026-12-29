@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mkgs-databricks-demos/cleanRooms/schema/cleanroom.collaborator.schema.json",
+  "$id": "https://github.com/matthew-gigl-db/cleanRoomsSDK/schema/cleanroom.collaborator.schema.json",
   "title": "Clean Rooms SDK collaborator manifest (cleanroom.collaborator.yml)",
   "description": "L200-D manifest subset for one invited collaborator's side of a room: what the partner grants, contributes and where its output catalog lives. Asset and principal definitions are shared with cleanroom.schema.json.",
   "x-schema-version": "1.2",

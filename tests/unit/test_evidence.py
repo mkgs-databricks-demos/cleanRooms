@@ -28,11 +28,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EX = ROOT / "examples"
 GOLDEN = ROOT / "tests" / "golden" / "evidence_summary.md"
 FIXTURE = ROOT / "tests" / "fixtures" / "live" / "room_with_assets.json"
-U = "matthew.giglia@databricks.com"
+U = "owner@example.com"
 DEV_VARS = dict(room_name="example", regulated=False, expected_compliance_standards=[], owner_principal=U,
                 approver_principal=U, runner_principal=U, reviewer_principal=U, browser_principal=U,
-                partner_a_global_metastore_id="aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
-                partner_a_workspace_id=7474657291520070, partner_a_email=U)
+                partner_a_global_metastore_id="aws:us-east-1:33333333-3333-3333-3333-333333333333",
+                partner_a_workspace_id=4444444444444444, partner_a_email=U)
 RUN_ID = "20261209T120000Z-abc123"
 NOW = datetime(2026, 12, 9, 12, 0, 0, tzinfo=timezone.utc)
 CENTRAL_ID = "0f7e1c2a-3b4d-4e5f-8a9b-c0d1e2f3a4b5"
@@ -47,7 +47,7 @@ def _no_network(monkeypatch):
 
 @pytest.fixture
 def manifest():
-    return load_manifest(EX / "two_party_approval" / "cleanroom.yml", DEV_VARS, env="dev", catalog="hls_fde_dev")
+    return load_manifest(EX / "two_party_approval" / "cleanroom.yml", DEV_VARS, env="dev", catalog="example_dev")
 
 
 # --------------------------------------------------------------------------- fakes
@@ -104,7 +104,7 @@ class FakeW:
 
 
 def _ctx(w):
-    return RunContext(target="dev", catalog="hls_fde_dev", room="example", run_id=RUN_ID, client_factory=lambda: w)
+    return RunContext(target="dev", catalog="example_dev", room="example", run_id=RUN_ID, client_factory=lambda: w)
 
 
 def _encoder(rows):
@@ -133,7 +133,7 @@ def _pack(tmp_path, manifest, w, **kw):
 # --------------------------------------------------------------------------- complete pack
 def test_complete_pack_from_fixtures(tmp_path, manifest):
     res, folder, _ = _pack(tmp_path, manifest, FakeW(_live()), sql=_sql_ok)
-    assert res.path == f"/Volumes/hls_fde_dev/cleanrooms/example/evidence/{RUN_ID}"
+    assert res.path == f"/Volumes/example_dev/cleanrooms/example/evidence/{RUN_ID}"
     by = {a.name: a for a in res.artifacts}
     assert [a.name for a in res.artifacts] == list(ARTIFACT_NAMES)
     for name in ("manifest.resolved.yml", "room_snapshot.json", "assets.json", "revisions.json", "task_runs.json",
@@ -244,7 +244,7 @@ def test_plan_approval_and_run_files_included(tmp_path, manifest):
             return "# Plan\n"
 
     store = LocalEvidenceStore(tmp_path)
-    runs = f"/Volumes/hls_fde_dev/cleanrooms/example/runs/{RUN_ID}"
+    runs = f"/Volumes/example_dev/cleanrooms/example/runs/{RUN_ID}"
     store.write_bytes(f"{runs}/verify_report.json", b'{"ok": true}\n')
     store.write_bytes(f"{runs}/preflight_report.json", b'{"ok": true}\n')
     store.write_bytes(f"{runs}/preflight_report.md", b"# Preflight report\n")
@@ -314,7 +314,7 @@ def _parser():
 def _argv(cmd, *extra):
     vars_ = [f"--var={k}={v if isinstance(v, str) else json.dumps(v)}" for k, v in DEV_VARS.items()]
     return [cmd, "--room", "example", "-m", str(EX / "two_party_approval" / "cleanroom.yml"), "--catalog",
-            "hls_fde_dev", *vars_, *extra]
+            "example_dev", *vars_, *extra]
 
 
 def test_register_adds_evidence_and_status():

@@ -27,7 +27,7 @@ artifacts:
 
 variables:
   catalog:
-    description: Environment catalog (D4). FEVM dev uses hls_fde_dev; other environments <business_function>_<env> (no default)
+    description: Environment catalog (D4), required on every target (no default). Pass --var catalog=<catalog> or set BUNDLE_VAR_catalog; convention <business_function>_<env>
   room_manifest:
     description: Workspace path of the room manifest the deployment job applies
     default: ${workspace.file_path}/examples/two_party_approval/cleanroom.yml
@@ -48,9 +48,9 @@ targets:
     mode: development
     default: true
     variables:
-      catalog: hls_fde_dev
       run_as: ${workspace.current_user.userName}   # informational only; dev has no run_as block (D7)
-      evidence_warehouse_id: 24087b85239cacac   # FEVM Serverless Starter Warehouse
+      # catalog has no default: --var catalog=<catalog> or BUNDLE_VAR_catalog.
+      # evidence_warehouse_id defaults to "" (evidence step skipped): --var evidence_warehouse_id=<warehouse-id>
 
   tst:
     mode: production

@@ -1,6 +1,6 @@
 # Session 07 (wave 1-3): Apply executor
 
-Run 118816615249171 (job 728432313155127, task w1-3_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
+Run `<run-id>` (job `<job-id>`, task w1-3_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
 
 ## Scope
 Implement the ordered, idempotent apply executor with staleness check, retries, run_record and resume (L200-B, L300 §2, §3.4). Unit tests with a fake client only.

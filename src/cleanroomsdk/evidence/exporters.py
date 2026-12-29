@@ -171,7 +171,7 @@ def export_revisions(w: Any, room: str, assets: list[dict] | None,
         from databricks.sdk.service.cleanrooms import CleanRoomAssetAssetType
 
         # the SDK builds the URL from asset_type.value, so it needs the enum, not the string
-        # (AttributeError in run 806723165099323 step 7)
+        # (AttributeError in a dev run, step 7)
         nb = CleanRoomAssetAssetType.NOTEBOOK_FILE
         out[name] = _call(lambda name=name: [as_dict(r) for r in api.list(room, nb, name)], retry_opts)
     return present("revisions.json", json_bytes({"revisions": out}))
@@ -316,7 +316,7 @@ _RUN_ID_PREFIX = re.compile(r"^[A-Za-z]*RunId-")
 
 
 def _norm_run_id(v: Any) -> str:
-    """``TaskRunId-236885531169526`` (system.access.clean_room_events) -> ``236885531169526`` (task runs API)."""
+    """``TaskRunId-<run-id>`` (system.access.clean_room_events) -> ``<run-id>`` (task runs API)."""
     return _RUN_ID_PREFIX.sub("", str(v).strip())
 
 

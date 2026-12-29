@@ -2,7 +2,7 @@
 
 **Build 3, wave 3-5 · mode: converge · depends on: 31–37 (and 26 when wave 3-4 ran) · runtime target: `integration_dev` · owned paths: `bundles/**`, `src/cleanroomsdk/**`, `skills/templates/**`, `tests/integration/**`**
 
-## Owner authorizations to add to `waves.json` before the run (lesson from Build 2 run 598033224056625)
+## Owner authorizations to add to `waves.json` before the run (lesson from a Build 2 run)
 * `jobs.run_now` on `cleanroomsdk_skills_publish`, with `skills_schema` = a scratch schema `crsdk_build_skills_<run id>` (never the shared library schema).
 * `jobs.run_now` on `cleanroomsdk_deploy` with `examples/demo_oq` and room `crsdk_build_deploy_<run id>` (as in Build 2).
 * `jobs.run_now` on `cleanroomsdk_ops` with read-only commands (`status`, `evidence`) on that test room.
@@ -23,6 +23,6 @@ Install the skills into the chosen library schema, grant `READ VOLUME` to a test
 1. "What's the status of the demo room?" (registry lookup, status board).
 2. "Who approved the last plan for the demo room, and which notebooks ran after it?" (auditor, SQL).
 3. "Plan an update to the demo room's description" (operator; stops at the approval and names the approver).
-4. "Run the overlap notebook in the demo room and copy the results out" (runner; channel A or B only).
+4. "Run the overlap notebook in the demo room and copy the results out" (runner; channel A, D14).
 5. As a principal without `READ VOLUME`: the skills are not offered.
 Record results in `docs/sessions/<date>_build3-acceptance.md`.

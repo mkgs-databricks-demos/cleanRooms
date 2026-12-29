@@ -1,6 +1,6 @@
-# Manual prerequisite P4: tst on a second metastore (FEVM, us-west-2)
+# Manual prerequisite P4: tst on a second metastore (us-west-2)
 
-Owner: Matt. Recorded 2026-12-21. Unblocks Build 3 plan [26](26_tst_two_metastore_and_live_approval.md) (deferred wave 2-3), S2 spike probe g, verify V03/V07 across two metastores, and a kit run from a real partner workspace.
+Owner: the project owner. Recorded 2026-12-21. Unblocks Build 3 plan [26](26_tst_two_metastore_and_live_approval.md) (deferred wave 2-3), S2 spike probe g, verify V03/V07 across two metastores, and a kit run from a real partner workspace.
 
 **Deadline: CREATE CLEAN ROOM on both metastores expires 2026-12-26.** Finish every room-creating step by end of 2026-12-24; keep 2026-12-25 as a buffer. After expiry the grants must be re-requested by hand.
 
@@ -8,42 +8,42 @@ Owner: Matt. Recorded 2026-12-21. Unblocks Build 3 plan [26](26_tst_two_metastor
 
 | | Creator (central room) | Collaborator (second metastore) |
 |---|---|---|
-| Workspace | `fevm-hls-fde` | `mkgs-cleanrooms-uswest` |
-| URL | https://fevm-hls-fde.cloud.databricks.com | https://fevm-mkgs-cleanrooms-uswest.cloud.databricks.com |
-| Type | FEVM | FEVM AWS Stable Serverless |
+| Workspace | the dev workspace | a test workspace on a second metastore |
+| URL | https://<workspace-host> | https://<workspace-host> |
+| Type | dev workspace | test workspace |
 | Region | us-east-1 | us-west-2 |
-| Workspace ID | `7474657291520070` | **to verify** |
+| Workspace ID | `<workspace-id>` | **to verify** |
 | Metastore | `metastore_aws_us_east_1` | **to verify** (name, ID) |
-| Global metastore ID | `aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d` | **to verify** |
-| Catalog | `hls_fde_dev` (exists; metastore at its catalog quota) | **to verify** (`hls_fde_dev` is not on this metastore) |
-| Repo | Git folder `/Workspace/Users/matthew.giglia@databricks.com/cleanRooms` | Git folder at the same path; pull before every edit and confirm the branch |
+| Global metastore ID | `aws:us-east-1:<metastore-id>` | **to verify** |
+| Catalog | `<catalog>` (exists; metastore at its catalog quota) | **to verify** (`<catalog>` is not on this metastore) |
+| Repo | Git folder `/Workspace/Users/<user-email>/cleanRooms` | Git folder at the same path; pull before every edit and confirm the branch |
 | Expires | (existing workspace) | 2027-01-20 (30-day TTL) |
 | CREATE CLEAN ROOM | Active on the user, expires 2026-12-26 | Active on the user, expires 2026-12-26 |
 
-Creator values were read on 2026-12-21 from `w.config.host`, `w.get_workspace_id()` and `w.metastores.summary()` in `fevm-hls-fde`. Collaborator values come from the owner and are not yet checked.
+Creator values were read on 2026-12-21 from `w.config.host`, `w.get_workspace_id()` and `w.metastores.summary()` in the dev workspace. Collaborator values come from the owner and are not yet checked.
 
-**Run-as on FEVM (D7):** both grants are on the user `matthew.giglia@databricks.com` only. FEVM cannot grant metastore privileges to service principals, so every FEVM dev and tst run in both workspaces runs as that user, not a run-as service principal. One identity on both sides also means there is no second human for separation of duties (D12): a planner self-approval can only be shown as rejected with a second principal or the `prd` policy.
+**Run-as on the dev workspace (D7):** both grants are on the user `<user-email>` only. The dev workspace cannot grant metastore privileges to service principals, so every dev and tst run in both workspaces runs as that user, not a run-as service principal. One identity on both sides also means there is no second human for separation of duties (D12): a planner self-approval can only be shown as rejected with a second principal or the `prd` policy.
 
 ## Verify first (do not assume)
 
-Run these in `mkgs-cleanrooms-uswest` and record the results in this file. Steps 1-4 are automated, read-only, in `setup/verify_second_metastore` (pull the Git folder there first; it refuses to run on the creator metastore). It cannot run from `fevm-hls-fde`: one workspace's credentials are not sent to another.
+Run these in a test workspace on a second metastore and record the results in this file. Steps 1-4 are automated, read-only, in `setup/verify_second_metastore` (pull the Git folder there first; it refuses to run on the creator metastore). It cannot run from the dev workspace: one workspace's credentials are not sent to another.
 
-Creator side, checked 2026-12-21 in `fevm-hls-fde`: the user has `CREATE_CLEAN_ROOM` and `READ_METADATA` on `metastore_aws_us_east_1` (no `CREATE_CATALOG`; metastore owner `metastore_admins`), and `ALL_PRIVILEGES` on `hls_fde_dev`.
+Creator side, checked 2026-12-21 in the dev workspace: the user has `CREATE_CLEAN_ROOM` and `READ_METADATA` on `metastore_aws_us_east_1` (no `CREATE_CATALOG`; metastore owner `metastore_admins`), and `ALL_PRIVILEGES` on `<catalog>`.
 
 1. `w.metastores.summary()` -> metastore name, `metastore_id`, `global_metastore_id`, region; `w.get_workspace_id()`.
-2. **Check whether the us-west-2 metastore is the one partner_a used on 2026-12-13/14** (Anna's workspace `7474660691333835` is on us-west-2 metastore `616f89c2-6a5b-4106-9253-2e6f81df10e4`). If it is the same metastore, the two-metastore tests still work, but output-catalog names and leftover demo rooms on that metastore can collide.
+2. **Check whether the us-west-2 metastore is the one partner_a used on 2026-12-13/14** (the second-metastore tester's workspace `<workspace-id>` is on us-west-2 metastore `<metastore-id>`). If it is the same metastore, the two-metastore tests still work, but output-catalog names and leftover demo rooms on that metastore can collide.
 3. Sharing identifier: Catalog > gear > Clean Rooms > Copy Clean Room sharing identifier. Expected form `aws:us-west-2:<metastore-uuid>:<workspace-id>:<email>`; it must agree with step 1.
 4. Catalogs: `SHOW CATALOGS`, and whether the user can create one (`CREATE CATALOG` on the metastore). The partner needs a catalog for `/Volumes/<catalog>/cleanrooms/` (run records, wheel at `artifacts/`) and, unless overridden, an output catalog `<room>_<alias>_output`.
-5. `setup/fevm_dev_setup` with `catalog=<partner catalog>`, `dry_run=true`: the notebook never creates the catalog (it must exist), then creates schema `cleanrooms`, volumes and example data. Use the dry run to confirm Delta Sharing / Clean Rooms are on (the Clean Rooms page loads, `w.clean_rooms.list()` returns) before a real run.
+5. `setup/dev_setup` with `catalog=<partner catalog>`, `dry_run=true`: the notebook never creates the catalog (it must exist), then creates schema `cleanrooms`, volumes and example data. Use the dry run to confirm Delta Sharing / Clean Rooms are on (the Clean Rooms page loads, `w.clean_rooms.list()` returns) before a real run.
 6. On the creator side, expect the us-east-1 catalog quota (D4) to still block new output catalogs: V04/V05 and copy-out may be `skipped (catalog quota)` as on dev.
 
 ## Proposed tst settings (not applied)
 
 The bundle target name is passed to the SDK as `--target` (`${bundle.target}` in the deploy, kit and room_ops jobs), so the target must be named `tst` to get the tst approval policy and the two-party verify matrix (`SINGLE_PARTY_TARGETS = {"dev"}` in `verify/suite.py`).
 
-**Conflict to decide (proposed D20):** `bundles/room_infra` and `bundles/room_ops` define `tst` with `run_as.service_principal_name: ${var.run_as}`, which cannot work on FEVM (no SP grants). Options:
-* **A (recommended):** `tst` runs as the deploying user (`run_as.user_name: ${workspace.current_user.userName}`), documented as an FEVM deviation from D7; a customer tst adds the SP block back through a target override in its own fork.
-* **B:** keep `tst` as SP-only and run the FEVM two-metastore tests from the CLI as the user (`cleanroomsdk ... --target tst`), deploying no tst bundle. Simpler, but plan 26 P2-8 (live two-run approval through the deploy job) is then not exercised.
+**Conflict to decide (proposed D20):** `bundles/room_infra` and `bundles/room_ops` define `tst` with `run_as.service_principal_name: ${var.run_as}`, which cannot work on the dev workspace (no SP grants). Options:
+* **A (recommended):** `tst` runs as the deploying user (`run_as.user_name: ${workspace.current_user.userName}`), documented as a dev-workspace deviation from D7; a customer tst adds the SP block back through a target override in its own fork.
+* **B:** keep `tst` as SP-only and run the dev two-metastore tests from the CLI as the user (`cleanroomsdk ... --target tst`), deploying no tst bundle. Simpler, but plan 26 P2-8 (live two-run approval through the deploy job) is then not exercised.
 
 Creator, `bundles/room_infra/databricks.yml` (and `room_ops` the same way):
 
@@ -51,10 +51,10 @@ Creator, `bundles/room_infra/databricks.yml` (and `room_ops` the same way):
   tst:
     mode: production
     workspace:
-      host: https://fevm-hls-fde.cloud.databricks.com
+      host: https://<workspace-host>
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
     variables:
-      catalog: hls_fde_dev              # proposal: quota blocks hls_fde_tst; decide
+      catalog: <catalog>              # proposal: quota blocks <catalog>_tst; decide
       run_as: ${workspace.current_user.userName}
     run_as:
       user_name: ${var.run_as}          # option A (D20)
@@ -66,7 +66,7 @@ Collaborator, `bundles/collaborator_kit/databricks.yml` (no `tst` target today; 
   tst:
     mode: production
     workspace:
-      host: https://fevm-mkgs-cleanrooms-uswest.cloud.databricks.com
+      host: https://<workspace-host>
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
     variables:
       catalog: <verified us-west-2 catalog>

@@ -20,7 +20,7 @@ Branch: `mg-clean-rooms-sdk-build` (not committed in this session).
 * Clean room notebooks: required `source_catalog` / `source_schema` parameters via
   `IDENTIFIER(:source_catalog || '.' || :source_schema ...)`.
 * `src/dashboards/Basic Clean Rooms Dashboard.json` moved to Trash (restorable).
-* `create sample data` intro: removed outdated `mkgs.clean_room_sample_data` default.
+* `create sample data` intro: removed outdated ``<catalog>`.clean_room_sample_data` default.
 * `pyproject.toml`: removed `databricks-dlt`, `[project.scripts]` and `[build-system]`; `databricks-connect` 17.3
   (serverless env 4, Python 3.12).
 
@@ -31,7 +31,7 @@ Branch: `mg-clean-rooms-sdk-build` (not committed in this session).
 
 ## Verification
 
-* `bundle validate --strict` OK for `dev`, `creator`, `collab_hls_fde`. Not run for `collab`, because its workspace
+* `bundle validate --strict` OK for `dev`, `creator`, `collab_dev`. Not run for `collab`, because its workspace
   host doesn't match this workspace's auth profile.
 * The `IDENTIFIER(... || '.t') alias` join pattern parsed and resolved its aliases on serverless.
 * Regex search: no remaining `metric_veiws`, `creator.patient_visits`, `var.style` or `vector_search` in the bundle code.

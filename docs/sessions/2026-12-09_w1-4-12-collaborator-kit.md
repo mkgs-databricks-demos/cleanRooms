@@ -1,6 +1,6 @@
 # Wave 1-4 · Session 12 · Collaborator kit (bundle and notebook mode)
 
-Build run 118816615249171 · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
+Build run `<run-id>` · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
 
 ## Scope
 Plan `docs/plans/12_collaborator_kit.md` (L200-D, D2): kit generator, partner-side `collaborator preflight / plan / apply / review` reusing builders and the apply engine, bundle-mode template, notebook-mode notebook, `kit.cli.register` contract, unit tests. No live API calls.
@@ -20,7 +20,7 @@ Plan `docs/plans/12_collaborator_kit.md` (L200-D, D2): kit generator, partner-si
 ## Checks
 * `scripts/run_tests.sh`: 388 passed, exit 0 (includes `tests/unit/test_kit.py`; first run of the kit tests had 3 failures from a string workspace id in test vars, fixed in the test).
 * `databricks bundle validate --strict -t dev` in `bundles/collaborator_kit`: Validation OK.
-* Notebook template: valid nbformat 4 JSON, 9 cells, no `hls_fde_dev`, `crsdk_`, `@`, room or alias (also asserted in a unit test).
+* Notebook template: valid nbformat 4 JSON, 9 cells, no ``<catalog>``, `crsdk_`, `@`, room or alias (also asserted in a unit test).
 * Built wheel contains all kit modules and the three template files.
 
 ## Notes for other sessions

@@ -24,17 +24,17 @@ from cleanroomsdk.runs.room_ops_render import render_room_ops, render_room_ops_y
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EX = ROOT / "examples"
 RENDERED = ROOT / "bundles" / "room_ops" / "resources" / "two_party_approval.jobs.yml"
-U = "matthew.giglia@databricks.com"
+U = "owner@example.com"
 DEV_VARS = dict(room_name="example", regulated=False, expected_compliance_standards=[], owner_principal=U,
                 approver_principal=U, runner_principal=U, reviewer_principal=U, browser_principal=U,
-                partner_a_global_metastore_id="aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
-                partner_a_workspace_id=7474657291520070, partner_a_email=U)
+                partner_a_global_metastore_id="aws:us-east-1:33333333-3333-3333-3333-333333333333",
+                partner_a_workspace_id=4444444444444444, partner_a_email=U)
 QUOTA_TEXT = "Failed to create catalog: estimated count: 5000, limit: 5000"
 
 
 @pytest.fixture
 def two_party():
-    return load_manifest(EX / "two_party_approval" / "cleanroom.yml", DEV_VARS, env="dev", catalog="hls_fde_dev")
+    return load_manifest(EX / "two_party_approval" / "cleanroom.yml", DEV_VARS, env="dev", catalog="example_dev")
 
 
 # Fixed zip entry time: writestr(name, ...) stamps the current time (2 s resolution), so two
@@ -54,9 +54,9 @@ def _jar(major: int = 61) -> bytes:
 def jar_manifest():
     m = load_manifest(EX / "packaged_jar_provider" / "cleanroom.yml",
                       dict(room_name="example", partner_b_workspace_id=3456789012345678,
-                           score_jar_sha256=hashlib.sha256(_jar()).hexdigest()), env="dev", catalog="hls_fde_dev")
+                           score_jar_sha256=hashlib.sha256(_jar()).hexdigest()), env="dev", catalog="example_dev")
     return dataclasses.replace(m, jobs=({"notebook": "score_cohort", "pin_etag": True,
-                                         "copy_outputs_to": "hls_fde_dev.study_results"},
+                                         "copy_outputs_to": "example_dev.study_results"},
                                         {"notebook": "full_recalibration"}))
 
 
@@ -150,7 +150,7 @@ class FakeSql:
 
 
 def _ctx(w=None):
-    return RunContext(target="dev", catalog="hls_fde_dev", room="example", run_id="20261209T101500Z-1a2b3c",
+    return RunContext(target="dev", catalog="example_dev", room="example", run_id="20261209T101500Z-1a2b3c",
                       client_factory=lambda: w or FakeW())
 
 
@@ -208,11 +208,11 @@ def test_p09_recheck_passes_and_blocks_on_mismatch(jar_manifest):
 # --------------------------------------------------------------------------- copy-out
 def test_copy_out_success_with_lineage():
     sql = FakeSql()
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql, etag="etag-1")
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql, etag="etag-1")
     assert r.status == "copied" and r.exit_code == 0
-    assert [t.target for t in r.tables] == ["hls_fde_dev.study_results.overlap_counts", "hls_fde_dev.study_results.summary"]
+    assert [t.target for t in r.tables] == ["example_dev.study_results.overlap_counts", "example_dev.study_results.summary"]
     assert sql.statements[0] == "SHOW TABLES IN `example_output`.`run_abc`"
-    assert sql.statements[1] == ("CREATE OR REPLACE TABLE `hls_fde_dev`.`study_results`.`overlap_counts` "
+    assert sql.statements[1] == ("CREATE OR REPLACE TABLE `example_dev`.`study_results`.`overlap_counts` "
                                  "DEEP CLONE `example_output`.`run_abc`.`overlap_counts`")
     props = sql.statements[3]
     assert "'cleanroomsdk.room' = 'example'" in props and "'cleanroomsdk.etag' = 'etag-1'" in props
@@ -221,7 +221,7 @@ def test_copy_out_success_with_lineage():
 
 def test_copy_out_falls_back_to_ctas_and_explicit_tables():
     sql = FakeSql(fail_on={"DEEP CLONE": RuntimeError("DEEP CLONE not supported for this table")})
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", ["summary"], sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", ["summary"], sql=sql)
     assert r.status == "copied" and [t.method for t in r.tables] == ["ctas"]
     assert not any(s.startswith("SHOW TABLES") for s in sql.statements)
 
@@ -230,16 +230,16 @@ def test_copy_out_falls_back_to_ctas_and_explicit_tables():
                                    FakeRooms(error=RuntimeError(QUOTA_TEXT))])
 def test_copy_out_skips_on_missing_output_catalog(rooms):
     sql = FakeSql()
-    r = copy_out(_ctx(FakeW(rooms=rooms)), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(FakeW(rooms=rooms)), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "skipped" and r.reason.startswith("catalog quota") and r.exit_code == 0
     assert sql.statements == []
 
 
 def test_copy_out_skips_on_empty_catalog_and_quota_text():
-    r = copy_out(_ctx(), "example", "", "", "hls_fde_dev.study_results", sql=FakeSql(), check_room=False)
+    r = copy_out(_ctx(), "example", "", "", "example_dev.study_results", sql=FakeSql(), check_room=False)
     assert r.status == "skipped" and r.exit_code == 0
     sql = FakeSql(fail_on={"SHOW TABLES": RuntimeError(QUOTA_TEXT)})
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "skipped"
     assert is_quota_or_absent(RuntimeError("[NO_SUCH_CATALOG] Catalog 'x' was not found"))
     assert not is_quota_or_absent(RuntimeError("PERMISSION_DENIED: User does not have SELECT"))
@@ -258,7 +258,7 @@ def test_copy_out_other_errors_fail(case):
         w = FakeW(rooms=FakeRooms(status="NOT_ELIGIBLE"))
     else:
         w = FakeW(rooms=FakeRooms(error=RuntimeError("INTERNAL_ERROR boom")))
-    r = copy_out(_ctx(w), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(w), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "failed" and r.exit_code == ExitCode.REMOTE
 
 
@@ -267,12 +267,12 @@ def test_copy_out_rejects_bad_names():
         with pytest.raises(ManifestError):
             split_target(bad)
     with pytest.raises(ManifestError):
-        copy_out(_ctx(), "example", "example_output", "run`x", "hls_fde_dev.study_results", sql=FakeSql())
+        copy_out(_ctx(), "example", "example_output", "run`x", "example_dev.study_results", sql=FakeSql())
     assert "\\'" in copy_statements("`a`", "`b`", "ctas", {"cleanroomsdk.room": "o'brien"})[2]
 
 
 # --------------------------------------------------------------------------- session 10 (Build 1 wave 1-5) fixes
-# Behaviour first proven only by the live integration runs 1464350058035 / 52598361315522 / 1036000276527012.
+# Behaviour first proven only by three live dev integration runs.
 
 class FakeJobsNoOutputSchema(FakeJobs):
     """Run output without ``output_schema_info`` values (seen when a notebook writes nothing)."""
@@ -311,7 +311,7 @@ def test_merge_params_caller_wins_and_stringifies():
 
 
 def test_run_notebook_passes_manifest_job_parameters(two_party):
-    # unbound :min_cell_size failed overlap as "Workload failed due to a user error" (run 1464350058035)
+    # unbound :min_cell_size failed overlap as "Workload failed due to a user error" (seen in a dev run)
     w = FakeW()
     run_notebook(w, "example", "overlap", "etag-1", manifest=two_party)
     assert w.jobs.submitted[0]["tasks"][0].clean_rooms_notebook_task.notebook_base_parameters == {"min_cell_size": "11"}
@@ -378,33 +378,33 @@ class OnceSql(FakeSql):
         return super().__call__(stmt)
 
 
-MISSING_TARGET = RuntimeError("[SCHEMA_NOT_FOUND] The schema `hls_fde_dev`.`study_results` cannot be found.")
+MISSING_TARGET = RuntimeError("[SCHEMA_NOT_FOUND] The schema `example_dev`.`study_results` cannot be found.")
 
 
 def test_copy_out_creates_missing_target_schema_and_retries():
-    # run 52598361315522: step 6 failed with SCHEMA_NOT_FOUND hls_fde_dev.study_results
+    # a dev integration run: step 6 failed with SCHEMA_NOT_FOUND example_dev.study_results
     sql = OnceSql("DEEP CLONE", MISSING_TARGET, tables=("overlap_counts",))
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "copied" and [t.method for t in r.tables] == ["deep_clone"]
-    assert sql.statements.count("CREATE SCHEMA IF NOT EXISTS `hls_fde_dev`.`study_results`") == 1
-    i = sql.statements.index("CREATE SCHEMA IF NOT EXISTS `hls_fde_dev`.`study_results`")
+    assert sql.statements.count("CREATE SCHEMA IF NOT EXISTS `example_dev`.`study_results`") == 1
+    i = sql.statements.index("CREATE SCHEMA IF NOT EXISTS `example_dev`.`study_results`")
     assert "DEEP CLONE" in sql.statements[i - 1] and "DEEP CLONE" in sql.statements[i + 1]
 
 
 def test_copy_out_schema_retry_limits():
     # a missing schema that is not the copy target is not created: CTAS fallback, then failure
-    other = RuntimeError("[SCHEMA_NOT_FOUND] The schema `hls_fde_dev`.`elsewhere` cannot be found.")
+    other = RuntimeError("[SCHEMA_NOT_FOUND] The schema `example_dev`.`elsewhere` cannot be found.")
     sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": other})
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "failed" and not any(s.startswith("CREATE SCHEMA") for s in sql.statements)
     # the schema is created at most once: a still-missing target fails instead of looping
     sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": MISSING_TARGET})
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "failed" and sum(s.startswith("CREATE SCHEMA") for s in sql.statements) == 1
     # CREATE SCHEMA itself denied: reported as the copy failure
     sql = FakeSql(tables=("overlap_counts",), fail_on={"CREATE OR REPLACE": MISSING_TARGET,
                                                        "CREATE SCHEMA": RuntimeError("PERMISSION_DENIED: CREATE SCHEMA")})
-    r = copy_out(_ctx(), "example", "example_output", "run_abc", "hls_fde_dev.study_results", sql=sql)
+    r = copy_out(_ctx(), "example", "example_output", "run_abc", "example_dev.study_results", sql=sql)
     assert r.status == "failed" and r.reason.startswith("creating target schema") and r.exit_code == ExitCode.REMOTE
 
 
@@ -427,7 +427,7 @@ def test_register_adds_commands_and_args():
 
 def test_cli_copy_out_quota_skip_exits_zero(capsys):
     a = _parser().parse_args(["copy-out", "--room", "example", "--from-catalog", "", "--from-schema", "",
-                              "--to", "hls_fde_dev.study_results", "--json"])
+                              "--to", "example_dev.study_results", "--json"])
     rc = runs_cli.cmd_copy_out(a, client_factory=lambda: FakeW(rooms=FakeRooms(status="NOT_CREATED", catalog=None)),
                                sql=FakeSql())
     assert rc == 0 and '"status": "skipped"' in capsys.readouterr().out
@@ -446,12 +446,12 @@ def test_cli_run_notebook(capsys):
 
 # --------------------------------------------------------------------------- room_ops render
 def test_room_ops_render_matches_committed_example(two_party):
-    text = render_room_ops_yaml(two_party, catalog="hls_fde_dev", example="examples/two_party_approval/cleanroom.yml")
+    text = render_room_ops_yaml(two_party, catalog="example_dev", example="examples/two_party_approval/cleanroom.yml")
     assert text == RENDERED.read_text(), "re-render bundles/room_ops/resources/two_party_approval.jobs.yml"
 
 
 def test_room_ops_render_structure(two_party):
-    r = render_room_ops(two_party, catalog="hls_fde_dev")
+    r = render_room_ops(two_party, catalog="example_dev")
     job = r.resources["resources"]["jobs"]["cr_run_overlap"]
     assert [t["task_key"] for t in job["tasks"]] == ["run_overlap", "copy_out"]
     assert job["tasks"][0]["clean_rooms_notebook_task"]["etag"] == "${var.overlap_etag}"
@@ -466,7 +466,7 @@ def test_room_ops_render_structure(two_party):
 
 
 def test_room_ops_render_jar_udf_and_jar_analysis(jar_manifest):
-    r = render_room_ops(jar_manifest, catalog="hls_fde_dev")
+    r = render_room_ops(jar_manifest, catalog="example_dev")
     tasks = r.resources["resources"]["jobs"]["cr_run_score_cohort"]["tasks"]
     assert [t["task_key"] for t in tasks] == ["verify_jars_score_cohort", "run_score_cohort", "copy_out"]
     assert "--verify-jars-only" in tasks[0]["python_wheel_task"]["parameters"]

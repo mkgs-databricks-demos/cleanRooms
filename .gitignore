@@ -6,3 +6,7 @@ dist/
 *.egg-info/
 .venv/
 .build-status/
+# environment-specific project memory (workspace, metastore, job ids); never commit
+PROJECT_MEMORY.local.md
+# bundle state and .databricks/bundle/<target>/variable-overrides.json (your catalog, service principal); never commit
+.databricks/

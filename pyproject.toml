@@ -30,11 +30,13 @@ artifacts = [
   "src/cleanroomsdk/**/*.ipynb",
   "src/cleanroomsdk/**/*.json",
   "src/cleanroomsdk/**/*.yml",
+  "src/cleanroomsdk/kit/templates/**/.gitignore",
+  "src/cleanroomsdk/kit/templates/**/*.md",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: requires a live Databricks workspace (FEVM)"]
+markers = ["integration: requires a live Databricks workspace"]
 addopts = "-p no:cacheprovider"
 
 [tool.databricks.environment]

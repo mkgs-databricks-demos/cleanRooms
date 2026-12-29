@@ -1,6 +1,6 @@
 """Dev integration cycle for cleanroomsdk (D5 bar + D6 sweep). Runs as the cleanroomsdk_integration_dev job.
 
-Steps (examples/two_party_approval, room ``crsdk_build_<run tag>``, same-metastore self-invite on FEVM dev):
+Steps (examples/two_party_approval, room ``crsdk_build_<run tag>``, same-metastore self-invite on a dev workspace):
 
 0. sweep       delete rooms owned by the run-as user named crsdk_build_* / crsdk_spike_* / crsdk_probe_*
                older than ``--sweep-hours`` (D6); log each
@@ -323,9 +323,9 @@ class DevCycle:
 
     def run(self) -> dict:
         # overlap's only runner is partner_a, so the run is submitted from the partner-side securable
-        # (creator-side submit: "Caller collaborator is not permitted to run this notebook", run 899444034866519)
+        # (creator-side submit: "Caller collaborator is not permitted to run this notebook", seen in a dev run)
         # --manifest merges the job's parameters; min_cell_size is also passed explicitly (an unbound
-        # :min_cell_size failed the overlap run in 1464350058035)
+        # :min_cell_size failed the overlap run in a dev run)
         try:
             _, res = self._cli(["run-notebook", "--room", self.proom, "--notebook", NOTEBOOK,
                                 "--etag", self.state["etag"], "--param", "min_cell_size=11",
@@ -383,7 +383,7 @@ class DevCycle:
         missing = missing_system_tables(system) if self.warehouse_id else []
         if missing:
             raise StepFailed(f"evidence: {', '.join(missing)} not present", {"system_tables": system})
-        # status resolves the manifest too, so it needs the same --var values (A01 in run 1464350058035)
+        # status resolves the manifest too, so it needs the same --var values (A01 in a dev run)
         _, board = self._cli(["status", "--room", self.room, *self.common, "--json"])
         rows = board if isinstance(board, list) else (find_key(board, "collaborators") or [])
         row = next((x for x in rows if isinstance(x, dict) and x.get("alias") == PARTNER_ALIAS), None)
@@ -450,7 +450,8 @@ def write_result(w: Any, catalog: str, room: str, results: list[StepResult]) -> 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="run_dev_cycle", description=__doc__.split("\n")[0])
-    p.add_argument("--catalog", default="hls_fde_dev")
+    p.add_argument("--catalog", required=True,
+                   help="environment catalog (required; the job passes ${var.catalog})")
     p.add_argument("--run-tag", default="local")
     p.add_argument("--sweep-hours", type=float, default=6.0)
     p.add_argument("--warehouse-id", default="",
@@ -478,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    # Serverless spark_python_task fails the task on any SystemExit, even code 0 (run 1056458548317117:
+    # Serverless spark_python_task fails the task on any SystemExit, even code 0 (a dev run:
     # all steps pass, task FAILED with "SystemExit: 0"), so exit only on failure.
     _rc = main()
     if _rc:

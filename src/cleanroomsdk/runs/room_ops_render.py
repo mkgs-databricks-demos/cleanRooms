@@ -16,7 +16,7 @@ notebook asset) is skipped and reported. Output is pure and deterministic.
 Regenerate the committed example::
 
     python -m cleanroomsdk.runs.room_ops_render -m examples/two_party_approval/cleanroom.yml \\
-        --catalog hls_fde_dev --var room_name=example -o bundles/room_ops/resources/two_party_approval.jobs.yml
+        --catalog <catalog> --var room_name=example -o bundles/room_ops/resources/two_party_approval.jobs.yml
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class RenderResult:
 
 
 def _bundle_catalog(value: str, catalog: str | None) -> str:
-    """``hls_fde_dev.study_results`` -> ``${var.catalog}.study_results`` when it uses the render catalog."""
+    """``example_dev.study_results`` -> ``${var.catalog}.study_results`` when it uses the render catalog."""
     if catalog and value.startswith(catalog + "."):
         return "${var.catalog}." + value[len(catalog) + 1:]
     return value

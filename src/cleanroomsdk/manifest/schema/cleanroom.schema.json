@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mkgs-databricks-demos/cleanRooms/schema/cleanroom.schema.json",
+  "$id": "https://github.com/matthew-gigl-db/cleanRoomsSDK/schema/cleanroom.schema.json",
   "title": "Clean Rooms SDK manifest (cleanroom.yml)",
   "description": "Single source of truth for one Databricks clean room. Cross-field rules (A03 unique aliases, A04 region count, A05 cloud match, A08 runner aliases exist, A14 UDF JAR volume is an asset) are enforced in cleanroomsdk.manifest.rules, not here. Schema 1.2 (D3/D4): clean_room.owners and approval.approvers principal lists (no groups), per-target policies, output_catalog default <room>_output (A16-A18 in rules). Schema 1.3 (R1) adds the optional data_residency block; 1.0-1.2 manifests validate unchanged and may not use it. Rule A19 checks clean_room.region against the approved-region catalogue (R7, cleanroomsdk/manifest/regions.json); A20 checks data_residency references. 1.0/1.1 manifests with owner_group still load.",
   "x-schema-version": "1.3",

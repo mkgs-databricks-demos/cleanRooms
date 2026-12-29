@@ -30,6 +30,8 @@ cd "${WORK_DIR}"
 echo "run_tests.sh: testing copy of ${REPO_ROOT} in ${WORK_DIR}"
 
 export PYTHONDONTWRITEBYTECODE=1
+# the customer-neutral guard (tests/contract/test_customer_neutral.py) scans the real repo, docs included
+export CLEANROOMSDK_SCAN_ROOT="${CLEANROOMSDK_SCAN_ROOT:-${REPO_ROOT}}"
 python -m pip install -q -e ".[dev]"
 
 TEST_DIRS=()

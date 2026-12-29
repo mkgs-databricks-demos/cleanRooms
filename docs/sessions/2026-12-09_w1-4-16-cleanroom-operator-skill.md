@@ -1,6 +1,6 @@
 # Session 16 (wave 1-4): `cleanroom-operator` Genie skill
 
-Run 118816615249171 (job 728432313155127, task w1-4_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
+Run `<run-id>` (job `<job-id>`, task w1-4_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
 
 ## Scope
 Write `skills/cleanroom-operator` (SKILL.md plus helper scripts that call only the wheel CLI; D1 approval rules; never approves) and the offline test `tests/unit/test_operator_skill.py`.

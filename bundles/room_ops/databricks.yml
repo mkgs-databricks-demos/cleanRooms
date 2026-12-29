@@ -12,9 +12,9 @@ include:
 
 variables:
   catalog:
-    description: Environment catalog (D4); FEVM dev uses hls_fde_dev
+    description: Environment catalog (D4), required on every target (no default); --var catalog=<catalog> or BUNDLE_VAR_catalog
   room_name:
-    description: Clean room name (dev integration rooms are crsdk_build_<run>, D6)
+    description: Clean room the run jobs target, required on every target (no default; dev rooms vary, so ask); --var room_name=<room> or the target's variable-overrides.json
   room_manifest:
     description: Workspace path of the room manifest; used by verify_jars_<notebook> tasks (P09 before every run)
     default: ""
@@ -29,8 +29,7 @@ targets:
     mode: development
     default: true
     variables:
-      catalog: hls_fde_dev
-      room_name: crsdk_build_example
+      # room_name has no default: --var room_name=<room> or .databricks/bundle/dev/variable-overrides.json
       run_as: ${workspace.current_user.userName}
       overlap_etag: ""   # dev may run the current notebook version; tst/prd must pin an approved etag
     run_as:

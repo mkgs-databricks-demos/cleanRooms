@@ -2,7 +2,7 @@
 
 How each step of the customer OQ protocol (rows 1–6, plus the reviewer's proposed rows A–C) is covered in the demonstration on Monday, Dec 14, 2026. Expected results are paraphrased.
 
-**Demonstration environment:** one Databricks workspace and metastore in AWS us-east-1. The partner is a same-metastore collaborator, and the customer's production rooms will be in eu-west-1. Rooms: `crsdk_demo_20261213` (primary, pre-staged with the CLI) and `crsdk_demo_20261212_spare` (hot spare, created by the `cleanroomsdk_deploy` job).
+**Demonstration environment:** one Databricks workspace and metastore in AWS us-east-1. The partner is a same-metastore collaborator, and the customer's production rooms will be in eu-west-1. Rooms: `crsdk_demo_<yyyymmdd>` (primary, pre-staged with the CLI) and `crsdk_demo_<yyyymmdd>_spare` (hot spare, created by the `cleanroomsdk_deploy` job).
 
 **Coverage values:**
 
@@ -12,7 +12,7 @@ How each step of the customer OQ protocol (rows 1–6, plus the reviewer's propo
 * **Needs second metastore:** needs a collaborator on a separate metastore (the planned test environment).
 * **Out of scope:** belongs to another qualification activity.
 
-Evidence paths are under `/Volumes/hls_fde_dev/cleanrooms/`. `runs/demo/<date>/crsdk_demo_20261213/` holds the step logs, and `crsdk_demo_20261213/evidence/<run>/` holds the evidence packs.
+Evidence paths are under `/Volumes/<catalog>/cleanrooms/`. Step logs and evidence packs are under the room-name folder.
 
 | OQ step | Expected result (paraphrased) | Coverage | How it is shown / evidence |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Evidence paths are under `/Volumes/hls_fde_dev/cleanrooms/`. `runs/demo/<date>/c
 | OQ 3.4 | Output tables cannot be modified | Pre-staged | Verify V04: a write into the output schema was rejected. |
 | OQ 3.5 | Each run creates a new output schema | Pre-staged | Verify V05: two runs wrote distinct output schemas. |
 | OQ 3.6 | With shared output on, both collaborators read the shared output schema | Pre-staged | Shared output enabled on the room; cross-party reading needs a second metastore. |
-| OQ 3.7 | Outputs copied to governed storage before expiry, with lineage | Pre-staged | Copy-out to `hls_fde_dev.study_results.overlap_counts`: 4 rows source = 4 rows target; table properties `cleanroomsdk.room`, `.etag`, `.run_id`, `.source`. |
+| OQ 3.7 | Outputs copied to governed storage before expiry, with lineage | Pre-staged | Copy-out to `<catalog>.study_results.overlap_counts`: 4 rows source = 4 rows target; table properties `cleanroomsdk.room`, `.etag`, `.run_id`, `.source`. |
 | OQ 4.1 | Packaged room created with a provider; mode cannot change | Needs second metastore | `examples/packaged_jar_provider` manifest validates on all targets. |
 | OQ 4.2 | Provider adds notebooks, JARs and data | Needs second metastore | Same example. |
 | OQ 4.3 | Consumer sees names only | Needs second metastore | |

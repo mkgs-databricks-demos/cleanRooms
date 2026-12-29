@@ -1,6 +1,6 @@
 # Session 13 (wave 1-3): Evidence pack and collaborator status board
 
-Run 118816615249171 (job 728432313155127, task w1-3_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
+Run `<run-id>` (job `<job-id>`, task w1-3_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
 
 ## Scope
 Implement evidence (every L200-E artifact, immutable per run, summary.md with hashes, system tables skipped with reason when unreadable) and the collaborator status board, plus the evidence CLI register() contract (evidence, status). No live API calls.
@@ -30,7 +30,7 @@ Implement evidence (every L200-E artifact, immutable per run, summary.md with ha
 * `bundle validate`: not applicable (no YAML touched). No live APIs called.
 
 ## Requests for other sessions
-* Session 11 / owner (normal): `manifest/loader.py` `_JSON_LITERAL` does not match integers, so `--var partner_a_workspace_id=7474657291520070` stays a string and fails schema A01. Every CLI using `--var` is affected. My CLI test injects the loaded manifest instead.
+* Session 11 / owner (normal): `manifest/loader.py` `_JSON_LITERAL` does not match integers, so `--var partner_a_workspace_id=`<workspace-id>`` stays a string and fails schema A01. Every CLI using `--var` is affected. My CLI test injects the loaded manifest instead.
 * Session 15 (verify): write `verify_report.json` to `runs/<run_id>/verify_report.json` so evidence picks it up.
 * Session 08 (CLI): call `evidence.cli.register(subparsers)`; preflight/plan should write `preflight_report.{json,md}` to `runs/<run_id>/` if they should appear in the pack.
 * Session 09 (bundle): the run-as identity needs WRITE on `evidence/` and READ on `runs/`, `plans/`, `approvals/`, plus SELECT on `system.access.clean_room_events` / `system.access.audit` (optional) and a warehouse id for the system-table extract.

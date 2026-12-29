@@ -6,7 +6,7 @@ Design a reusable Clean Rooms SDK and produce Build 0 design artifacts.
 ## Changes
 - L100 v0.1 → v0.2 (deterministic core, Genie at edges; plan/apply job replaces Build Waves).
 - L200-A…F v0.1-draft.
-- Mermaid diagrams 01–04 written; rendered to SVG + HTML (Matt approved 2026-12-07).
+- Mermaid diagrams 01–04 written; rendered to SVG + HTML (the project owner approved 2026-12-07).
 
 ## Decisions
 - No Genie Build Waves / genie_task on the critical path; all state changes are deterministic Python wheel tasks on one Lakeflow job.

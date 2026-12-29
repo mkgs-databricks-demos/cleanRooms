@@ -5,7 +5,7 @@ is idempotent: it re-reads live state first and returns ``"converged"`` when not
 so the apply executor (``room/apply.py``), the collaborator kit (session 12) and verify (session 15)
 can call them on a re-run without side effects.
 
-- Output catalog: create-once, never deleted. ``NOT_ELIGIBLE`` fails. The FEVM metastore catalog quota
+- Output catalog: create-once, never deleted. ``NOT_ELIGIBLE`` fails. The dev metastore's catalog quota
   (``Cannot create 1 Catalog(s) in Metastore ... (estimated count: 5000, limit: 5000)``, probe D4
   2026-12-09) is reported as ``skipped_quota``: recorded, not a failure. Any other error fails.
 - Grants: ``w.grants.update(securable_type="CLEAN_ROOM", ...)`` only. There is no SQL fallback:
@@ -29,7 +29,7 @@ CONVERGED = "converged"
 APPLIED = "applied"
 SKIPPED_QUOTA = "skipped_quota"
 
-# The metastore catalog-limit error seen on FEVM (D4). Matched on the message, not the error class,
+# The metastore catalog-limit error seen on the dev workspace (D4). Matched on the message, not the error class,
 # because the SDK raises a plain BadRequest for it.
 _CATALOG_QUOTA_RE = re.compile(
     r"cannot create \d+ catalog\(s\) in metastore|estimated count:\s*\d+,\s*limit:\s*\d+", re.IGNORECASE)

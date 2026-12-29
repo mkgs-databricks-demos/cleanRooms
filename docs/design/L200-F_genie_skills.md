@@ -26,7 +26,7 @@ The skills call wheel commands and explain their results. They never call clean 
 Wheel CLI (all commands), evidence pack layout (L200-E).
 
 ## Testing
-Scripted conversation tests per skill against FEVM, checking each skill calls only its allowed commands.
+Scripted conversation tests per skill against the dev workspace, checking each skill calls only its allowed commands.
 
 ## Open questions
 - Whether Genie Code will read UC Skills directly (would remove the workspace copy).

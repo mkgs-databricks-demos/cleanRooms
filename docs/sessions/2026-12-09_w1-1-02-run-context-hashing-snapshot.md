@@ -1,6 +1,6 @@
 # Session 02 (wave 1-1): Run context, hashing and live snapshot
 
-Date: 2026-12-09 · Run: 118816615249171 (job 728432313155127, task w1-1_session) · Mode: edit · Branch: `mg-clean-rooms-sdk-build`
+Date: 2026-12-09 · Run: `<run-id>` (job `<job-id>`, task w1-1_session) · Mode: edit · Branch: `mg-clean-rooms-sdk-build`
 
 ## Scope
 Implement RunContext, canonical hashing and LiveSnapshot.read() with recorded fixtures (L300 §3.1).

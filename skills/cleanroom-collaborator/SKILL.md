@@ -12,7 +12,7 @@ Creating or changing the room itself is the creator's job (`cleanroom-operator`)
 ## Inputs to collect first
 * The user's email. Ask for it, or use Genie Code's Databricks CLI tool (`databricks current-user me`, field `userName`). In a notebook or Genie Code shell the `databricks` CLI refuses non-interactive use, so do not run it there.
 * The Git folder with this repository (default `/Workspace/Users/<email>/cleanRooms`).
-* The room name and alias from the creator (for example `crsdk_demo_20261214_live` and `partner_a`), and whether this is a same-metastore test room (default: not same-metastore).
+* The room name and alias from the creator (for example `crsdk_demo_<yyyymmdd>_live` and `partner_a`), and whether this is a same-metastore test room (default: not same-metastore).
 * The collaborator manifest (`cleanroom.collaborator.yml`). For the demonstration: `examples/demo_oq/live/partner_a.live.collaborator.yml` (live) or `partner_a.rehearsal.collaborator.yml` (rehearsal). Its `room_name` must match the room, because the output catalog is named `<room_name>_<alias>_output`.
 * The user's catalog: where their table lives and where the SDK keeps run records. `${catalog}` in the manifest is filled from `--catalog`, so `${catalog}.study.reference_features` becomes `<catalog>.study.reference_features`.
 * Target: `dev` unless the user says otherwise.

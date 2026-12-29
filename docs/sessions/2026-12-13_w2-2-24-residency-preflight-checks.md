@@ -1,6 +1,6 @@
 # Session 24 (wave 2-2): Residency preflight checks
 
-Build 2 · run 598033224056625 · mode edit · branch `mg-clean-rooms-sdk-build` (HEAD 87fff24) · continuation 0 · 2026-12-13
+Build 2 · run `<run-id>` · mode edit · branch `mg-clean-rooms-sdk-build` (HEAD 87fff24) · continuation 0 · 2026-12-13
 
 ## Status: pass
 

@@ -1,7 +1,7 @@
 [project]
 name = "basic_clean_room"
 version = "0.0.1"
-authors = [{ name = "matthew.giglia@databricks.com" }]
+authors = [{ name = "Matthew Giglia" }]
 requires-python = ">=3.12,<3.13"
 # No runtime dependencies: the bundle only runs notebooks on serverless (environment version 4).
 dependencies = []

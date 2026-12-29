@@ -43,7 +43,7 @@ L200-B (plan, plan_sha256), UC volumes, manifest `approval.approvers` principal 
 
 ## Testing
 - Unit tests for each rejection reason: missing, hash mismatch, expired, unauthorized, separation of duties, destructive mismatch.
-- FEVM: full plan, approve, apply flow with two principals.
+- Dev workspace: full plan, approve, apply flow with two principals.
 
 ## Open questions
 - Whether a regulated customer needs an electronic-signature workflow (e.g. a QMS integration) on top of the file gate.

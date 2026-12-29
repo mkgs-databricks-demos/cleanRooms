@@ -18,7 +18,7 @@ Design references for this session: L200-A (Live preflight checks); L300 §5.1 (
 
 ## Known issues
 - **S2 run 5 (2026-12-09):** overwriting a JAR in place does not reset notebook approval, and a re-run with the old approved etag succeeds. P09 (JAR exists + sha256 + class-file major >= 61) must therefore be callable on its own so the run job can re-verify every JAR's sha256 immediately before each run and fail on mismatch, not just at plan time.
-- P07: the compliance profile is workspace-derived (the create request value is ignored), so P07 compares the workspace CSP with `expected_compliance_standards`. FEVM's workspace CSP is disabled (spike b); the dev example passes `expected_compliance_standards: []` (session 11), so P07 passes there. Do not special-case targets in code.
+- P07: the compliance profile is workspace-derived (the create request value is ignored), so P07 compares the workspace CSP with `expected_compliance_standards`. The dev workspace's CSP is disabled (spike b); the dev example passes `expected_compliance_standards: []` (session 11), so P07 passes there. Do not special-case targets in code.
 - **D3 (2026-12-09):** no groups. P06 checks the privileges of the manifest's principals (`owners`, from session 11's `ResolvedManifest`) instead of an owner group; principals are user emails or service principal application IDs.
 - P09 must stay importable as a standalone function: session 14 (`run-notebook`) calls it right before each run.
 - Spike (W00) findings may change field names or behavior; if `docs/research/*_sdk_spike.md` exists, it overrides the L300 where they disagree. Not yet re-verified.

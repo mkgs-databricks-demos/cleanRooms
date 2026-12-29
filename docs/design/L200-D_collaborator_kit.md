@@ -31,7 +31,7 @@ The creator's `evidence` task calls `w.clean_rooms.get` and lists assets to repo
 L200-A (manifest subset), L200-B (apply engine reused on the partner side).
 
 ## Testing
-FEVM `tst` target with a second metastore as the partner: run the kit in both modes and confirm the creator's status board reflects it.
+Dev workspace `tst` target with a second metastore as the partner: run the kit in both modes and confirm the creator's status board reflects it.
 
 ## Open questions
 - Whether partners will accept running a Databricks-authored wheel in their workspace, or need a source-only kit.

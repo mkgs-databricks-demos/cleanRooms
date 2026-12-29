@@ -71,10 +71,10 @@ tables and `source_schema` is the shared schema they sit in. For the walkthrough
 
 | Target | Mode | Workspace | Catalog.schema | Runs as | Role in demo |
 |---|---|---|---|---|---|
-| `dev` (default) | development | `fevm-hls-fde` | `hls_fde_dev.dev_<user>_clean_room_sample_data` | Current user (`${workspace.current_user.userName}`) | Development |
-| `creator` | production | `fevm-hls-fde` | `hls_fde.clean_room_sample_data` | Service principal `47c0365e-...` | Clean room creator |
-| `collab` | production | `fe-vm-mkgs-databricks-demos` | `mkgs.clean_room_sample_data` | Service principal `47c0365e-...` | Invited collaborator |
-| `collab_hls_fde` | production | `fevm-hls-fde` | `hls_fde.clean_room_sample_data` | Service principal `acf021b4-...` | Invited collaborator |
+| `dev` (default) | development | your workspace | `<catalog>.dev_<user>_clean_room_sample_data` | Current user (`${workspace.current_user.userName}`) | Development |
+| `creator` | production | your workspace | `<catalog>.clean_room_sample_data` | Service principal `<service-principal-application-id>` | Clean room creator |
+| `collab` | production | partner workspace | `<catalog>.clean_room_sample_data` | Service principal `<service-principal-application-id>` | Invited collaborator |
+| `collab_same_metastore` | production | your workspace | `<catalog>.clean_room_sample_data` | Service principal `<service-principal-application-id>` | Invited collaborator (same metastore) |
 
 In `dev`, development mode prefixes resource names with `[dev <user>]` and the schema with `dev_<user>_`. The
 dashboard uses viewer credentials (`dashboard_embed_credentials: false`). The production targets embed the owner's
@@ -84,27 +84,95 @@ credentials, grant `account users` `CAN_READ` on the dashboard, and use `[creato
 
 | Variable | Default | Notes |
 |---|---|---|
-| `catalog` | none | Set per target |
+| `catalog` | none (required) | Pass `--var catalog=<catalog>` or set `BUNDLE_VAR_catalog` |
 | `schema` | `clean_room_sample_data` | |
 | `run_as_user` | none | User email or service principal application ID for job `run_as`, grants and permissions. `dev` uses the deploying user |
-| `higher_level_service_principal` | `""` | Service principal application ID, set per production target and used as `run_as_user` |
+| `higher_level_service_principal` | `""` | Service principal application ID; creator/collab targets must pass `--var higher_level_service_principal=<service-principal-application-id>` |
 | `serverless_environment_version` | `4` | Serverless environment for notebook tasks |
 | `dashboard_embed_credentials` | `false` | `true` = owner credentials, `false` = viewer credentials |
+
+### Example deploy
+
+```bash
+databricks bundle deploy -t creator --var catalog=<catalog> --var higher_level_service_principal=<service-principal-application-id>
+```
+
+### Variable override files (Deployments panel)
+
+The workspace **Deployments** panel can't pass `--var`. Without a value for `catalog` it shows "Could not generate
+bundle summary" with `no value assigned to required variable catalog`. Put the values in one file per target:
+
+```
+basic_clean_room/.databricks/bundle/<target>/variable-overrides.json
+```
+
+```json
+{
+  "catalog": "<catalog>",
+  "higher_level_service_principal": "<service-principal-application-id>"
+}
+```
+
+* `dev` needs only `catalog`. `creator`, `collab` and `collab_same_metastore` need both values.
+* `.databricks/` is git-ignored (`basic_clean_room/.gitignore`), so your values stay out of the repo. Don't commit them.
+* A value passed with `--var` or `BUNDLE_VAR_<name>` overrides the file.
+* The file sits in the workspace copy of the bundle. Each user who deploys from their own Git folder needs their own.
+
+#### Ask Genie Code to create them
+
+Open this folder in the workspace, open Genie Code and ask, for example:
+
+> Create the variable override files for the basic_clean_room bundle for the `creator` target.
+
+Genie Code asks these questions. Answer with values from your own workspace:
+
+| Genie Code asks | Needed for | Where the answer comes from |
+|---|---|---|
+| Which target: `dev`, `creator`, `collab`, `collab_same_metastore` or a custom one? | all | Your role in the demo (table above); `collab` is deployed in the partner workspace |
+| Which catalog? | all | An existing catalog where you have `USE CATALOG` and `CREATE SCHEMA` |
+| Which service principal should the job run as? | every target except `dev` | Application ID of an active service principal you have the Service Principal User role on |
+| For `creator` / `collab`: do `/Workspace/creator` or `/Workspace/collab` exist, with read/write for that service principal? | `creator`, `collab` | If not, create them first (Prerequisites) |
+
+Instructions for Genie Code (and anyone doing this by hand):
+
+1. Read `databricks.yml` and list the targets and the variables that have no default (`catalog`) or an empty
+   default the target needs (`higher_level_service_principal` for every target except `dev`).
+2. Ask the user for each value. Don't guess, and don't reuse values from another workspace or customer. Suggest
+   candidates only from the user's own workspace: catalogs where the user has `USE CATALOG` and `CREATE SCHEMA`,
+   and active service principals the user can deploy as (Service Principal User role).
+3. Create `basic_clean_room/.databricks/bundle/<target>/variable-overrides.json` with exactly those keys, as in the
+   example above. Don't put the values in `databricks.yml`, the README or any other tracked file.
+4. Confirm the file is git-ignored (`git check-ignore`), then run
+   `databricks bundle validate --strict --target <target>` from `basic_clean_room/`. It should end with
+   `Validation OK!`.
+5. Tell the user they can deploy from the **Deployments** panel. Deploying a production target is the user's
+   decision: don't deploy on their behalf unless they ask.
+
+### Custom target
+
+To add another environment or role, copy the closest target in `databricks.yml` (`creator` or
+`collab_same_metastore`) under a new name, keep `mode: production`, and point `workspace.root_path` at a folder the
+service principal can read. Then create `basic_clean_room/.databricks/bundle/<new target>/variable-overrides.json`
+with `catalog` and `higher_level_service_principal` and validate with `-t <new target>`. Keep values in the override
+file, not in the target. To deploy to another workspace, deploy from that workspace or pass a CLI profile
+(`-p <profile>`) rather than committing a `workspace.host`.
 
 ## Prerequisites
 
 * Unity Catalog, serverless compute and Clean Rooms enabled in the workspace(s).
 * The `run_as_user` needs `USE CATALOG` and `CREATE SCHEMA` on the target catalog.
 * `creator` and `collab` targets deploy to `/Workspace/creator/...` and `/Workspace/collab/...`. Create those folders
-  first and give the run-as principal read/write access. `collab_hls_fde` deploys to `/Workspace/.bundle/...`.
+  first and give the run-as principal read/write access. `collab_same_metastore` deploys to `/Workspace/.bundle/...`.
 * For production targets, create the service principal and set `higher_level_service_principal` to its application
   ID. To run as a user instead, switch the commented `user_name` lines in `databricks.yml`.
 * Creating a clean room requires the `CREATE CLEAN ROOM` privilege on the metastore.
 
 ## How to run the demo
 
-1. **Deploy.** In the workspace, open the **Deployments** panel, pick a target and click **Deploy**. From a
-   terminal: `databricks bundle deploy --target <target>`.
+1. **Deploy.** In the workspace, create the [variable override file](#variable-override-files-deployments-panel)
+   for your target, then open the **Deployments** panel, pick the target and click **Deploy**. From a terminal:
+   `databricks bundle deploy --target <target> --var catalog=<catalog>` (plus
+   `--var higher_level_service_principal=...` for production targets).
 2. **Generate the data.** Run the `Basic Clean Room - Generate Sample Data` job from the **Deployments** panel, or
    `databricks bundle run generate_clean_room_sample_data --target <target>`. Then open the dashboard to check the data.
 3. **Create the clean room (creator workspace).** In **Catalog > Clean Rooms**, create a clean room and invite the
@@ -133,8 +201,9 @@ The dashboard definition lives only in `resources/healthcare_visits.dashboard.ym
 ## Known limitations
 
 * The bundle does not create the clean room or add assets to it. Use the Clean Rooms UI or `cleanroomsdk`.
-* Workspace hosts, catalogs and service principal IDs are set per target in `databricks.yml`. Bundle `workspace.host`
-  can't come from a variable, so to use another workspace, add or edit a target.
+* `databricks.yml` sets no workspace host, catalog or service principal. The host comes from your CLI profile,
+  `DATABRICKS_HOST` or the workspace you deploy from; the catalog and service principal come from `--var`,
+  `BUNDLE_VAR_<name>` or the variable override files.
 * After you change a clean room notebook, add it to the clean room again. Clean rooms keep their own copy of a
   notebook.
 

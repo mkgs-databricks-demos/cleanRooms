@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LIVE = ROOT / "examples" / "demo_oq" / "live"
 SEED = ROOT / "examples" / "demo_oq" / "seed" / "partner_a_seed.sql"
 FILES = {
-    "partner_a.rehearsal.collaborator.yml": "crsdk_demo_20261213_live",
-    "partner_a.live.collaborator.yml": "crsdk_demo_20261214_live",
+    "partner_a.rehearsal.collaborator.yml": "crsdk_demo_rehearsal_live",
+    "partner_a.live.collaborator.yml": "crsdk_demo_live",
 }
 
 

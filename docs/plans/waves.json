@@ -4,8 +4,8 @@
   "workflow": {
     "mode": "git"
   },
-  "repo_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms",
-  "bundle_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms",
+  "repo_root": "/Workspace/Users/<user-email>/cleanRooms",
+  "bundle_root": "/Workspace/Users/<user-email>/cleanRooms",
   "branch": "mg-clean-rooms-sdk-build",
   "bundle_target": "dev",
   "status_dir": ".build-status",
@@ -24,9 +24,9 @@
   "runtime_targets": {
     "integration_dev": {
       "type": "job",
-      "name": "[dev matthew_giglia] cleanroomsdk integration dev",
+      "name": "[dev <user>] cleanroomsdk integration dev",
       "resource_key": "cleanroomsdk_integration_dev",
-      "bundle_root": "/Workspace/Users/matthew.giglia@databricks.com/cleanRooms/bundles/room_infra",
+      "bundle_root": "/Workspace/Users/<user-email>/cleanRooms/bundles/room_infra",
       "bundle_target": "dev",
       "deploy_commands": [
         "bundle deploy --target dev",
@@ -73,7 +73,7 @@
           "session_id": "11",
           "title": "Manifest schema 1.2: principals, approvers and outputs",
           "plan_file": "11_manifest_schema_1_2_principals_and_outputs.md",
-          "scope": "Schema 1.2 for D3/D4: owners and approval.approvers principal lists (no groups), output_catalog default <room>_output, copy_outputs_to as catalog.schema, rules A16-A18, collaborator manifest subset; make examples/two_party_approval runnable on FEVM dev (self-invite vars, analyses/overlap.ipynb, partner kit manifest). Keep A01-A15.",
+          "scope": "Schema 1.2 for D3/D4: owners and approval.approvers principal lists (no groups), output_catalog default <room>_output, copy_outputs_to as catalog.schema, rules A16-A18, collaborator manifest subset; make examples/two_party_approval runnable on the dev workspace (self-invite vars, analyses/overlap.ipynb, partner kit manifest). Keep A01-A15.",
           "mode": "edit",
           "owned_paths": [
             "src/cleanroomsdk/manifest/schema/**",
@@ -98,9 +98,9 @@
       "manual_prereqs": [
         {
           "session_id": "P1",
-          "title": "FEVM dev setup",
-          "plan_file": "P1_fevm_dev_setup.md",
-          "done_when": "docs/research/fevm_dev_setup_report.md exists on the branch"
+          "title": "Dev setup",
+          "plan_file": "P1_dev_setup.md",
+          "done_when": "docs/research/dev_setup_report.md exists on the branch"
         }
       ],
       "gate": [
@@ -188,7 +188,7 @@
       "manual_prereqs": [
         {
           "session_id": "P2",
-          "title": "S2 SDK spike run on FEVM (W00)",
+          "title": "S2 SDK spike run on the dev workspace (W00)",
           "plan_file": "P2_sdk_spike.md",
           "done_when": "a file matching docs/research/*_sdk_spike.md exists on the branch"
         }
@@ -224,7 +224,7 @@
           "session_id": "14",
           "title": "Copy-out and the room operations bundle",
           "plan_file": "14_copy_out_and_room_ops_bundle.md",
-          "scope": "Implement copy-out (skipped, exit 0, on the FEVM catalog-quota error) and run-notebook (clean_rooms_notebook_task, pinned etag, P09 re-check), the runs CLI register() contract, and Bundle 2 bundles/room_ops rendered from manifest jobs[] (L300 \u00a75). No live API calls.",
+          "scope": "Implement copy-out (skipped, exit 0, on the dev metastore's catalog-quota error) and run-notebook (clean_rooms_notebook_task, pinned etag, P09 re-check), the runs CLI register() contract, and Bundle 2 bundles/room_ops rendered from manifest jobs[] (L300 \u00a75). No live API calls.",
           "mode": "edit",
           "owned_paths": [
             "src/cleanroomsdk/runs/**",
@@ -613,8 +613,8 @@
           "authorizations": [
             {
               "action": "jobs.run_now",
-              "target": "629657313816355 ([dev matthew_giglia] cleanroomsdk deploy), only with manifest=/Workspace/Users/matthew.giglia@databricks.com/cleanRooms/examples/demo_oq/cleanroom.yml, target=dev, catalog=hls_fde_dev, allow_destructive=false, and vars room_name=crsdk_build_deploy_<this build job run id> plus the same-metastore partner_a vars of deploy run 44935782482713; never a crsdk_demo_* room name",
-              "reason": "Plan 27 step 2: prove all 8 deploy-job tasks pass with examples/demo_oq. Owner approval 2026-12-13 after run 598033224056625 blocked on it."
+              "target": "<job-id> ([dev <user>] cleanroomsdk deploy), only with manifest=/Workspace/Users/<user-email>/cleanRooms/examples/demo_oq/cleanroom.yml, target=dev, catalog=<catalog>, allow_destructive=false, and vars room_name=crsdk_build_deploy_<this build job run id> plus the same-metastore partner_a vars of deploy run <run-id>; never a crsdk_demo_* room name",
+              "reason": "Plan 27 step 2: prove all 8 deploy-job tasks pass with examples/demo_oq. Owner approval 2026-12-13 after run <run-id> blocked on it."
             },
             {
               "action": "jobs.run_now",

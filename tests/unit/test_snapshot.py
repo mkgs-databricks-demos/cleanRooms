@@ -163,13 +163,13 @@ def test_run_id_format_and_paths():
     assert rid == "20261209T101500Z-1a2b3c" and is_run_id(rid)
     assert is_run_id(new_run_id())
     made = []
-    ctx = RunContext(target="dev", catalog="hls_fde_dev", room="study_xyz", run_id=rid,
+    ctx = RunContext(target="dev", catalog="example_dev", room="study_xyz", run_id=rid,
                      client_factory=lambda: made.append(1) or "client")
-    root = "/Volumes/hls_fde_dev/cleanrooms/study_xyz"
+    root = "/Volumes/example_dev/cleanrooms/study_xyz"
     assert ctx.room_root == root
     assert ctx.run_dir == f"{root}/runs/{rid}"
     assert ctx.plans_path("p1") == f"{root}/plans/p1"
-    assert ctx.approvals_path("p1") == "/Volumes/hls_fde_dev/cleanrooms/approvals/study_xyz/p1"
+    assert ctx.approvals_path("p1") == "/Volumes/example_dev/cleanrooms/approvals/study_xyz/p1"
     assert ctx.evidence_path() == f"{root}/evidence/{rid}"
     assert ctx.kits_path("partner_a") == f"{root}/kits/partner_a"
     assert made == []  # client is lazy
@@ -196,7 +196,7 @@ def test_empty_active_room_strips_volatile_fields_and_keeps_creator():
         assert volatile not in snap.room
     remote = snap.room["remote_detailed_info"]
     assert remote["creator"]["collaborator_alias"] == "creator"
-    assert remote["central_clean_room_id"] == "8da55ffb-a9e5-4e8d-af68-b4297cc7bdfd"
+    assert remote["central_clean_room_id"] == "0f7e1c2a-3b4d-4e5f-8a9b-c0d1e2f3a4b6"
     assert [c["collaborator_alias"] for c in remote["collaborators"]] == ["creator", "partner_self"]
     assert snap.assets == snap.rules == snap.grants == [] and snap.output_catalog is None
 
@@ -209,7 +209,7 @@ def test_full_room_normalization():
     nb = snap.assets[0]["notebook"]
     assert nb["etag"].startswith("9937883a") and nb["runner_collaborator_aliases"] == ["creator", "partner_self"]
     assert snap.assets[0]["status"] == "ACTIVE"
-    assert snap.assets[1]["table_local_details"]["local_name"] == "hls_fde_dev.study.members"
+    assert snap.assets[1]["table_local_details"]["local_name"] == "example_dev.study.members"
     assert len(snap.rules) == 1 and "created_at" not in snap.rules[0]
     assert snap.grants == [
         {"principal": "account users", "privileges": ["BROWSE"]},

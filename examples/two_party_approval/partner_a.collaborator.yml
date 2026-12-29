@@ -1,5 +1,5 @@
 # Collaborator kit manifest for partner_a (L200-D subset, schema src/cleanroomsdk/manifest/schema/cleanroom.collaborator.schema.json)
-# The partner contributes one table and grants its runner. On FEVM dev the partner is a same-metastore
+# The partner contributes one table and grants its runner. On a dev workspace the partner is a same-metastore
 # self-invite, so ${catalog} is the creator's catalog and the partner-side room is <room_name>_partner_a.
 # In the room the table appears as partner_a.study.reference_features (the alias is the in-room catalog).
 # Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-09

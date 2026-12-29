@@ -1,10 +1,10 @@
 # Session 22 (wave 2-1): study_results provisioning and platform default auto-approval rules
 
-Build 2 · run 430887185384271 · mode edit · branch mg-clean-rooms-sdk-build · 2026-12-12
+Build 2 · run `<run-id>` · mode edit · branch mg-clean-rooms-sdk-build · 2026-12-12
 
 ## Problems
 
-* P1-4: copy-out relied on a hand-made `<catalog>.study_results` schema.
+* P1-4: copy-out relied on a hand-made ``<catalog>`.study_results` schema.
 * Wave 2-0: every new room gets a platform default auto-approval rule (one per side of a self-invite), which plans reported only as a generic `unmanaged_auto_approval_rule`.
 * Session 21 needs a job parameter for the evidence warehouse.
 
@@ -13,7 +13,7 @@ Build 2 · run 430887185384271 · mode edit · branch mg-clean-rooms-sdk-build �
 * `src/cleanroomsdk/room/default_rules.py` (new, pure): `classify_rule` / `classify_rules` mark an undeclared live rule `platform_default` when it has the default shape. That means author and runner aliases are both room collaborators and differ, there is no `author_scope`, and the rule owner (when reported) is the runner. When both times are known, the rule must also be created within `DEFAULT_WINDOW_MS` (60 s) of the room (`basis: shape+timing`). Otherwise the rule is `undeclared`, with the reason. Also: `warning_for`, `removal_warning` / `REMOVAL_STEPS` (manual, approved removal via `databricks clean-room-auto-approval-rules delete <room> <rule_id>`), `summary_section` (Markdown for the evidence `summary.md`) and `collaborator_aliases(room)`.
 * `src/cleanroomsdk/room/diff.py`: `diff_rules` classifies undeclared rules. Warnings are `unmanaged_auto_approval_rule (platform_default): ...` first, then `unmanaged_auto_approval_rule (undeclared): ...`, then one `auto_approval_rule_removal: ...` note. Nothing is ever deleted (D8), and rule warnings do not feed `plan_sha256`. `UNMANAGED_RULE_WARNING` now comes from `default_rules`.
 * `bundles/room_infra/resources/storage.yml`: new schema resource `study_results` (`${var.catalog}` / `${var.study_results_schema}`).
-* `bundles/room_infra/databricks.yml`: new variables `study_results_schema` (default `study_results`) and `evidence_warehouse_id` (default empty; dev = `24087b85239cacac`, which I confirmed exists via the SQL Warehouses API as Serverless Starter Warehouse).
+* `bundles/room_infra/databricks.yml`: new variables `study_results_schema` (default `study_results`) and `evidence_warehouse_id` (default empty; dev = ``<warehouse-id>``, which I confirmed exists via the SQL Warehouses API as Serverless Starter Warehouse).
 * `bundles/room_infra/resources/cleanroomsdk_integration_dev.job.yml`: new job parameters `warehouse_id` (passed as `--warehouse-id`) and `copy_out_to` (`${resources.schemas.study_results.catalog_name}.${resources.schemas.study_results.name}`).
 * `tests/unit/test_default_rules.py` (new): classification on recorded rule lists (shape+timing, shape only, late rule, ISO times, five non-default shapes), ordering, `summary_section`, and plan warnings / `plan.md`.
 
@@ -22,7 +22,7 @@ Build 2 · run 430887185384271 · mode edit · branch mg-clean-rooms-sdk-build �
 * Plan says the owner can switch the schema off with a variable. Bundles cannot make a resource conditional on a variable, so the schema is always provisioned and only its name is a variable. Opting out means removing the block in a target-specific copy (noted in `storage.yml`).
 * `LiveSnapshot` (session 02, not mine) drops `created_at` from rooms and rules, so the plan classifies by shape only. The evidence pack holds raw payloads and can use shape+timing.
 * Warnings keep the D8 prefix so `test_diff.py::test_undeclared_rule_is_warned_not_deleted` and the demo runbook term still match.
-* In development mode the provisioned schema name is prefixed (`dev_<user>_study_results`), while `run_dev_cycle.py` still copies to `<catalog>.study_results`. The `copy_out_to` parameter exposes the bundle-managed name, but nothing consumes it yet (see requests).
+* In development mode the provisioned schema name is prefixed (`dev_<user>_study_results`), while `run_dev_cycle.py` still copies to ``<catalog>`.study_results`. The `copy_out_to` parameter exposes the bundle-managed name, but nothing consumes it yet (see requests).
 
 ## Checks
 
@@ -34,14 +34,14 @@ Build 2 · run 430887185384271 · mode edit · branch mg-clean-rooms-sdk-build �
 ## Requests
 
 * Session 25 (`src/cleanroomsdk/evidence/pack.py`): add `default_rules.summary_section(default_rules.classify_rules(rules, aliases=default_rules.collaborator_aliases(room_raw), room_created_at=room_raw.get('created_at')))` to `render_summary` (rules are already read in `collect_artifacts`). Until then, the evidence shows the classification only in `plan.md` / `plan.json`.
-* Session 27: pass `--copy-out-to {{job.parameters.copy_out_to}}` from the integration job once `run_dev_cycle.py` accepts it, and make copy-out use it instead of `<catalog>.study_results`. The deploy job and `bundles/room_ops` should also take the target from `${resources.schemas.study_results.*}`.
+* Session 27: pass `--copy-out-to {{job.parameters.copy_out_to}}` from the integration job once `run_dev_cycle.py` accepts it, and make copy-out use it instead of ``<catalog>`.study_results`. The deploy job and `bundles/room_ops` should also take the target from `${resources.schemas.study_results.*}`.
 * Owner: add the `REMOVAL_STEPS` text to the operator runbook (`docs/demo/RUNBOOK.md` OQ 2.7 / L300). Optionally, have `LiveSnapshot` keep rule and room `created_at` outside the hashed snapshot so plans can use shape+timing.
 
 ## Files modified
 
 `src/cleanroomsdk/room/default_rules.py`, `src/cleanroomsdk/room/diff.py`, `tests/unit/test_default_rules.py`, `bundles/room_infra/databricks.yml`, `bundles/room_infra/resources/storage.yml`, `bundles/room_infra/resources/cleanroomsdk_integration_dev.job.yml`. Nothing deployed (edit mode); the schema resource exists after the next deploy (wave 2-4).
 
-## Re-validation in run 859924645062431 (already completed)
+## Re-validation in run `<run-id>` (already completed)
 
 The owner's fresh run of wave 2-1 (after fix bfde2d4) ran this session again. The session 22 work was already committed in the wave commit bf50cbb (`wave(2-1): 21, 22`). `git status` shows no uncommitted changes in this session's owned paths; the only uncommitted files belong to session 23. Nothing was edited in this run.
 
@@ -52,7 +52,7 @@ The owner's fresh run of wave 2-1 (after fix bfde2d4) ran this session again. Th
 
 The requests above to sessions 25 and 27 and to the owner still stand.
 
-## Re-validation in run 598033224056625 (already completed, 2026-12-13)
+## Re-validation in run `<run-id>` (already completed, 2026-12-13)
 
 The monitor's fresh run of wave 2-1 (after fix cf72a5c) ran this session again. The session 22 work is still the code committed in bf50cbb. HEAD is cf72a5c. `git status` shows no uncommitted changes in this session's owned paths; the only uncommitted files belong to session 23 (manifest files, `regions.json`, `regions.py`, `tests/unit/test_manifest_1_3.py`). Nothing was edited in this run.
 

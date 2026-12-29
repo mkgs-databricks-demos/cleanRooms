@@ -22,7 +22,7 @@ def test_dry_run_lists_steps_0_to_8_in_order(capsys, monkeypatch):
         raise AssertionError("dry run must not create a WorkspaceClient")
 
     monkeypatch.setattr("databricks.sdk.WorkspaceClient", no_client, raising=False)
-    assert cycle.main(["--dry-run", "--run-tag", "123", "--catalog", "hls_fde_dev"]) == 0
+    assert cycle.main(["--dry-run", "--run-tag", "123", "--catalog", "example_dev"]) == 0
     doc = json.loads(capsys.readouterr().out)
     assert doc["dry_run"] is True and doc["room"] == "crsdk_build_123"
     assert [s["step"] for s in doc["steps"]] == list(range(9))
@@ -30,10 +30,11 @@ def test_dry_run_lists_steps_0_to_8_in_order(capsys, monkeypatch):
 
 
 def test_dry_run_step_7_passes_warehouse_id(capsys):
-    assert cycle.main(["--dry-run", "--run-tag", "1", "--warehouse-id", "24087b85239cacac"]) == 0
+    assert cycle.main(["--dry-run", "--run-tag", "1", "--catalog", "example_dev",
+                       "--warehouse-id", "0000aaaa0000aaaa"]) == 0
     doc = json.loads(capsys.readouterr().out)
-    assert doc["warehouse_id"] == "24087b85239cacac"
-    assert "--warehouse-id 24087b85239cacac" in doc["steps"][7]["commands"][0]
+    assert doc["warehouse_id"] == "0000aaaa0000aaaa"
+    assert "--warehouse-id 0000aaaa0000aaaa" in doc["steps"][7]["commands"][0]
 
 
 def test_system_table_artifacts_and_missing():

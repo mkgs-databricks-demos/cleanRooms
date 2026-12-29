@@ -1,12 +1,12 @@
-# Session 23 (wave 2-1): re-validation in run 598033224056625
+# Session 23 (wave 2-1): re-validation in run `<run-id>`
 
-Build 2 · run 598033224056625 · mode edit · branch `mg-clean-rooms-sdk-build` · continuation 0 · 2026-12-13
+Build 2 · run `<run-id>` · mode edit · branch `mg-clean-rooms-sdk-build` · continuation 0 · 2026-12-13
 
-Earlier work: [2026-12-12_w2-1-23-manifest-schema-1-3-residency.md](2026-12-12_w2-1-23-manifest-schema-1-3-residency.md) (runs 430887185384271 and 859924645062431).
+Earlier work: [2026-12-12_w2-1-23-manifest-schema-1-3-residency.md](2026-12-12_w2-1-23-manifest-schema-1-3-residency.md) (runs `<run-id>` and `<run-id>`).
 
 ## Status: pass (already completed; re-validated)
 
-The 7 session 23 files from run 430887185384271 are still uncommitted in `owned_paths`. This run inherited them unchanged and made no code edits:
+The 7 session 23 files from run `<run-id>` are still uncommitted in `owned_paths`. This run inherited them unchanged and made no code edits:
 
 * `src/cleanroomsdk/manifest/schema/cleanroom.schema.json`
 * `src/cleanroomsdk/manifest/model.py`
@@ -17,8 +17,8 @@ The 7 session 23 files from run 430887185384271 are still uncommitted in `owned_
 * `tests/unit/test_manifest_1_3.py` (new)
 
 Two things blocked the earlier runs. Both are now resolved on the branch:
-* Run 430887185384271: `tests/unit/test_schema.py` pinned schema 1.2. Owner commit bfde2d4 fixed it.
-* Run 859924645062431: `test_kit.py::test_packaged_bundle_matches_repo_bundle` saw the gitignored `bundles/collaborator_kit/.databricks/` cache. Commit cf72a5c fixed it, and the wave 2-1 sync pulled that commit at the start of this run.
+* Run `<run-id>`: `tests/unit/test_schema.py` pinned schema 1.2. Owner commit bfde2d4 fixed it.
+* Run `<run-id>`: `test_kit.py::test_packaged_bundle_matches_repo_bundle` saw the gitignored `bundles/collaborator_kit/.databricks/` cache. Commit cf72a5c fixed it, and the wave 2-1 sync pulled that commit at the start of this run.
 
 ## Checks (run in this session)
 

@@ -17,7 +17,7 @@ TWO_PARTY_VARS = {
     "runner_principal": OWNER,
     "reviewer_principal": OWNER,
     "browser_principal": OWNER,
-    "partner_a_global_metastore_id": "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d",
+    "partner_a_global_metastore_id": "aws:us-east-1:33333333-3333-3333-3333-333333333333",
     "partner_a_email": OWNER,
 }
 
@@ -262,9 +262,9 @@ COLLAB = EX / "two_party_approval" / "partner_a.collaborator.yml"
 
 def test_collaborator_manifest_loads():
     c = load_collaborator_manifest(COLLAB, {"room_name": "study_xyz", "partner_a_principal": "p@example.com"},
-                                   catalog="hls_fde_dev")
+                                   catalog="example_dev")
     assert (c.room_name, c.alias, c.schema_version) == ("study_xyz", "partner_a", "1.2")
-    assert [a.local_name for a in c.assets] == ["hls_fde_dev.study.reference_features"]
+    assert [a.local_name for a in c.assets] == ["example_dev.study.reference_features"]
     assert c.grants[0].principal == "p@example.com" and c.grants[0].privileges == ("EXECUTE CLEAN ROOM TASK",)
     assert c.output_catalog == "study_xyz_partner_a_output"
     assert len(c.sha256) == 64
