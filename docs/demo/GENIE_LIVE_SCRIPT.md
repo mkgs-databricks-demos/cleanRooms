@@ -5,7 +5,7 @@ The same demonstration as [LIVE_SCRIPT.md](LIVE_SCRIPT.md), but each person type
 * **Creator (C)** uses the `cleanroom-operator` skill from this repository ([skills/cleanroom-operator/SKILL.md](../../skills/cleanroom-operator/SKILL.md)): it may only run `cleanroomsdk` commands, explains plans and exit codes, and never approves on anyone's behalf.
 * **Collaborator (P)** uses the draft `cleanroom-collaborator` skill ([skills/cleanroom-collaborator/SKILL.md](../../skills/cleanroom-collaborator/SKILL.md)): only the partner-side commands (`collaborator preflight`, `plan`, `apply`, `review`, `run-notebook`, `copy-out`), the seed SQL and read-only queries on its own run outputs; it records a review decision only when the user states it for one exact asset and etag. The operator skill is turned off on this side because it limits partner commands to "explain only". Each partner request still names the exact command as a hint.
 * `skills/cleanroomsdk-builder` is a build-time skill ("Not for operating clean rooms"); it is not used here.
-* Live room: `crsdk_demo_20261214_live`. Rehearsal and fallback room: `crsdk_demo_20261213_live`.
+* Live room: `crsdk_demo_<yyyymmdd>_live` (live). Rehearsal and fallback room: `crsdk_demo_<yyyymmdd>_live` (rehearsal).
 * Every step has a **fallback**: the matching copy block in [LIVE_SCRIPT.md](LIVE_SCRIPT.md). If Genie Code is slow or does something unexpected, say so, paste the block in a terminal and move on.
 
 ## Why use this version, and what it costs
@@ -36,11 +36,11 @@ The same demonstration as [LIVE_SCRIPT.md](LIVE_SCRIPT.md), but each person type
 Use the cleanroom-collaborator skill. I'm the partner (collaborator alias partner_a) in a Databricks clean room. Please set up the Clean Rooms SDK for me:
 1. My email is <my email>. Install the SDK from my Git folder: pip install /Workspace/Users/<my email>/cleanRooms
 2. Confirm with: cleanroomsdk --version
-3. Remember these values for this chat: room crsdk_demo_20261214_live, alias partner_a, catalog <your_catalog>, target dev, not same-metastore, manifest /Workspace/Users/<my email>/cleanRooms/examples/demo_oq/live/partner_a.live.collaborator.yml
+3. Remember these values for this chat: room crsdk_demo_<yyyymmdd>_live, alias partner_a, catalog <your_catalog>, target dev, not same-metastore, manifest /Workspace/Users/<my email>/cleanRooms/examples/demo_oq/live/partner_a.live.collaborator.yml
 Show me the commands you run. Don't run anything else yet.
 ```
 
-Replace `<my email>` too. **Expect:** Genie Code installs the package and prints `cleanroomsdk 0.1.0.dev0`, then restates the values. For the rehearsal, say room `crsdk_demo_20261213_live` and manifest `partner_a.rehearsal.collaborator.yml`.
+Replace `<my email>` too. **Expect:** Genie Code installs the package and prints `cleanroomsdk 0.1.0.dev0`, then restates the values. For the rehearsal, say room `crsdk_demo_<yyyymmdd>_live` (rehearsal) and manifest `partner_a.rehearsal.collaborator.yml`.
 
 ## Setup: Creator
 
@@ -51,8 +51,8 @@ Replace `<my email>` too. **Expect:** Genie Code installs the package and prints
 ```text
 Use the cleanroom-operator skill. I'm the creator of a new clean room. Set up for this chat:
 1. Install the SDK from my Git folder: pip install /Workspace/Users/<my email>/cleanRooms, then run cleanroomsdk --version.
-2. Manifest: /Workspace/Users/<my email>/cleanRooms/examples/demo_oq/cleanroom.yml, target dev, catalog hls_fde_dev.
-3. Variables: room_name=crsdk_demo_20261214_live, regulated=false, expected_compliance_standards=[], and owner_principal, approver_principal, runner_principal, reviewer_principal and browser_principal all set to my email.
+2. Manifest: /Workspace/Users/<my email>/cleanRooms/examples/demo_oq/cleanroom.yml, target dev, catalog <your_catalog>.
+3. Variables: room_name=crsdk_demo_<yyyymmdd>_live, regulated=false, expected_compliance_standards=[], and owner_principal, approver_principal, runner_principal, reviewer_principal and browser_principal all set to my email.
 4. The partner's Clean Room sharing identifier is <sharing identifier>. It is <cloud>:<region>:<metastore uuid>:<workspace id>:<email>. Set partner_a_global_metastore_id to the first three parts (cloud:region:uuid), partner_a_workspace_id to the fourth and partner_a_email to the fifth.
 Show me the values you will use. Don't run any other command yet.
 ```
@@ -217,7 +217,7 @@ Take the schema name from the run in the room's run history. **Expect:** 4 rows,
 **Ask (C), right after the partner's run finishes:**
 
 ```text
-Build the evidence pack for this room with the plan id from earlier and the warehouse 24087b85239cacac, then summarize its summary.md. It can take several minutes.
+Build the evidence pack for this room with the plan id from earlier and the warehouse <warehouse-id>, then summarize its summary.md. It can take several minutes.
 ```
 
 **While it runs (C):** Catalog Explorer > the room > **Runs**: `overlap`, run by `partner_a`, SUCCESS (and `cohort_stats` if step 8b ran; JAR analysis runs are not in the audit events table). Then run the events query from LIVE_SCRIPT step 9 in the SQL editor (tab C-5b). The skill only runs SDK commands, so the audit query stays in the SQL editor.
@@ -244,7 +244,7 @@ Build the evidence pack for this room with the plan id from earlier and the ware
 ## Not verified yet
 
 * The SDK commands themselves are verified: every creator command in LIVE_SCRIPT ran on 2026-12-13 through a Genie Code session's serverless shell against the rehearsal room (install, validate, preflight, plan, apply, re-plan, status, the refused run, evidence).
-* Not yet run: these requests with the `cleanroom-operator` skill registered, end to end. Genie Code's wording, command order and confirmation prompts can differ between runs. Rehearse steps 1-5 and 7 against `crsdk_demo_20261213_live` before the call. Its plan was a no-op until 2026-12-14; with the JAR analysis in the manifest, it now adds `cohort_stats` (1 action, nothing destructive).
+* Not yet run: these requests with the `cleanroom-operator` skill registered, end to end. Genie Code's wording, command order and confirmation prompts can differ between runs. Rehearse steps 1-5 and 7 against the rehearsal room before the call. Its plan was a no-op until 2026-12-14; with the JAR analysis in the manifest, it now adds `cohort_stats` (1 action, nothing destructive).
 * Step 8b (the `cohort_stats` JAR analysis, added 2026-12-14) has not run in any room yet; see LIVE_SCRIPT "Not verified yet".
-* Run on the second metastore on 2026-12-13 (Anna, Genie Code with `cleanroom-collaborator`): the partner requests in steps 6 and 8 matched; `jar_greet` failed because the parameter was left out (now part of the request above). The `cleanroom-collaborator` skill is a draft for Build 3 plan 37 (which will move it to `skills/templates/` and publish it); its offline checks are in `tests/unit/test_collaborator_skill.py`.
+* Run on the second metastore (the second-metastore tester, Genie Code with `cleanroom-collaborator`): the partner requests in steps 6 and 8 matched; `jar_greet` failed because the parameter was left out (now part of the request above). The `cleanroom-collaborator` skill is a draft for Build 3 plan 37 (which will move it to `skills/templates/` and publish it); its offline checks are in `tests/unit/test_collaborator_skill.py`.
 * The operator skill's input step uses `databricks current-user me`, which the `databricks` CLI refuses in a notebook or Genie Code shell ("only supported for interactive use from the web terminal"). The setup requests give the email instead, so this does not block the demo.

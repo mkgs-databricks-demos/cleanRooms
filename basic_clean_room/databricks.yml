@@ -16,7 +16,7 @@ include:
 # Variable declarations. These variables are assigned in the dev/prod targets below.
 variables:
   catalog:
-    description: The catalog to use
+    description: The catalog to use (required — no default). Pass --var catalog=<catalog> or set BUNDLE_VAR_catalog.
   schema:
     description: The schema to use
     default: clean_room_sample_data
@@ -38,7 +38,6 @@ targets:
     mode: development
     default: true
     workspace:
-      host: https://fevm-hls-fde.cloud.databricks.com/
       root_path: /Workspace/Users/${var.run_as_user}/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -56,7 +55,6 @@ targets:
             - user_name: ${var.run_as_user}
               level: CAN_MANAGE     
     variables:
-      catalog: hls_fde_dev
       schema: clean_room_sample_data
       run_as_user: ${workspace.current_user.userName}
 
@@ -73,7 +71,7 @@ targets:
     presets:
       name_prefix: "[creator] "
     workspace:
-      host: https://fevm-hls-fde.cloud.databricks.com/
+      # Set workspace.host via CLI profile or DATABRICKS_HOST
       root_path: /Workspace/creator/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -98,9 +96,8 @@ targets:
             # - user_name: ${var.run_as_user}
             #   level: CAN_MANAGE
     variables:
-      catalog: hls_fde
       schema: clean_room_sample_data
-      higher_level_service_principal: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
+      # tst/prod targets must pass --var higher_level_service_principal=<service-principal-application-id>
       run_as_user: ${var.higher_level_service_principal}
       # run_as_user: <user email>
       dashboard_embed_credentials: true
@@ -115,7 +112,7 @@ targets:
     presets:
       name_prefix: "[collab] "
     workspace:
-      host: https://fe-vm-mkgs-databricks-demos.cloud.databricks.com/
+      # Set workspace.host via CLI profile or DATABRICKS_HOST (the partner workspace)
       root_path: /Workspace/collab/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -140,21 +137,20 @@ targets:
             # - user_name: ${var.run_as_user}
             #   level: CAN_MANAGE
     variables:
-      catalog: mkgs
       schema: clean_room_sample_data
-      higher_level_service_principal: 47c0365e-b1af-429c-b56d-07cfb18b5dc7
+      # tst/prod targets must pass --var higher_level_service_principal=<service-principal-application-id>
       run_as_user: ${var.higher_level_service_principal}
       # run_as_user: <user email>
       dashboard_embed_credentials: true
 
 
-  collab_hls_fde: 
+  collab_same_metastore: 
     mode: production
     default: false
     presets:
       name_prefix: "[collab] "
     workspace:
-      host: https://fevm-hls-fde.cloud.databricks.com/
+      # Set workspace.host via CLI profile or DATABRICKS_HOST (same-metastore collaborator)
       root_path: /Workspace/.bundle/${bundle.name}/${bundle.target}
     resources:
       jobs:
@@ -179,9 +175,8 @@ targets:
             # - user_name: ${var.run_as_user}
             #   level: CAN_MANAGE
     variables:
-      catalog: hls_fde
       schema: clean_room_sample_data
-      higher_level_service_principal: acf021b4-87c6-44ff-b3d7-45c59d63fe4d
+      # tst/prod targets must pass --var higher_level_service_principal=<service-principal-application-id>
       run_as_user: ${var.higher_level_service_principal}
       # run_as_user: <user email>
       dashboard_embed_credentials: true

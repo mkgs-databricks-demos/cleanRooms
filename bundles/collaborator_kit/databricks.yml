@@ -11,9 +11,9 @@ include:
 
 variables:
   room_name:
-    description: The creator's clean room name
+    description: The creator's clean room name, required on every target (no default; ask the creator); --var room_name=<room> or the target's variable-overrides.json
   alias:
-    description: This collaborator's alias in the room
+    description: This collaborator's alias in the room, required on every target (no default; from the kit README)
   catalog:
     description: Partner environment catalog; run records go to /Volumes/<catalog>/cleanrooms/
   collaborator_manifest:
@@ -33,9 +33,7 @@ targets:
     mode: development
     default: true
     variables:
-      room_name: crsdk_build_example
-      alias: partner_a
-      catalog: hls_fde_dev
+      # room_name and alias have no default: --var or .databricks/bundle/dev/variable-overrides.json
       same_metastore: "true"
       run_as: ${workspace.current_user.userName}
     run_as:

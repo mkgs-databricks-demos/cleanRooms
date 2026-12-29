@@ -12,7 +12,7 @@ Implement `verify` (L200-E negative-test suite V01–V09) with disposable probe 
 - **CLI contract (shared with 08, 12, 13, 14):** `src/cleanroomsdk/verify/cli.py` defines `register(subparsers)` adding `verify` (`--room`, `--catalog`, `--tests V01,V02,...`, `--target`). Returns 0 when every applicable test passed or was skipped for a recorded reason, else 10.
 
 ## Known issues
-- **Dev subset (D5 step 4):** same-metastore self-invite has one human identity, so V03 (non-runner) and V07 (data boundary) are `not_applicable` on dev (they need a real second party: tst/prd). V04 (outputs read-only) and V05 (new schema per run) need a readable output catalog: on the FEVM quota error they are `skipped (catalog quota)`.
+- **Dev subset (D5 step 4):** same-metastore self-invite has one human identity, so V03 (non-runner) and V07 (data boundary) are `not_applicable` on dev (they need a real second party: tst/prd). V04 (outputs read-only) and V05 (new schema per run) need a readable output catalog: on the metastore catalog quota error they are `skipped (catalog quota)`.
 - Spike f (run 5): overwriting a JAR **in place** does not reset notebook approval. V09 must change the notebook to point at a **new versioned JAR file name** and assert a new etag and `PENDING` review; also record (informational) that an in-place overwrite keeps `APPROVED`.
 - Probe notebooks must use in-room names with the creator alias as catalog.
 - Egress (V06) applies only to rooms with `egress: restricted`.

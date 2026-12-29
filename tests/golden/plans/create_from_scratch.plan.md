@@ -1,8 +1,8 @@
 # Clean room plan: `study_xyz` (dev)
 
-Plan `2026-12-09T12-00-00Z_e012e1` · author `planner@example.com` · created 2026-12-09T12:00:00Z
+Plan `2026-12-09T12-00-00Z_b8bd99` · author `planner@example.com` · created 2026-12-09T12:00:00Z
 
-* plan_sha256: `e012e1349d6bc1231b288e6c6a1658c4a162314fc7a38dfcb57bba24b7a1831d`
+* plan_sha256: `b8bd99f1c440f03f07a1347aae5c34c481409fd03a2aab31b485418ef4b1682e`
 * manifest_sha256: `794ef2696ab6c395f09c183bd55dac7a3f13c7fa198e1d0a37ed3575916f2610`
 * live_snapshot_sha256: `24afdf2fab56e1f7ca290d9648ff6e9fad51bcc9d5353b781d6c118287d3c7b3`
 * room exists: no (will be created)
@@ -46,7 +46,7 @@ None.
 
 | # | Op | Type | Name | Class | Note |
 | --- | --- | --- | --- | --- | --- |
-| 5 | create | output_catalog | `study_xyz_output` | MUTABLE_GOV | create-once; skipped (not failed) on the FEVM catalog quota |
+| 5 | create | output_catalog | `study_xyz_output` | MUTABLE_GOV | create-once; skipped (not failed) on the metastore catalog quota |
 
 ### 5. grants
 

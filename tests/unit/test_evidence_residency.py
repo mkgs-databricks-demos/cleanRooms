@@ -62,7 +62,7 @@ def _manifest(tmp_path, residency=RESIDENCY, version="1.3"):
     p = tmp_path / "manifest" / "cleanroom.yml"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(yaml.safe_dump(d, sort_keys=False))
-    return load_manifest(p, VARS, env="dev", catalog="hls_fde_dev")
+    return load_manifest(p, VARS, env="dev", catalog="example_dev")
 
 
 def _live(region=None, partner_metastore=None) -> dict:
@@ -106,7 +106,7 @@ class FakeW:
 
 
 def _ctx(w):
-    return RunContext(target="dev", catalog="hls_fde_dev", room="example", run_id=RUN_ID, client_factory=lambda: w)
+    return RunContext(target="dev", catalog="example_dev", room="example", run_id=RUN_ID, client_factory=lambda: w)
 
 
 def _pack(tmp_path, manifest, w, *, preflight_report=None, **kw):

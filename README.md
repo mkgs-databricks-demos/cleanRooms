@@ -11,13 +11,15 @@ Databricks Clean Rooms demos and the **Clean Rooms SDK** (`cleanroomsdk`).
 | `tests/` | Unit, contract, golden and integration tests |
 | `scripts/` | `run_tests.sh`, `example_vars.py` (one source of example variables for CI and the quick start) |
 | `spikes/` | Throwaway notebooks that settle design unknowns (S2 spike) and the UDF JAR spike (`spikes/udf`) |
-| `setup/` | `fevm_dev_setup.py`: one-time FEVM dev setup (catalog, volumes, groups, grants, example data) |
+| `setup/` | `dev_setup.py`: one-time dev workspace setup (catalog, volumes, groups, grants, example data); `verify_second_metastore` |
 | `skills/` | Genie Code skills: `cleanroom-operator` (creator; runs the CLI, never approves), `cleanroom-collaborator` (partner, draft) and the `cleanroomsdk-builder` build skill. Getting started: [`skills/README.md`](skills/README.md) |
 | `docs/` | Design (L100, L200 A–F, L300), diagrams, Build Waves plans (`docs/plans/`), demo runbook and live script (`docs/demo/`), spike research (`docs/research/`), session logs (`docs/sessions/`) |
 
 **Start here:** [`clean-rooms-overview.html`](clean-rooms-overview.html) is an interactive L100 overview of Databricks Clean Rooms and the Clean Rooms SDK (what clean rooms are, when to use them, rules of engagement, shared responsibility, requirements, how the SDK works, getting started). Download it and open it in any web browser; it needs no network access.
 
-Project memory for people and agents working in this repo: [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md).
+The customer-facing distribution repository is [github.com/matthew-gigl-db/cleanRoomsSDK](https://github.com/matthew-gigl-db/cleanRoomsSDK) (its `main` branch); clone or fork that one to use the SDK.
+
+Project memory for people and agents working in this repo: [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md). Keep the values for your own environment (workspace, metastore, job and warehouse ids) in a git-ignored `PROJECT_MEMORY.local.md` next to it.
 
 ## Clean Rooms SDK
 
@@ -57,7 +59,65 @@ cleanroomsdk validate -m examples/two_party_approval/cleanroom.yml -t prd --cata
 pytest
 ```
 
-For the real dev values of each variable, see [examples/README.md](examples/README.md).
+For a real run you supply your own values: every bundle needs `--var catalog=<catalog>` (or `BUNDLE_VAR_catalog=<catalog>`; there is no default), and each example's variables are listed in [examples/README.md](examples/README.md). For example:
+
+```bash
+databricks bundle deploy -t dev --var catalog=<catalog> --var evidence_warehouse_id=<warehouse-id>   # bundles/room_infra
+```
+
+### Deploying the bundles
+
+Each bundle has its own README with its targets, variables, a custom-target recipe and a **Quick start with Genie
+Code** (the questions Genie Code asks before it writes your override file):
+
+* [`bundles/room_infra`](bundles/room_infra/README.md): deploy first (creator side)
+* [`bundles/room_ops`](bundles/room_ops/README.md): after `room_infra` and the room exist (creator side)
+* [`bundles/collaborator_kit`](bundles/collaborator_kit/README.md): in the partner's workspace (also the `bundle/`
+  folder of every generated kit)
+* [`basic_clean_room`](basic_clean_room/README.md): the original demo bundle
+
+### Variable override files (Deployments panel)
+
+The workspace **Deployments** panel can't pass `--var`, so a bundle with a required variable fails there with
+`no value assigned to required variable catalog`. Put your values in one file per bundle and target:
+
+```
+<bundle folder>/.databricks/bundle/<target>/variable-overrides.json
+```
+
+```json
+{"catalog": "<catalog>", "run_as": "<service-principal-application-id>"}
+```
+
+| Bundle | `dev` needs | `tst` / `prd` need | Optional |
+|---|---|---|---|
+| `bundles/room_infra` | `catalog` | `catalog`, `run_as` | `evidence_warehouse_id` (empty = evidence step skipped) |
+| `bundles/room_ops` | `catalog`, `room_name` (no default: dev rooms vary, always ask which room) | `catalog`, `room_name`, `run_as` | `room_manifest` |
+| `bundles/collaborator_kit` (and a generated kit's `bundle/`) | `catalog`, `room_name`, `alias` (no defaults: from the creator and the kit README, always ask) | `catalog`, `room_name`, `alias`, `run_as` | `same_metastore` |
+| `basic_clean_room` | `catalog` | `catalog`, `higher_level_service_principal` | see [its README](basic_clean_room/README.md#variable-override-files-deployments-panel) |
+
+* `.databricks/` is git-ignored (root `.gitignore`, plus the kit bundle's own `.gitignore`), so the values stay out
+  of Git. Don't commit them. `tests/contract/test_customer_neutral.py` fails if a bundle folder loses that rule.
+* `--var` and `BUNDLE_VAR_<name>` take precedence over the file.
+* The file lives in your copy of the repo; each person who deploys from their own Git folder needs their own.
+
+To have Genie Code write them, open the repo in the workspace and ask, for example: "Create the variable override
+files for `bundles/room_infra` for the `dev` target." Steps for Genie Code (and anyone doing it by hand):
+
+1. Read the bundle's `databricks.yml` and list, for the target, the variables with no default or an empty value
+   the target needs (table above).
+2. Ask the user for each value. Don't guess, and don't reuse values from another workspace or customer. Only
+   suggest candidates from the user's own workspace (catalogs they can create schemas in, service principals they
+   can deploy as, warehouses they can use, clean rooms they own). `room_name` changes between dev runs, so ask for
+   it every time, even if an earlier override file set one.
+3. Write `<bundle folder>/.databricks/bundle/<target>/variable-overrides.json` with exactly those keys. Never put
+   the values in `databricks.yml`, a README or any other tracked file.
+4. Check the file is ignored (`git check-ignore <path>`), then run `databricks bundle validate --strict -t <target>`
+   from the bundle folder; it should end with `Validation OK!`. Exception: `tst` / `prd` of `room_infra`,
+   `room_ops` and `collaborator_kit` (and custom production targets) report warnings about root path permissions,
+   so validate those without `--strict` and review the warnings (see each bundle's README).
+5. Tell the user they can deploy from the **Deployments** panel. Don't deploy a `tst` or `prd` target unless the
+   user asks.
 
 ## Layout
 - `src/cleanroomsdk/` — wheel: `manifest/` (loader, model, rules, preflight, sharing-id parser, JSON Schemas), `approval/` (gate), `room/` (plan and apply), `kit/` (collaborator kit and notebook template), `evidence/`, `runs/` (run-notebook, copy-out), `verify/`, `util/` (retry, volumes), `cli.py`, `errors.py`

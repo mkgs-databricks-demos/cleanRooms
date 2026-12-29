@@ -1,6 +1,6 @@
 # Session 01 (wave 1-0): Repo bootstrap, CI and contract test
 
-Date: 2026-12-09 · Run: 118816615249171 (job 728432313155127, task w1-0_session) · Mode: edit · Branch: `mg-clean-rooms-sdk-build`
+Date: 2026-12-09 · Run: `<run-id>` (job `<job-id>`, task w1-0_session) · Mode: edit · Branch: `mg-clean-rooms-sdk-build`
 
 ## Scope
 Add `scripts/run_tests.sh`, a GitHub Actions CI workflow, the SDK contract test, and `.build-status/` to `.gitignore`. Do not change `src/`.
@@ -25,7 +25,7 @@ Add `scripts/run_tests.sh`, a GitHub Actions CI workflow, the SDK contract test,
 - `bundle validate`: not applicable (no bundle YAML touched).
 
 ## Notes for other sessions
-- Uncommitted `setup/fevm_dev_setup.py` modification in the working tree predates this session and is not owned by 01.
+- Uncommitted `setup/dev_setup.py` modification in the working tree predates this session and is not owned by 01.
 - Session 11: if schema 1.2 changes the example variables, update `tests/conftest.py`'s `VARS`; CI's `--var` list mirrors it and would need the same change (owned by 01: request a follow-up).
 
 ## Files modified

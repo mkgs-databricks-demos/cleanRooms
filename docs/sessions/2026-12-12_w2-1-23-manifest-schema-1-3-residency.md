@@ -1,10 +1,10 @@
 # Session 23 (wave 2-1): Manifest schema 1.3 with data residency and an approved-region catalogue
 
-Build 2 · runs 430887185384271 and 859924645062431 · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-12
+Build 2 · runs `<run-id>` and `<run-id>` · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-12
 
-## Run 859924645062431 (re-run after owner fix bfde2d4)
+## Run `<run-id>` (re-run after owner fix bfde2d4)
 
-Status: **blocked**, but not by session 23 code. The 7 files from run 430887185384271 were still uncommitted in `owned_paths`. This run inherited them and made no further changes.
+Status: **blocked**, but not by session 23 code. The 7 files from run `<run-id>` were still uncommitted in `owned_paths`. This run inherited them and made no further changes.
 
 The owner fix bfde2d4 is present: `tests/unit/test_schema.py` now pins 1.3, and the unknown-version case uses 1.4.
 
@@ -17,7 +17,7 @@ Checks run in this run:
 
 Request (owner, high): remove the stray `bundles/collaborator_kit/.databricks/` directory before the gate runs `scripts/run_tests.sh`. Or have `test_kit.py` (or the kit packager comparison) ignore gitignored paths. Neither is in session 23's `owned_paths`.
 
-## Run 430887185384271
+## Run `<run-id>`
 
 Status: **blocked**. The scope is done, but `scripts/run_tests.sh` fails 2 tests in `tests/unit/test_schema.py`. That file pins schema 1.2 and is outside this session's `owned_paths`. See Requests. (Resolved by owner commit bfde2d4.)
 

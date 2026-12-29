@@ -1,6 +1,6 @@
 # Schema `cleanrooms` and its volumes (L300 §5). No grants here (D3: the jobs apply principal
 # grants at runtime). In development mode the schema name is prefixed (dev_<user>_cleanrooms); the
-# SDK itself reads /Volumes/<catalog>/cleanrooms/... created by the P1 FEVM setup.
+# SDK itself reads /Volumes/<catalog>/cleanrooms/... created by the P1 dev setup (setup/dev_setup.py).
 resources:
   schemas:
     cleanrooms:

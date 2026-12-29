@@ -339,7 +339,7 @@ def diff_output_catalog(m: ResolvedManifest, live: Mapping[str, Any] | None) -> 
         return [], []
     return [_action("output_catalog.create", phase=PHASE_OUTPUT_CATALOG, op="create", type="output_catalog",
                     name=m.output_catalog, detail={"catalog_name": m.output_catalog},
-                    note="create-once; skipped (not failed) on the FEVM catalog quota")], []
+                    note="create-once; skipped (not failed) on the metastore catalog quota")], []
 
 
 _RULE_FIELDS = ("runner_collaborator_alias", "author_scope", "author_collaborator_alias")
@@ -390,7 +390,7 @@ def diff_grants(m: ResolvedManifest, live_grants: list[dict]) -> list[Action]:
     The room owner holds no grant (it owns the room) and is never revoked."""
     desired = {p: sorted(str(_enum_value(x)) for x in privs) for p, privs in builders.desired_grants(m).items()}
     # The owner holds every privilege by ownership and the Grants API never lists it, so the owner is
-    # left out on both sides (dev runs every role as the owner; run 118816615249171 attempt 4).
+    # left out on both sides (dev runs every role as the owner; dev integration run, attempt 4).
     desired.pop(m.owner, None)
     live = {g["principal"]: sorted(g.get("privileges") or []) for g in live_grants if g.get("principal") != m.owner}
     actions = []

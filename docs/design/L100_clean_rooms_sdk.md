@@ -1,7 +1,7 @@
 # Clean Rooms SDK — L100 Design
 ## Declarative deployment of Databricks Clean Rooms with any number of collaborators: a deterministic core with Genie at the edges
 
-**Matthew Giglia | Field Engineering** · Version 0.2-draft · December 7, 2026 · Working name: **Clean Rooms SDK** (repo `mkgs-databricks-demos/cleanRooms`; mbp section `clean-rooms-sdk`)
+**Matthew Giglia | Field Engineering** · Version 0.2-draft · December 7, 2026 · Working name: **Clean Rooms SDK** (repo `cleanRooms`)
 
 > Diagrams: [01 Component view](../diagrams/mermaid/01_component_view.md) · [02 Plan / apply sequence](../diagrams/mermaid/02_plan_apply_sequence.md) · [03 Approval gate](../diagrams/mermaid/03_approval_gate.md) · [04 Two-party topology](../diagrams/mermaid/04_two_party_topology.md)
 
@@ -45,7 +45,7 @@ How the pieces fit (see diagram 01):
 | Region / cloud / collaborators | `CleanRoom.remote_detailed_info` → `region`, `collaborators[]` (alias, `global_metastore_id`, `invite_recipient_email`, `invite_recipient_workspace_id`) | ✅ |
 | Compliance security profile | `remote_detailed_info.compliance_security_profile.compliance_standards[]` | ✅ (validate, don't assume it's settable) |
 | Egress policy | `remote_detailed_info.egress_network_policy` (`settings.EgressNetworkPolicy`) | ✅ |
-| Packaged mode | `remote_detailed_info.package_provider_collaborator_alias` | ✅ (verify in FEVM) |
+| Packaged mode | `remote_detailed_info.package_provider_collaborator_alias` | ✅ (verify in the dev workspace) |
 | Shared output | `enable_shared_output` (also updatable later) | ✅ |
 | CSP mismatch detection | `CleanRoom.access_restricted` = `CSP_MISMATCH` | ✅ ideal preflight signal |
 | Assets | `w.clean_room_assets` create/update/delete/list; types TABLE, VIEW (incl. metric views), VOLUME, NOTEBOOK_FILE, JAR_ANALYSIS, FOREIGN_TABLE; table partition filters | ✅ |
@@ -61,7 +61,7 @@ How the pieces fit (see diagram 01):
 | Delete | `w.clean_rooms.delete` | ✅ |
 | Genie Clean Room | Not in the asset type enum | ❌ out of v1 scope |
 
-These rows come from the SDK's generated reference docs and model classes. Before Build 1, confirm every ⚠️ and ❌ row with a live FEVM test.
+These rows come from the SDK's generated reference docs and model classes. Before Build 1, confirm every ⚠️ and ❌ row with a live dev-workspace test.
 
 ### 4. The manifest (`cleanroom.yml`)
 
@@ -231,7 +231,7 @@ Genie is how people **use** the SDK, never how it **makes changes**. Every chang
 | Build | Scope | Exit criteria |
 |---|---|---|
 | 0 | L100, L200s (manifest + validation, plan/apply engine, approval gate, collaborator kit, evidence pack, skills), diagrams, example manifest | Design review passed |
-| 1 | Wheel (`validate`, `plan`, `apply`) + Bundle 1 + job tasks 1–6 on FEVM (same-metastore dev room) | Room created from the manifest end to end with no manual steps; re-run is a no-op |
+| 1 | Wheel (`validate`, `plan`, `apply`) + Bundle 1 + job tasks 1–6 on the dev workspace (same-metastore dev room) | Room created from the manifest end to end with no manual steps; re-run is a no-op |
 | 2 | Separate-metastore collaborator, Bundle 2, `verify` + `evidence`, the four skills | Two-party room with an evidence pack, driven from Genie Code / Genie One |
 | 3 | Packaged mode, JAR analyses, validation suite, pilot with a customer team | Customer runs it without help |
 
@@ -239,5 +239,5 @@ Genie is how people **use** the SDK, never how it **makes changes**. Every chang
 
 - Genie Ontology Modeled Knowledge SDK: the same manifest-first approach and bundle layout. It uses Genie Build Waves because its steps need judgment; this SDK deliberately doesn't (§5.3).
 - mbp repo: genie-build-waves section (kept available for an optional, non-blocking report task).
-- `mkgs-databricks-demos/cleanRooms`: the existing VUMC/MUSC demo notebooks, to reuse as the example analyses.
+- `cleanRooms`: the existing demo notebooks, to reuse as the example analyses.
 - L200 component designs: [L200-A…F](L200_clean_rooms_sdk.md).

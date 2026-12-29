@@ -3,7 +3,7 @@
 Wave 1-0 · Clean Rooms SDK Build 1 · Matthew Giglia | Field Engineering · 2026-12-09
 
 ## Scope
-Bump the manifest to schema 1.2 for decisions D3 and D4: principal lists instead of groups, an `approval.approvers` list, an owners list replacing `owner_group`, `output_catalog` defaulting to `<room>_output`, and `copy_outputs_to` as `catalog.schema`. Make `examples/two_party_approval` runnable on FEVM dev (self-invited partner, real example notebook, partner kit manifest). Keep every existing rule A01–A15 passing.
+Bump the manifest to schema 1.2 for decisions D3 and D4: principal lists instead of groups, an `approval.approvers` list, an owners list replacing `owner_group`, `output_catalog` defaulting to `<room>_output`, and `copy_outputs_to` as `catalog.schema`. Make `examples/two_party_approval` runnable on the dev workspace (self-invited partner, real example notebook, partner kit manifest). Keep every existing rule A01–A15 passing.
 
 ## Context
 - Read first: `skills/cleanroomsdk-builder/SKILL.md` (non-negotiable design rules), `docs/design/L100_clean_rooms_sdk.md` §5, L200-A, L300 §2, `docs/plans/INDEX.md` decisions D3, D4, D5.
@@ -14,9 +14,9 @@ Bump the manifest to schema 1.2 for decisions D3 and D4: principal lists instead
 - Authoritative spike results: `docs/research/2026-12-09_sdk_spike_1209080189a3.md` (run 5).
 
 ## Known issues
-- D3 (owner, 2026-12-09): no groups in Build 1. UC cannot grant to workspace-local groups, and FEVM dev has no account groups. Principals are user emails or service principal application IDs.
-- D4 (owner, 2026-12-09): `create_output_catalog` on FEVM fails with "estimated count: 5000, limit: 5000" (probe room `crsdk_probe_120909046e49_oc`). The manifest still declares the output catalog; the integration cycle treats that error as `skipped (catalog quota)`.
-- `examples/two_party_approval/cleanroom.yml` references `./analyses/overlap.ipynb`, which does not exist. Its partner GMID is a placeholder, and it asserts HIPAA (`expected_compliance_standards`) while FEVM's workspace compliance profile is disabled (spike probe b).
+- D3 (owner, 2026-12-09): no groups in Build 1. UC cannot grant to workspace-local groups, and the dev workspace has no account groups. Principals are user emails or service principal application IDs.
+- D4 (owner, 2026-12-09): `create_output_catalog` on the dev workspace fails with "estimated count: 5000, limit: 5000" (probe room `crsdk_probe_120909046e49_oc`). The manifest still declares the output catalog; the integration cycle treats that error as `skipped (catalog quota)`.
+- `examples/two_party_approval/cleanroom.yml` references `./analyses/overlap.ipynb`, which does not exist. Its partner GMID is a placeholder, and it asserts HIPAA (`expected_compliance_standards`) while the dev workspace's compliance profile is disabled (spike probe b).
 - Rule A06 already rejects auto-approval rules in packaged rooms (spike probe c); keep it.
 
 ## Tasks

@@ -1,4 +1,5 @@
-# Collaborator manifest for partner_a in the LIVE demonstration room crsdk_demo_20261214_live (docs/demo/LIVE_SCRIPT.md).
+# Collaborator manifest for partner_a in the LIVE demonstration room (docs/demo/LIVE_SCRIPT.md).
+# Set room_name to your live room's name (convention crsdk_demo_<yyyymmdd>_live) before the run.
 # Literal values only: the kit notebook (src/cleanroomsdk/kit/templates/collaborator_setup) loads this
 # file without --var values. ${catalog} is filled from the notebook's `catalog` widget.
 # The output catalog name comes from room_name, so the rehearsal and the live room each have their own file.
@@ -6,7 +7,7 @@
 # No grants: the partner user who runs the kit owns its side of the room and is the notebook runner.
 # Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-13
 schema_version: "1.2"
-room_name: crsdk_demo_20261214_live
+room_name: crsdk_demo_live
 alias: partner_a
 
 assets:

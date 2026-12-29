@@ -61,12 +61,12 @@ Genie One reads skills, runs SQL and runs code in a sandbox under the user's per
 ## Render inputs (filled in at publish time)
 | Placeholder | Example (dev) |
 |---|---|
-| `{{catalog}}` | `hls_fde_dev` |
-| `{{skills_fqn}}` | `hls_fde_dev.cleanroomsdk_skills` |
-| `{{state_volume}}` | `/Volumes/hls_fde_dev/cleanrooms` |
-| `{{evidence_schema}}` | `hls_fde_dev.cleanrooms_evidence` |
+| `{{catalog}}` | `<catalog>` |
+| `{{skills_fqn}}` | `<catalog>.cleanroomsdk_skills` |
+| `{{state_volume}}` | `/Volumes/<catalog>/cleanrooms` |
+| `{{evidence_schema}}` | `<catalog>.cleanrooms_evidence` |
 | `{{deploy_job_id}}`, `{{ops_job_id}}` | from the bundle |
-| `{{warehouse_id}}` | `24087b85239cacac` |
+| `{{warehouse_id}}` | `<warehouse-id>` |
 | `{{wheel_path}}`, `{{sdk_version}}` | from the bundle artifact |
 | `{{target}}` | `dev` |
 
@@ -90,7 +90,7 @@ Grants outside the skill objects themselves (catalog, schema, jobs, rooms) stay 
 |---|---|---|
 | D13 | Approval in skills | No skill approves or triggers run 2. The operator skill tells the approver what to check (plan summary, actions, manifest approvers, separation of duties) and where to approve (run 2 in the job UI). Not chosen: letting a skill start run 2 for a listed approver, which would make separation of duties depend on the skill's identity check and split "who approved" across two records. |
 | D14 | Action channel | Channel A (jobs) for every action that changes state or starts room work; channel B (sandbox) only for `validate` and read-only commands; read-only SQL always available; channel C only if P3 shows A is not possible (then D14 is reopened). The ops task checks the starting user's room role before running a command. P3 steps 6 and 7 confirm before sessions 36 and 37. |
-| D15 | Skills location | `skills_catalog` and `skills_schema` are required variables with no default outside dev; dev uses `hls_fde_dev.cleanroomsdk_skills`. The bundle creates the schema only when `create_skills_schema=true`, and then with `prevent_destroy: true`. Not the `cleanrooms` state schema (keeps skill `READ VOLUME` grants apart from run-record volumes). |
+| D15 | Skills location | `skills_catalog` and `skills_schema` are required variables with no default outside dev; dev uses `<catalog>.cleanroomsdk_skills`. The bundle creates the schema only when `create_skills_schema=true`, and then with `prevent_destroy: true`. Not the `cleanrooms` state schema (keeps skill `READ VOLUME` grants apart from run-record volumes). |
 | D16 | Skill owner | The deploy identity (dev: the deploying user; tst/prd: the bundle run-as identity; with D20 option A, the tst owner is the user). Optional `skills_managers` principals get `MANAGE` on each skill so a person can fix grants. No ownership transfer. |
 | D17 | Genie Code | Genie Code uses the published UC skills (each user switches them on once). The workspace copy is optional (`skills_workspace_copy`, default `false`) for places where switching them on is a hurdle; both at once show two skills with the same name. |
 | D18 | Naming | `cleanroom-*` (`cleanroom-author`, `-operator`, `-runner`, `-auditor`, `-collaborator`); skill ids follow the UC skill name rules checked by the renderer. The repo's workspace skills `skills/cleanroom-operator` and `skills/cleanroom-collaborator` are removed when sessions 36 and 37 port them; `skills/cleanroomsdk-builder` stays workspace-only. |

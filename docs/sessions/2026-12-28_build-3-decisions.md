@@ -15,7 +15,7 @@ For each decision: the open question, the choices, a recommendation with pros an
 |---|---|---|
 | D13 | No skill approves or triggers run 2; the operator skill says what to check and where to approve | None |
 | D14 | Channel A (jobs) for every state-changing action; channel B (sandbox) only for `validate` and `status`; read-only SQL always; C only if P3 shows A is impossible | Picked now instead of after P3; P3 confirms. Added: the ops task checks that the user who started the run has a role for the room (registry) |
-| D15 | `skills_catalog`/`skills_schema` required outside dev; dev `hls_fde_dev.cleanroomsdk_skills`; bundle-created schema only with `create_skills_schema=true` | Added `prevent_destroy: true` on that schema; not the `cleanrooms` state schema |
+| D15 | `skills_catalog`/`skills_schema` required outside dev; dev ``<catalog>`.cleanroomsdk_skills`; bundle-created schema only with `create_skills_schema=true` | Added `prevent_destroy: true` on that schema; not the `cleanrooms` state schema |
 | D16 | The deploy identity owns the skills | Added optional `skills_managers` (`MANAGE`, `--manager`); no ownership transfer; with D20 option A the tst owner is the user |
 | D17 | Genie Code uses the published UC skills | Workspace copy is now optional (`skills_workspace_copy`, default `false`) |
 | D18 | `cleanroom-*` names | Old workspace `skills/cleanroom-operator` and `skills/cleanroom-collaborator` removed in sessions 36 and 37 |

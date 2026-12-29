@@ -70,7 +70,7 @@ Databricks Python SDK (`w.tables`, `w.grants`, `w.metastores`, `w.workspace`, `w
 ## Testing
 - Unit tests for the parser, resolver and every rule code (good and bad fixtures).
 - Contract test: the `examples/` manifests validate.
-- Integration: preflight against FEVM dev.
+- Integration: preflight against the dev workspace.
 
 ## Open questions
 - Sharing-identifier delimiter (Build 1 S1).

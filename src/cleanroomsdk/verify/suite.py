@@ -6,7 +6,7 @@ Applicability (decided before any test runs):
   same-metastore self-invite has one human identity) or when the room has no collaborator.
 - V06 applies only to rooms with ``egress: restricted``.
 - V04, V05 need a readable output catalog; they are runnable and end ``skipped (catalog quota)`` at run
-  time when the room's output catalog is not ``CREATED`` (FEVM metastore quota, D4).
+  time when the room's output catalog is not ``CREATED`` (metastore catalog quota, D4).
 - Everything else is runnable on every target.
 
 The report goes to ``<ctx.run_dir>/verify_report.json`` (never overwritten). Exit 0 when every

@@ -27,5 +27,5 @@
 ## Verification
 
 * Full suite on a fresh copy (`-m "not integration" tests/unit tests/contract tests/integration`): 531 passed (530 before plus the new test).
-* Real plan: the script on a CLI-shaped payload pointing at plan `2026-12-14T03-17-02Z_b26a89` (room `crsdk_demo_20261214_live`, dev) printed phase 0 (create room), phase 2 (7 assets), phase 3 (output catalog) and the full `plan_sha256`. No new plan was created and nothing was applied.
+* Real plan: the script on a CLI-shaped payload pointing at plan `2026-12-14T03-17-02Z_b26a89` (room `crsdk_demo_<yyyymmdd>_live`, dev) printed phase 0 (create room), phase 2 (7 assets), phase 3 (output catalog) and the full `plan_sha256`. No new plan was created and nothing was applied.
 * Test-run note: run pytest once per fresh copy, or with `PYTHONDONTWRITEBYTECODE=1`; a leftover `skills/**/__pycache__` makes `test_no_direct_clean_room_or_grant_api_calls` fail on the `.pyc` bytes.

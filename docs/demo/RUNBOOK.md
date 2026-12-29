@@ -1,18 +1,18 @@
 # OQ demonstration runbook
 
-Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of buffer. Segments 1, 3 and 4 are now built live with a collaborator on a second metastore: follow [LIVE_SCRIPT.md](LIVE_SCRIPT.md) (room `crsdk_demo_20261214_live`, rehearsal and fallback `crsdk_demo_20261213_live`). Everything else is pre-staged, with a hot spare. Each segment is tagged with the steps of the customer OQ protocol it covers. Expected results are paraphrased; [coverage_matrix.md](coverage_matrix.md) has every step.
+Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of buffer. Segments 1, 3 and 4 are now built live with a collaborator on a second metastore: follow [LIVE_SCRIPT.md](LIVE_SCRIPT.md) (room `crsdk_demo_<yyyymmdd>_live` (live), rehearsal and fallback `crsdk_demo_<yyyymmdd>_live` (rehearsal)). Everything else is pre-staged, with a hot spare. Each segment is tagged with the steps of the customer OQ protocol it covers. Expected results are paraphrased; [coverage_matrix.md](coverage_matrix.md) has every step.
 
-**Rooms:** primary `crsdk_demo_20261213` (created with the CLI), hot spare `crsdk_demo_20261212_spare` (created by the `cleanroomsdk_deploy` job). Both are in AWS us-east-1; the customer's rooms will be in eu-west-1.
+**Rooms:** primary `crsdk_demo_<yyyymmdd>` (created with the CLI), hot spare `crsdk_demo_<yyyymmdd>_spare` (created by the `cleanroomsdk_deploy` job). Both are in AWS us-east-1; the customer's rooms will be in eu-west-1.
 
-**Evidence root:** `/Volumes/hls_fde_dev/cleanrooms/`. Step logs: `runs/demo/20261211/crsdk_demo_20261213/` and `runs/demo/20261212/crsdk_demo_20261213/`. Evidence pack: `crsdk_demo_20261213/evidence/20261212T125714Z-c3a684/`.
+**Evidence root:** `/Volumes/<catalog>/cleanrooms/`. Step logs and evidence pack are under the room-name folder.
 
 ## Before the call (Sunday, then 8:30 Monday)
 
 * Data: all demo data comes from [examples/demo_oq/seed](../../examples/demo_oq/seed/README.md). The creator runs `creator_seed`; a partner on its own metastore runs `partner_a_seed.sql` in its workspace and adds `study.reference_features` to the room before running `overlap`.
 * Sunday: capture the screenshots listed in [screens/README.md](screens/README.md).
-* Sunday: re-run `cleanroomsdk status --room crsdk_demo_20261213 ...` and confirm both collaborators are joined with no pending reviews. Do the same for the spare.
+* Sunday: re-run `cleanroomsdk status --room crsdk_demo_<yyyymmdd> ...` and confirm both collaborators are joined with no pending reviews. Do the same for the spare.
 * Sunday: start the evidence warehouse (Serverless Starter Warehouse) once so Monday's queries are warm.
-* 8:30 Monday: open the room page, the evidence pack `summary.md`, the copied table `hls_fde_dev.study_results.overlap_counts`, and a SQL editor with the events query from segment 6.
+* 8:30 Monday: open the room page, the evidence pack `summary.md`, the copied table `<catalog>.study_results.overlap_counts`, and a SQL editor with the events query from segment 6.
 * If the primary room page fails to load, switch to the spare. It has the same manifest and assets and was created by the deployment job.
 
 ## Segment 0: Context (3 min)
@@ -52,7 +52,7 @@ Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of b
 * OQ 3.4: verify V04, a write into the output schema is rejected.
 * OQ 3.5: verify V05, two runs wrote distinct output schemas.
 * OQ 3.6: shared output is enabled on the room.
-* OQ 3.7: `hls_fde_dev.study_results.overlap_counts`, the same 4 rows as the source, with lineage properties `cleanroomsdk.room`, `cleanroomsdk.etag`, `cleanroomsdk.run_id`, `cleanroomsdk.source`. Output schemas expire after 30 days, so copy-out runs right after each run. Screenshot `08_copy_out_lineage.png`.
+* OQ 3.7: `<catalog>.study_results.overlap_counts`, the same 4 rows as the source, with lineage properties `cleanroomsdk.room`, `cleanroomsdk.etag`, `cleanroomsdk.run_id`, `cleanroomsdk.source`. Output schemas expire after 30 days, so copy-out runs right after each run. Screenshot `08_copy_out_lineage.png`.
 
 ## Segment 5: Boundaries and egress (6 min) — OQ A.5, B.1, B.2, B.3
 
@@ -72,7 +72,7 @@ Monday, Dec 14, 2026, 9:00–10:00 ET. 55 minutes of content plus 5 minutes of b
 
 * OQ 1.2, all of OQ 4 and OQ 6, A.1–A.4, C.2, cross-party reading for 3.3/3.6, and real two-party versions of the verify tests V03/V07 run in the planned test environment, with a collaborator on a separate metastore.
 * OQ 5.4 is out of scope (infrastructure qualification).
-* After the call, delete `crsdk_demo_20261213` and `crsdk_demo_20261212_spare` only with explicit approval (OQ 5.7 is then shown from the delete).
+* After the call, delete the primary and spare rooms only with explicit approval (OQ 5.7 is then shown from the delete).
 
 ## Fallbacks
 

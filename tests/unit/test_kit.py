@@ -191,33 +191,37 @@ def _apply(f, cm, **kw):
 
 def _creator_manifest():
     return load_manifest(REPO / "examples/two_party_approval/cleanroom.yml", DEV_VARS, env="dev",
-                         catalog="hls_fde_dev")
+                         catalog="example_dev")
 
 
 def test_generate_kits_writes_every_file(tmp_path):
     m = _creator_manifest()
-    ctx = RunContext(target="dev", catalog="hls_fde_dev", room=m.name)
+    ctx = RunContext(target="dev", catalog="example_dev", room=m.name)
     kits = generator.generate_kits(ctx, m, LocalFileStore(tmp_path))
-    assert [str(k) for k in kits] == [f"/Volumes/hls_fde_dev/cleanrooms/{ROOM}/kits/partner_a"]
+    assert [str(k) for k in kits] == [f"/Volumes/example_dev/cleanrooms/{ROOM}/kits/partner_a"]
     root = tmp_path / kits[0].relative_to("/")
     files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
-    assert files == ["README.md", "bundle/cleanroom.collaborator.yml", "bundle/databricks.yml",
+    assert files == ["README.md", "bundle/.gitignore", "bundle/README.md", "bundle/cleanroom.collaborator.yml",
+                     "bundle/databricks.yml",
                      "bundle/resources/collaborator_apply.job.yml", "cleanroom.collaborator.yml",
                      "notebook/collaborator_setup.ipynb"]
+    # the partner's variable-overrides.json (catalog, run_as) must never be committed from the kit bundle
+    assert ".databricks/" in (root / "bundle/.gitignore").read_text().splitlines()
     readme = (root / "README.md").read_text()
-    for needle in (ROOM, "us-east-1", "restricted", "`partner_a`", "How to approve", "overlap"):
+    for needle in (ROOM, "us-east-1", "restricted", "`partner_a`", "How to approve", "overlap",
+                   "bundle/.databricks/bundle/dev/variable-overrides.json"):
         assert needle in readme
     # an invited collaborator's room just appears; there is no invitation to accept
     assert "accept the invitation" not in readme.lower() and "nothing to accept" in readme
     # the pre-filled subset validates against the collaborator schema
-    cm = load_collaborator_manifest(root / "cleanroom.collaborator.yml", env="dev", catalog="hls_fde_dev")
+    cm = load_collaborator_manifest(root / "cleanroom.collaborator.yml", env="dev", catalog="example_dev")
     assert (cm.room_name, cm.alias, cm.output_catalog) == (ROOM, ALIAS, f"{ROOM}_partner_a_output")
     json.loads((root / "notebook/collaborator_setup.ipynb").read_text())
 
 
 def test_generate_rejects_unknown_alias(tmp_path):
     m = _creator_manifest()
-    ctx = RunContext(target="dev", catalog="hls_fde_dev", room=m.name)
+    ctx = RunContext(target="dev", catalog="example_dev", room=m.name)
     with pytest.raises(ValueError):
         generator.generate_kits(ctx, m, LocalFileStore(tmp_path), aliases=["nobody"])
 
@@ -242,7 +246,7 @@ def test_notebook_template_is_valid_and_not_hardcoded():
     nb = json.loads(generator.notebook_template())
     assert nb["nbformat"] == 4 and nb["cells"]
     src = "".join("".join(c["source"]) for c in nb["cells"])
-    for forbidden in ("hls_fde_dev", "crsdk_", "@", "partner_a", ROOM):
+    for forbidden in ("example_dev", "crsdk_", "@", "partner_a", ROOM):
         assert forbidden not in src
     for call in ("collaborator_preflight", "collaborator_plan", "collaborator_apply", "list_pending_reviews",
                  "collaborator_review", "dbutils.widgets"):
@@ -393,8 +397,8 @@ def test_cli_generate(tmp_path):
     man.write_text(src.replace("${var.partner_a_workspace_id}", "1234567890"))
     p = _parser()
     vars_ = {k: v for k, v in DEV_VARS.items() if k != "partner_a_workspace_id"}
-    args = ["collaborator", "generate", "-m", str(man), "--catalog", "hls_fde_dev"] + [
+    args = ["collaborator", "generate", "-m", str(man), "--catalog", "example_dev"] + [
         x for k, v in vars_.items() for x in ("--var", f"{k}={json.dumps(v) if not isinstance(v, str) else v}")]
     a = p.parse_args(args)
     assert a.func(a, store=LocalFileStore(tmp_path)) == 0
-    assert (tmp_path / f"Volumes/hls_fde_dev/cleanrooms/{ROOM}/kits/partner_a/README.md").is_file()
+    assert (tmp_path / f"Volumes/example_dev/cleanrooms/{ROOM}/kits/partner_a/README.md").is_file()

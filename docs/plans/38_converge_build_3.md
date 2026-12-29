@@ -2,7 +2,7 @@
 
 **Build 3, wave 3-5 · mode: converge · depends on: 31–37 (and 26 when wave 3-4 ran) · runtime target: `integration_dev` · owned paths: `bundles/**`, `src/cleanroomsdk/**`, `skills/templates/**`, `tests/integration/**`**
 
-## Owner authorizations to add to `waves.json` before the run (lesson from Build 2 run 598033224056625)
+## Owner authorizations to add to `waves.json` before the run (lesson from a Build 2 run)
 * `jobs.run_now` on `cleanroomsdk_skills_publish`, with `skills_schema` = a scratch schema `crsdk_build_skills_<run id>` (never the shared library schema).
 * `jobs.run_now` on `cleanroomsdk_deploy` with `examples/demo_oq` and room `crsdk_build_deploy_<run id>` (as in Build 2).
 * `jobs.run_now` on `cleanroomsdk_ops` with read-only commands (`status`, `evidence`) on that test room.

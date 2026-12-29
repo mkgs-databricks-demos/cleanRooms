@@ -1,0 +1,2 @@
+# bundle state and .databricks/bundle/<target>/variable-overrides.json (your catalog, service principal); never commit
+.databricks/

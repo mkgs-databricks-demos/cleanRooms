@@ -1,6 +1,6 @@
 """deploy_task.py: exits only on a non-zero code; share_assets lists assets without exporting notebooks.
 
-Regression for deploy run 733004480964290 (first live run of cleanroomsdk_deploy): preflight passed but the
+Regression for a dev deploy run (first live run of cleanroomsdk_deploy): preflight passed but the
 serverless spark_python_task was marked FAILED with "SystemExit: 0", because ``sys.exit(main())`` raises
 SystemExit even for code 0. Exit 30 (approval required) must still fail the task so run 1 stops at the gate.
 """
@@ -40,7 +40,7 @@ def test_main_block_uses_entrypoint_not_sys_exit_main():
 
 
 def test_share_assets_keys_need_no_notebook_exporter():
-    """Regression for deploy run 187031066407525 (share_assets: "build_assets needs a notebook_exporter")."""
+    """Regression for a dev deploy run (share_assets: "build_assets needs a notebook_exporter")."""
     import sys
 
     from databricks.sdk.service.cleanrooms import CleanRoomAssetAssetType as T

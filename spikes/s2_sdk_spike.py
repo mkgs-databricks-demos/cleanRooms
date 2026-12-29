@@ -4,7 +4,7 @@
 # MAGIC **Matthew Giglia | Field Engineering** · 2026-12-07 · databricks-sdk >= 0.172.0
 # MAGIC
 # MAGIC Settles the open L300 §8 unknowns **before** the plan/apply engine is built. Each probe is independent,
-# MAGIC records a finding, and never raises past its own cell. Run top to bottom on **FEVM** (a same-metastore
+# MAGIC records a finding, and never raises past its own cell. Run top to bottom on **the dev workspace** (a same-metastore
 # MAGIC test room is supported by the docs). The last cell writes `docs/research/<date>_sdk_spike_<run>.md`.
 # MAGIC
 # MAGIC | Probe | Question | L300 ref |
@@ -31,7 +31,7 @@
 dbutils.widgets.text("region", "", "Central room region (blank = this metastore's region)")
 dbutils.widgets.text("test_group", "account users", "Probe d: existing group to grant (blank = skip)")
 dbutils.widgets.text("egress_fqdn", "pypi.org", "Probe e: FQDN for allowlist")
-dbutils.widgets.text("jar_volume", "hls_fde_dev.study.jars", "Probe f/g: volume catalog.schema.volume holding a UDF JAR (blank = skip)")
+dbutils.widgets.text("jar_volume", "", "Probe f/g: volume <catalog>.study.jars holding a UDF JAR (blank = skip)")
 dbutils.widgets.text("jar_v1", "crsdk-spike-udf-1.0.0.jar", "Probe f: JAR file name in jar_volume")
 dbutils.widgets.text("jar_handler", "com.databricks.crsdk.spike.HelloUdf.greet", "Probe f: Java handler class.method")
 dbutils.widgets.dropdown("cleanup", "true", ["true", "false"], "Delete spike rooms at the end")
@@ -146,7 +146,7 @@ def make_room(probe, **remote_kw):
 
 # COMMAND ----------
 
-dbutils.widgets.text("pasted_sharing_identifier", "aws:us-east-1:c0da88f1-c020-4992-b8c9-c828e556889d:7474657291520070:matthew.giglia@databricks.com", "Probe h: paste the UI sharing identifier")
+dbutils.widgets.text("pasted_sharing_identifier", "", "Probe h: paste the UI sharing identifier (form: aws:<region>:<metastore-id>:<workspace-id>:<user-email>)")
 pasted = dbutils.widgets.get("pasted_sharing_identifier").strip()
 record("h", "captured" if pasted else "partial",
        "components recorded" + ("; UI string captured" if pasted else "; paste the UI string to finish"),

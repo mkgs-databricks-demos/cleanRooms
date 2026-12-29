@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def manifest_asset_keys(manifest) -> list[tuple]:
     """``(asset_type, name)`` of every manifest asset, in add order. Only names are needed to wait for the
-    assets, so notebooks are not exported (deploy run 187031066407525: share_assets failed with
+    assets, so notebooks are not exported (a dev deploy run: share_assets failed with
     "build_assets needs a notebook_exporter for notebook assets")."""
     from cleanroomsdk.builders import build_assets
 
@@ -264,8 +264,8 @@ def manifest_asset_keys(manifest) -> list[tuple]:
 
 
 def entrypoint(argv: list[str] | None = None) -> None:
-    """Serverless spark_python_task fails the task on any SystemExit, even code 0 (deploy run
-    733004480964290: preflight PASS, task FAILED with "SystemExit: 0"), so exit only on a non-zero code."""
+    """Serverless spark_python_task fails the task on any SystemExit, even code 0 (a dev
+    deploy run: preflight PASS, task FAILED with "SystemExit: 0"), so exit only on a non-zero code."""
     rc = main(argv)
     if rc:
         sys.exit(rc)

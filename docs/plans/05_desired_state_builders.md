@@ -22,7 +22,7 @@ Design references for this session: L300 §2.
   - `collaborators` must contain a creator entry `CleanRoomCollaborator(collaborator_alias=<alias>, global_metastore_id=<own GMID>)` plus each invitee with `global_metastore_id`, `invite_recipient_email` and `invite_recipient_workspace_id` (shape S2). Creator without GMID is rejected.
   - Asset in-room names must use the **adding collaborator's alias as the catalog**: `name="<alias>.<schema>.<object>"`, with `*_local_details.local_name` = the real `catalog.schema.object` (error otherwise: "catalog name should match collaborator alias").
   - Packaged rooms: `package_provider_collaborator_alias` alone creates a packaged room; **auto-approval rules are rejected in packaged mode** (add a validation rule).
-  - Compliance profile in the request is **ignored**; the room inherits the workspace's (FEVM: disabled). Treat it as a preflight check, not a create field.
+  - Compliance profile in the request is **ignored**; the room inherits the workspace's (dev workspace: disabled). Treat it as a preflight check, not a create field.
   - Create takes ~60–110 s to ACTIVE.
 - **D3 (2026-12-09):** no groups. The room `owner` is `ResolvedManifest.owner` (first of `owners`); the other owners get `MANAGE` in `build_grant_changes`. Grant principals are users or service principals as written in the manifest.
 - **D4:** `build_output_catalog(m)` uses `ResolvedManifest.output_catalog` (default `<room>_output`, resolved by session 11).

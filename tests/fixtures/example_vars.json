@@ -1,5 +1,5 @@
 {
-  "_comment": "Fictitious offline variables for every examples/*/cleanroom.yml. Used by CI 'Validate examples' and the README quick start (via scripts/example_vars.py) and by tests/unit/test_builders.py. 'shared' applies to every example; a key named after an example folder adds or overrides. tests/contract/test_example_vars.py fails if an example uses a ${var.*} not listed here. Real dev values are in examples/README.md.",
+  "_comment": "Fictitious offline variables for every examples/*/cleanroom.yml. Used by CI 'Validate examples' and the README quick start (via scripts/example_vars.py) and by tests/unit/test_builders.py. 'shared' applies to every example; a key named after an example folder adds or overrides. tests/contract/test_example_vars.py fails if an example uses a ${var.*} not listed here. examples/README.md lists which values you set for a real run.",
   "shared": {
     "room_name": "study_xyz",
     "partner_a_workspace_id": 1234567890123456,
@@ -18,7 +18,7 @@
     "expected_compliance_standards": ["HIPAA"]
   },
   "demo_oq": {
-    "room_name": "crsdk_demo_20261213",
+    "room_name": "crsdk_demo_example",
     "owner_principal": "owner@example.com",
     "approver_principal": "approver@example.com",
     "runner_principal": "runner@example.com",

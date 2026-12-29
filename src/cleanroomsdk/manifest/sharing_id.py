@@ -1,8 +1,8 @@
 """Parse a Clean Room sharing identifier.
 
-Confirmed format (S2 spike, FEVM, 2026-12-09): colon-delimited
+Confirmed format (S2 spike, dev workspace, 2026-12-09): colon-delimited
 ``<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>``, e.g.
-``aws:us-east-1:c0da88f1-...:7474657291520070:user@example.com``. The global metastore ID is itself
+``aws:us-east-1:<metastore-id>:<workspace-id>:user@example.com``. The global metastore ID is itself
 ``cloud:region:uuid``. ``parse_sharing_identifier`` tries the exact format first, then falls back to the
 tolerant shape-based parser for hand-edited values.
 """

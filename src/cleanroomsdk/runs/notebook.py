@@ -113,7 +113,7 @@ def run_notebook(w: Any, room: str, notebook: str, etag: str | None = None,
             raise ManifestError(f"P09 failed for notebook '{notebook}'; run not submitted", findings)
         job = find_job(manifest, notebook) or {}
         # the manifest job's parameters are the defaults; caller --param values win (an unbound
-        # :min_cell_size failed the overlap run as "Workload failed due to a user error", run 1464350058035)
+        # :min_cell_size failed the overlap run as "Workload failed due to a user error", seen in a dev run)
         params = merge_params(job.get("parameters"), params)
         if not etag and job.get("pin_etag", True):
             try:

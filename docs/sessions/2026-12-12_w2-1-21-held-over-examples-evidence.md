@@ -1,6 +1,6 @@
 # Build 2 wave 2-1 session 21: held-over example notebook and integration-cycle evidence
 
-**Date:** 2026-12-12 · **Branch:** `mg-clean-rooms-sdk-build` · **Mode:** edit · **Run:** 430887185384271 · **Plan:** `docs/plans/21_held_over_examples_and_cycle_evidence.md`
+**Date:** 2026-12-12 · **Branch:** `mg-clean-rooms-sdk-build` · **Mode:** edit · **Run:** `<run-id>` · **Plan:** `docs/plans/21_held_over_examples_and_cycle_evidence.md`
 
 ## Changes
 
@@ -16,7 +16,7 @@
 * The dry run shows the warehouse id in step 7's command. New tests are in `tests/integration/test_dry_run.py`.
 
 ### Evidence coverage: `src/cleanroomsdk/evidence/exporters.py`
-The evidence below is from pack `crsdk_demo_20261213/20261212T125714Z-c3a684`.
+The evidence below is from pack `crsdk_demo_<yyyymmdd>/20261212T125714Z-c3a684`.
 * **(a) Partner-run task runs.** On the creator side, the three partner_a runs (`overlap`, `read_files`, `jar_greet`) have only `collaborator_alias` and no ids. clean_room_events records them with `TaskRunId-<n>` and `notebook_etag`, which appears on `RUN_NOTEBOOK_STARTED` only. The new `run_events()` and `match_runs_without_ids()` match them on:
   * the same notebook stem;
   * the same etag (`analysis_details.etag`);

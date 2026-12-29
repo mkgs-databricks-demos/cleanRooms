@@ -16,7 +16,7 @@ from cleanroomsdk.manifest.model import ApprovalPolicy
 NOW = datetime(2026, 12, 9, 12, 0, 0, tzinfo=timezone.utc)
 APPROVER = "jane.doe@example.com"
 AUTHOR = "planner@example.com"
-SP_APP_ID = "72bab3e9-303d-4443-b43e-9eaab474d8bb"
+SP_APP_ID = "55555555-5555-5555-5555-555555555555"
 PLAN_SHA = "ab" * 32
 LIVE_SHA = "cd" * 32
 CATALOG = "main_cr"

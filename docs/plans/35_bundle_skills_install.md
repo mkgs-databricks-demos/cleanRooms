@@ -4,7 +4,7 @@
 
 ## Work
 1. Bundle 1 variables:
-   * `skills_catalog`, `skills_schema` (D15: required, no default outside dev; dev `hls_fde_dev` / `cleanroomsdk_skills`).
+   * `skills_catalog`, `skills_schema` (D15: required, no default outside dev; dev `<catalog>` / `cleanroomsdk_skills`).
    * `skills_readers` (comma-separated principals; may be empty).
    * `skills_managers` (D16: comma-separated principals given `MANAGE` on each skill; may be empty). The publish job's run-as identity owns the skills; no ownership transfer.
    * `publish_skills` (default `true`), `create_skills_schema` (default `false`), `skills_workspace_copy` (D17, default `false`).

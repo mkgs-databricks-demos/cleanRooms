@@ -1,4 +1,4 @@
-# Session 10 (wave 1-5): converge integration_dev, build run 763660820126706
+# Session 10 (wave 1-5): converge integration_dev, build run `<run-id>`
 
 Mode: converge. Branch `mg-clean-rooms-sdk-build` (checked before the work and after the last attempt; the working tree started clean at 14473a2). Result: **pass** after 3 of 5 attempts.
 
@@ -6,7 +6,7 @@ Mode: converge. Branch `mg-clean-rooms-sdk-build` (checked before the work and a
 1. **Step 5 overlap run failed with "Workload failed due to a user error".** `:min_cell_size` was unbound. `run_notebook()` never applied the manifest job's `parameters`, and the cycle passed no `--param`.
 2. **V04/V05: no output schema.** The probe (`v01_probe`) writes no table, so no output schema was recorded. The code also read only the Jobs run output's `output_schema_info`.
 3. **No error text from clean room runs.** Only the submitted task's output was read.
-4. **Step 6 copy-out (attempt 1): `[SCHEMA_NOT_FOUND] hls_fde_dev.study_results`.** Nothing provisioned the governed target schema. `tests/integration/README.md` lists `CREATE SCHEMA` on `hls_fde_dev` for copy-out as a run-as privilege.
+4. **Step 6 copy-out (attempt 1): `[SCHEMA_NOT_FOUND] `<catalog>`.study_results`.** Nothing provisioned the governed target schema. `tests/integration/README.md` lists `CREATE SCHEMA` on ``<catalog>`` for copy-out as a run-as privilege.
 5. **Attempt 2: all 9 steps passed, but the job task FAILED** with `SystemExit: 0`. Serverless `spark_python_task` fails on any SystemExit, even code 0.
 
 ## Changes
@@ -18,20 +18,20 @@ Mode: converge. Branch `mg-clean-rooms-sdk-build` (checked before the work and a
 ## Attempts
 | n | run | result | notes |
 | --- | --- | --- | --- |
-| 1 | 52598361315522 | unhealthy | steps 0-5, 7, 8 pass; step 6 SCHEMA_NOT_FOUND |
-| 2 | 1056458548317117 | unhealthy | steps 0-8 pass (cycle ok=true); task FAILED on SystemExit 0 |
-| 3 | 1036000276527012 | stable | job SUCCESS; steps 0-8 pass; copy-out deep-cloned overlap_counts to hls_fde_dev.study_results |
+| 1 | `<run-id>` | unhealthy | steps 0-5, 7, 8 pass; step 6 SCHEMA_NOT_FOUND |
+| 2 | `<run-id>` | unhealthy | steps 0-8 pass (cycle ok=true); task FAILED on SystemExit 0 |
+| 3 | `<run-id>` | stable | job SUCCESS; steps 0-8 pass; copy-out deep-cloned overlap_counts to `<catalog>`.study_results |
 
 ## Checks
-* integration_dev run 1036000276527012: TERMINATED/SUCCESS; `/Volumes/hls_fde_dev/cleanrooms/runs/integration/crsdk_build_1036000276527012/cycle_result.json` ok=true, steps 0-8 pass (step 6 ran for real, not quota-skipped).
+* integration_dev run `<run-id>`: TERMINATED/SUCCESS; `/Volumes/`<catalog>`/cleanrooms/runs/integration/crsdk_build_<run-id>/cycle_result.json` ok=true, steps 0-8 pass (step 6 ran for real, not quota-skipped).
 * No `crsdk_build_`/`crsdk_spike_`/`crsdk_probe_` room exists after the run (clean_rooms.list).
 * `bundle validate --strict -t dev`: room_infra, collaborator_kit, room_ops: Validation OK.
 * `scripts/run_tests.sh`: 388 passed, exit 0.
 
 ## Assets
-* Job 542340254433780 (`cleanroomsdk_integration_dev`): 3 deploys (9 resources unchanged), 3 runs.
-* Schema `hls_fde_dev.study_results` was created by copy-out in run 1056458548317117 and holds `overlap_counts`. The SDK's copy-out code created it inside the approved job run; this session ran no DDL directly.
+* Job `<job-id>` (`cleanroomsdk_integration_dev`): 3 deploys (9 resources unchanged), 3 runs.
+* Schema ``<catalog>`.study_results` was created by copy-out in run `<run-id>` and holds `overlap_counts`. The SDK's copy-out code created it inside the approved job run; this session ran no DDL directly.
 
 ## Requests / follow-ups
 * Owner: add unit tests in `tests/unit/test_runs.py` (outside owned paths) for `merge_params`, the task-run output-schema fallback, and the copy-out create-schema retry. They were checked only with ad-hoc fakes in this session.
-* Owner: decide whether `hls_fde_dev.study_results` should be provisioned by setup (P1) rather than created by copy-out on first use.
+* Owner: decide whether ``<catalog>`.study_results` should be provisioned by setup (P1) rather than created by copy-out on first use.

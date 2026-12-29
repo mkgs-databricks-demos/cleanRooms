@@ -18,6 +18,6 @@ Repo scaffold, packaging, manifest schema/loader/model/rules, examples, unit tes
 - A12 blocks unless acknowledged via `acknowledgements: [A12_auto_approval_on_regulated_room]`.
 
 ## Follow-ups
-- Capture a real sharing identifier from FEVM and replace the tolerant parser heuristics.
+- Capture a real sharing identifier from the dev workspace and replace the tolerant parser heuristics.
 - Run tests in CI from a git checkout.
 - S2 SDK spike; S3 snapshot/diff/plan.

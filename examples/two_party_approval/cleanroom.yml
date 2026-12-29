@@ -1,10 +1,10 @@
 # Example 1 — two-party, approval-based clean room
 # Creator + 1 invited collaborator, restricted egress, no auto-approval. Regulation, compliance standards,
-# principals and the partner identity are variables, so the same manifest runs on FEVM dev as a
+# principals and the partner identity are variables, so the same manifest runs on a dev workspace as a
 # same-metastore self-invite (see examples/README.md for the dev values) and on prd as a HIPAA room.
 # Matthew Giglia | Field Engineering · cleanroomsdk manifest schema 1.2 · 2026-12-09
 schema_version: "1.2"
-regulated: ${var.regulated}              # prd: true; dev: false (FEVM compliance profile is disabled)
+regulated: ${var.regulated}              # prd: true; dev: false (dev workspace compliance profile is disabled)
 
 clean_room:
   name: ${var.room_name}                 # fixed after create

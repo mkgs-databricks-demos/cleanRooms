@@ -17,10 +17,10 @@ Branch `mg-genie-jar-analysis-demo` (no PR yet).
 
 Already correct, unchanged: `skills/cleanroom-collaborator/SKILL.md` passes `--param min_cell_size=11` and treats "not permitted" as a room rule.
 
-Not done: re-copying `hls_fde_dev.study_results.overlap_counts` (a data step) and retargeting the build job and `waves.json` (Build 3 start).
+Not done: re-copying ``<catalog>`.study_results.overlap_counts` (a data step) and retargeting the build job and `waves.json` (Build 3 start).
 
 ## Later the same day: second metastore for tst
-* New `docs/plans/P4_tst_second_metastore.md` (named P4: Build 3 already uses P3 for the Genie One skills spike) and read-only `setup/verify_second_metastore`: environments (creator `fevm-hls-fde` values read live; us-west-2 values from the owner, to verify), verify-first list, proposed tst targets (D20 run-as user on FEVM, not applied) and a run order ending 2026-12-24 before the 2026-12-26 grant expiry.
+* New `docs/plans/P4_tst_second_metastore.md` (named P4: Build 3 already uses P3 for the Genie One skills spike) and read-only `setup/verify_second_metastore`: environments (creator `the dev workspace` values read live; us-west-2 values from the owner, to verify), verify-first list, proposed tst targets (D20 run-as user on the dev workspace, not applied) and a run order ending 2026-12-24 before the 2026-12-26 grant expiry.
 * `docs/plans/INDEX.md` (wave 2-3), plan 26 (status note) and `PROJECT_MEMORY.md` point to it. No bundle YAML changed.
 
 ## Validation

@@ -5,7 +5,7 @@ Output tables live in the room's output catalog, in a new schema per run, and ex
 clone fails) into ``<to>`` and records lineage (room, run, etag, source) as a table comment and
 ``cleanroomsdk.*`` table properties.
 
-D4 (FEVM probe 2026-12-09): ``create_output_catalog`` can fail with "estimated count: 5000, limit:
+D4 (dev workspace probe 2026-12-09): ``create_output_catalog`` can fail with "estimated count: 5000, limit:
 5000". Without an output catalog nothing is readable, so a missing / NOT_CREATED output catalog, an
 empty ``--from-catalog`` (the job's ``{{tasks.<run>.output.catalog_name}}`` resolves to nothing) or that
 quota error text returns ``CopyOutResult(status="skipped", reason="catalog quota")`` with exit 0.
@@ -204,7 +204,7 @@ def copy_out(ctx: Any, room: str, from_catalog: str | None, from_schema: str | N
                 if not schema_created and _target_schema_missing(e, to_catalog, to_schema):
                     # the governed target schema is created on first use (run-as needs CREATE SCHEMA on
                     # the catalog, tests/integration/README.md); retry the same method once
-                    # (SCHEMA_NOT_FOUND `hls_fde_dev.study_results` in run 52598361315522)
+                    # (SCHEMA_NOT_FOUND `<catalog>.study_results` in a dev run)
                     schema_created = True
                     try:
                         sql(f"CREATE SCHEMA IF NOT EXISTS {q(to_catalog, to_schema)}")

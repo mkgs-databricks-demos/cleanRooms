@@ -2,7 +2,7 @@
 
 **Matthew Giglia | Field Engineering** · Research note · 2026-12-09 · Status: draft for review
 
-> Architecture guidance, not legal advice. The sponsor's DPO and privacy counsel decide lawful basis, transfer mechanisms and anonymisation thresholds. Platform facts were checked against Databricks public documentation on 2026-12-09 and against the S2 SDK spike runs on FEVM (`docs/research/2026-12-09_sdk_spike_*.md`).
+> Architecture guidance, not legal advice. The sponsor's DPO and privacy counsel decide lawful basis, transfer mechanisms and anonymisation thresholds. Platform facts were checked against Databricks public documentation on 2026-12-09 and against the S2 SDK spike runs on the dev workspace (`docs/research/2026-12-09_sdk_spike_*.md`).
 
 ## 1. Question
 
@@ -94,7 +94,7 @@ Design: central room in an **EU region**; collaborators' other regions = us-east
 1. Which zones does the first customer need (EU only, or EU + UK + Switzerland)?
 2. Should output anonymisation be enforced by the SDK (verify) or only declared (evidence)?
 3. Does the sponsor want the US party to create rooms in EU regions, or the EU party to be creator?
-4. AWS supported central-room regions: confirm the current list from the create UI on FEVM and the customer account.
+4. AWS supported central-room regions: confirm the current list from the create UI on the dev workspace and the customer account.
 5. Cross-account test needs a second metastore (spike probe g), now also needed to test a real cross-region room.
 
 ## Sources

@@ -1,4 +1,4 @@
-# Integration tests (FEVM dev)
+# Integration tests (dev workspace)
 
 Matthew Giglia | Field Engineering · cleanroomsdk Build 1 session 09 · 2026-12-09
 
@@ -19,10 +19,10 @@ user (`w.current_user.me()`), `partner_a_global_metastore_id` = `w.metastores.su
 Room: `crsdk_build_<job run id>`; partner side: `crsdk_build_<job run id>_partner_a`.
 
 ## Required privileges (run-as user on dev)
-* `CREATE CLEAN ROOM` on the metastore (FEVM grants metastore privileges to users only).
-* `USE CATALOG` on `hls_fde_dev`; `USE SCHEMA` on `cleanrooms` and `study`; `SELECT` on the study tables.
-* `READ VOLUME` / `WRITE VOLUME` on the `hls_fde_dev.cleanrooms` volumes (P1 setup).
-* `CREATE SCHEMA` on `hls_fde_dev` for `copy-out` to `study_results` (skipped on the catalog quota, D4).
+* `CREATE CLEAN ROOM` on the metastore (the dev workspace grants metastore privileges to users only).
+* `USE CATALOG` on `<catalog>`; `USE SCHEMA` on `cleanrooms` and `study`; `SELECT` on the study tables.
+* `READ VOLUME` / `WRITE VOLUME` on the `<catalog>.cleanrooms` volumes (P1 setup).
+* `CREATE SCHEMA` on `<catalog>` for `copy-out` to `study_results` (skipped on the catalog quota, D4).
 
 ## Run-as (D7) and principals (D3)
 * dev: jobs run as the deploying user (no `run_as` block).
@@ -31,9 +31,9 @@ Room: `crsdk_build_<job run id>`; partner side: `crsdk_build_<job run id>_partne
 * No groups: grants go to the users / service principals listed in the manifest.
 
 ## Known dev limits
-* `create_output_catalog` can fail on the FEVM 5,000-catalog quota (it succeeded on 2026-12-13): on that error
+* `create_output_catalog` can fail on the dev metastore's catalog quota (it succeeded on 2026-12-13): on that error
   apply records `skipped_quota`, re-plan ignores the pending `output_catalog` action, copy-out is
   `skipped (catalog quota)`.
-* The cycle copies out to `hls_fde_dev.study_results`, so each run replaces `study_results.overlap_counts`
+* The cycle copies out to `<catalog>.study_results`, so each run replaces `study_results.overlap_counts`
   (including the copy shown in the OQ demo). Re-copy from the demo room before showing it.
 * V03/V07 are `not_applicable` and V04/V05 may be `skipped (catalog quota)` in `verify` on dev.

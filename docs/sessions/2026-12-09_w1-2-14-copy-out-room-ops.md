@@ -1,9 +1,9 @@
 # Session 14 (wave 1-2): copy-out and the room operations bundle
 
-Build 1 · run 118816615249171 · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
+Build 1 · run `<run-id>` · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
 
 ## Scope
-Copy-out (skips with exit 0 on the FEVM catalog quota error), run-notebook (`clean_rooms_notebook_task`, pinned etag, P09 re-check), the runs CLI `register()` contract, and Bundle 2 `bundles/room_ops` rendered from the manifest's `jobs[]` (L300 §5). No live API calls.
+Copy-out (skips with exit 0 on the dev workspace catalog quota error), run-notebook (`clean_rooms_notebook_task`, pinned etag, P09 re-check), the runs CLI `register()` contract, and Bundle 2 `bundles/room_ops` rendered from the manifest's `jobs[]` (L300 §5). No live API calls.
 
 ## Changes
 * `src/cleanroomsdk/runs/notebook.py`: `build_submit_task` (pure), `run_notebook(w, room, notebook, etag, params, wait, *, wait_minutes, manifest)` through `w.jobs.submit`. It returns a `NotebookRunResult` with the run and task-run ids, life-cycle and result state, output catalog, `output_schema_name`, expiry and the etag that ran. With a manifest it runs session 03's P09 `check_jar` for every `jar_udfs` entry of the notebook (an error raises `ManifestError`, exit 10, and nothing is submitted). With `pin_etag` (default true) and no `--etag`, it pins the current etag from `clean_room_assets.get(room, NOTEBOOK_FILE, name)`. SDK failures become `RemoteError` (exit 40).
@@ -30,9 +30,9 @@ Copy-out (skips with exit 0 on the FEVM catalog quota error), run-notebook (`cle
   * Emits a `variables:` block for the pinned etags (no default). CLI: `python -m cleanroomsdk.runs.room_ops_render`.
 * `src/cleanroomsdk/runs/__init__.py`: exports.
 * `bundles/room_ops/databricks.yml`: variables `catalog`, `room_name`, `room_manifest`, `run_as` and `cleanroomsdk_wheel`; targets:
-  * dev: development mode, run as `${workspace.current_user.userName}`, `catalog: hls_fde_dev`, `overlap_etag: ""`
+  * dev: development mode, run as `${workspace.current_user.userName}`, `catalog: `<catalog>``, `overlap_etag: ""`
   * tst/prd: production mode, run as `service_principal_name: ${var.run_as}`, no default (D7)
-* `bundles/room_ops/resources/two_party_approval.jobs.yml`: the committed render of `examples/two_party_approval` (catalog `hls_fde_dev`).
+* `bundles/room_ops/resources/two_party_approval.jobs.yml`: the committed render of `examples/two_party_approval` (catalog `<catalog>`).
 * `tests/unit/test_runs.py`: 36 offline tests covering:
   * the submit request shape
   * run output parsing, no-wait runs and failed runs

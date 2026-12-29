@@ -1,6 +1,6 @@
 # Session 05 (wave 1-1): Desired-state builders
 
-Run 118816615249171 · mode edit · status pass · 2026-12-09
+Run `<run-id>` · mode edit · status pass · 2026-12-09
 
 ## Scope
 Pure functions mapping ResolvedManifest to SDK request objects (L300 §2.1–§2.3). No SDK calls.

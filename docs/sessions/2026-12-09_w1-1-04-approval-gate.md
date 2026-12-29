@@ -1,6 +1,6 @@
 # Session 04 (wave 1-1): Approval gate
 
-Run 118816615249171 · job 728432313155127 · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
+Run `<run-id>` · job `<job-id>` · branch `mg-clean-rooms-sdk-build` · mode `edit` · 2026-12-09
 
 ## Scope
 Implement `ApprovalProvider` and `FileApprovalProvider` with every gate check from diagram 03 (L200-C, L300 §4), updated for D1 (job-parameter approval) and D3 (principal lists, no groups).

@@ -294,15 +294,15 @@ assets:
 
 ### 6. Build 1 session plans
 
-Build 1 exit criteria (L100 §10): a room created end to end from the manifest on the FEVM dev target (same metastore), with no manual steps; a re-run does nothing.
+Build 1 exit criteria (L100 §10): a room created end to end from the manifest on the dev target (same metastore), with no manual steps; a re-run does nothing.
 
 | Session | Goal | Deliverables | Done when |
 |---|---|---|---|
-| **S1 — Scaffold & manifest** | Repo, packaging, manifest loader | `pyproject.toml`, `cli.py` skeleton, `manifest/` (loader, model, rules A01–A15), `cleanroom.schema.json` (v1.1 incl. `jar_udfs`), both `examples/`, unit tests | `cleanroomsdk validate examples/*/cleanroom.yml` passes; every rule code has a failing fixture; a real FEVM sharing identifier captured as a fixture |
-| **S2 — SDK spike (throwaway)** | Settle remaining unknowns before the engine | Notebook with seven probes: (a) same-metastore test room; (b) `compliance_security_profile` on create, accepted or ignored; (c) packaged room via `package_provider_collaborator_alias`; (d) `w.grants.update` on `CLEAN_ROOM`; (e) restricted egress with allowlist; (f) JAR UDF in a notebook run through `clean_rooms_notebook_task`, then replace the JAR and check whether approval resets; (g) JAR UDF in a packaged room run by the consumer | Findings in `docs/research/2026-12-xx_sdk_spike.md`; L300 tables updated; Q2 and Q4 closed |
+| **S1 — Scaffold & manifest** | Repo, packaging, manifest loader | `pyproject.toml`, `cli.py` skeleton, `manifest/` (loader, model, rules A01–A15), `cleanroom.schema.json` (v1.1 incl. `jar_udfs`), both `examples/`, unit tests | `cleanroomsdk validate examples/*/cleanroom.yml` passes; every rule code has a failing fixture; a real sharing identifier captured as a fixture |
+| **S2 — SDK spike (throwaway)** | Settle remaining unknowns before the engine | Notebook with seven probes: (a) same-metastore test room; (b) `compliance_security_profile` on create, accepted or ignored; (c) packaged room via `package_provider_collaborator_alias`; (d) `w.grants.update` on `CLEAN_ROOM`; (e) restricted egress with allowlist; (f) JAR UDF in a notebook run through `clean_rooms_notebook_task`, then replace the JAR and check whether approval resets; (g) JAR UDF in a packaged room run by the consumer | Findings in `docs/research/`; L300 tables updated; Q2 and Q4 closed |
 | **S3 — Snapshot, diff, plan** | Deterministic plan | `room/snapshot.py`, `diff.py`, `plan.py`; golden `plan.json` / `plan.md` tests | Same input gives byte-identical plans; a fixed-field change exits 20 |
 | **S4 — Apply + approval gate** | Change state safely | `apply.py`, `assets.py`, `governance.py`, `approval/file_provider.py`, `approve` command | dev room created; re-run reports every action `skipped_converged`; a tampered plan or expired approval exits 30 |
-| **S5 — Preflight P01–P09** | Workspace-aware checks | `manifest/preflight.py`, `preflight_report.md` | Each check gives a clear pass/fail with a fix hint on FEVM |
+| **S5 — Preflight P01–P09** | Workspace-aware checks | `manifest/preflight.py`, `preflight_report.md` | Each check gives a clear pass/fail with a fix hint on the dev workspace |
 | **S6 — Bundle 1 + job** | Package and deploy | `bundles/room_infra/databricks.yml` (schemas, volumes, wheel artifact, job with tasks 1–6), targets dev/tst/prd | `databricks bundle deploy -t dev` then `bundle run` creates the room with no manual steps |
 
 **Parallelism:** S1 and S2 can run at the same time. S3 depends on S2's findings. S5 can run alongside S4.
@@ -314,7 +314,7 @@ Build 1 exit criteria (L100 §10): a room created end to end from the manifest o
 | Unit | rules, parser, resolver, diff classification, ordering, hashing | pytest + recorded SDK fixtures (`.as_dict()` JSON) |
 | Golden | `plan.json`, `plan.md`, `preflight_report.md` | snapshot files under `tests/golden/` |
 | Contract | SDK model shapes still match assumptions | introspects `dataclasses.fields()` on every SDK class used; fails if a field is renamed or removed after a `databricks-sdk` upgrade |
-| Integration | FEVM dev: create, re-run, mutate, fixed-change | pytest marked `integration`, run from a Lakeflow job |
+| Integration | Dev workspace: create, re-run, mutate, fixed-change | pytest marked `integration`, run from a Lakeflow job |
 
 The contract test is how this L300 was verified; running it in CI means future SDK upgrades can't silently break the field mapping.
 
@@ -325,7 +325,7 @@ The contract test is how this L300 was verified; running it in CI means future S
 | Create-request collaborator shape | **Settled.** Creator entry = `collaborator_alias` + own `global_metastore_id`; each invitee = `global_metastore_id` + `invite_recipient_email` + `invite_recipient_workspace_id`. `remote_detailed_info.creator` is **output-only** (sending it → "Request must leave creator field empty"; omitting the creator GMID → "Missing required field ... creator.collaborator_alias") | S2 a0 run 3 |
 | Same-metastore self-collaboration test room | **Settled: works.** ACTIVE in ~60–130 s. The invitee side is its own securable named `<room>_<alias>` (`display_name`) | S2 a, run 3 |
 | Sharing-identifier delimiter | **Settled.** `<cloud>:<region>:<metastore-uuid>:<workspace-id>:<email>` (colon-delimited); parser `_EXACT` + tests | S2 h, runs 1–3 |
-| Compliance profile on create | **Settled: request value ignored**, room reports the workspace's CSP (FEVM: disabled). Treat CSP as workspace-derived, read-only; preflight compares, never "applies". Cannot yet distinguish ignored vs inherited on a CSP-enabled workspace (re-test on a CSP workspace) | S2 b |
+| Compliance profile on create | **Settled: request value ignored**, room reports the workspace's CSP (the dev workspace: disabled). Treat CSP as workspace-derived, read-only; preflight compares, never "applies". Cannot yet distinguish ignored vs inherited on a CSP-enabled workspace (re-test on a CSP workspace) | S2 b |
 | Packaged room via provider alias only | **Settled: works.** **Auto-approval rules are rejected in packaged mode** → plan-time validation error | S2 c |
 | `w.grants.update` on `CLEAN_ROOM` | **Settled: works** (grant + revoke `EXECUTE_CLEAN_ROOM_TASK`). `SHOW GRANTS ON CLEAN ROOM` is not valid SQL → Grants API only, no SQL fallback | S2 d |
 | Restricted egress + FQDN allowlist | **Settled: round-trips.** Default when no policy is sent is also `RESTRICTED_ACCESS` | S2 e |
@@ -334,7 +334,7 @@ The contract test is how this L300 was verified; running it in CI means future S
 | JAR UDF through `clean_rooms_notebook_task` end to end | **Settled: works.** Temporary Java UDF from an in-room volume, serverless env 4, run `SUCCESS` | S2 f run 5 |
 | Does replacing a JAR in the volume reset notebook approval? | **Settled: NO** (etag and APPROVED unchanged; re-run with old etag succeeds). Governance gap → never-overwrite + per-run sha256 verification (§5.1) | S2 f run 5 |
 | Programmatic JAR analysis runs | **Confirmed not supported** (no clean-rooms JAR task in `jobs.Task`, SDK 0.173.0) → JAR UDF in a notebook | contract check |
-| JAR UDF in a packaged room, consumer-triggered | Packaged room accepts the JAR volume; true consumer run needs a **second metastore** (FEVM has others, e.g. aws us-west-2) | S2 g → Build 2 tst |
+| JAR UDF in a packaged room, consumer-triggered | Packaged room accepts the JAR volume; true consumer run needs a **second metastore** (the account has other workspaces, e.g. on a second metastore) | S2 g → Build 2 tst |
 | `clean_room_events` coverage of JAR runs | Docs conflict | Build 2 evidence cross-check |
 | Bundle schema accepts `clean_rooms_notebook_task` | Expected; unverified | S6 (`bundle validate`) |
 

@@ -1,6 +1,6 @@
 # Session 06 (wave 1-2): Diff and deterministic plan
 
-Run 118816615249171 (job 728432313155127, task w1-2_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
+Run `<run-id>` (job `<job-id>`, task w1-2_session) · mode edit · branch `mg-clean-rooms-sdk-build` · 2026-12-09
 
 ## Scope
 Implement FIELD_CLASS, diff, ordered actions, plan_sha256 and plan.json/plan.md rendering (L200-B, L300 §3.2-§3.3).

@@ -1,9 +1,9 @@
-# Session 21 (wave 2-1) re-validation, build run 859924645062431
+# Session 21 (wave 2-1) re-validation, build run `<run-id>`
 
 **Mode:** edit · **Status:** pass (already completed)
 
 ## Context
-Session 21 finished with `status: pass` in build run 430887185384271 (summary `docs/sessions/2026-12-12_w2-1-21-held-over-examples-evidence.md`), and its files were committed in the wave commit `bf50cbb wave(2-1): 21, 22`. That run's wave gate failed only because session 23 was blocked (`tests/unit/test_schema.py` pinned schema 1.2). The owner fixed that in `bfde2d4`, and Devin started this fresh run. Wave 2-1 sync: up to date at `bfde2d4`.
+Session 21 finished with `status: pass` in build run `<run-id>` (summary `docs/sessions/2026-12-12_w2-1-21-held-over-examples-evidence.md`), and its files were committed in the wave commit `bf50cbb wave(2-1): 21, 22`. That run's wave gate failed only because session 23 was blocked (`tests/unit/test_schema.py` pinned schema 1.2). The owner fixed that in `bfde2d4`, and the external review agent started this fresh run. Wave 2-1 sync: up to date at `bfde2d4`.
 
 ## What this run did
 No source changes. Session 21's owned paths have no uncommitted changes (`git status` clean for `examples/packaged_jar_provider/**`, `tests/integration/**`, `src/cleanroomsdk/evidence/exporters.py`, `tests/unit/test_evidence_*`). Re-ran the plan's Done-when checks:
@@ -23,4 +23,4 @@ The tests ran on copies under `/tmp` because an in-place run fails `test_kit` on
 * To session 22 (done in `bf50cbb`, per wave commit): `warehouse_id` job parameter passed as `--warehouse-id` to `run_dev_cycle.py`.
 
 ## Files modified
-None (only this summary and `.build-status/859924645062431/21.json`).
+None (only this summary and `.build-status/<run-id>/21.json`).

@@ -12,7 +12,7 @@ These are workspace-folder skills for Genie Code. The Unity Catalog skills libra
 
 ## Get started (both sides)
 
-1. **Get the repository.** Workspace > Home > **Create** > **Git folder**, URL `https://github.com/mkgs-databricks-demos/cleanRooms`, folder name `cleanRooms`, branch `main`.
+1. **Get the repository.** Workspace > Home > **Create** > **Git folder**, URL `https://github.com/<org>/cleanRooms`, folder name `cleanRooms`, branch `main`.
 2. **Register the skills folder.** In Genie Code: **Customizations** > **Skills** > **New** > **Add from workspace folder** (under **Just for me** if you are a workspace admin), then select the parent folder `/Workspace/Users/<you>/cleanRooms/skills`, not a single skill folder. All three skills appear in your skills list, for you only. To stop using them, open **Folders** in the skills list and remove the folder (the files are not deleted).
 3. **Keep only your side's skill on.** Turn off the skills you don't need (table below). If you cannot turn a skill off, name your skill in every request ("Use the cleanroom-operator skill...").
 4. **Start a new chat** and install the SDK first (examples below). Genie Code keeps the package and the values you gave it for the rest of that chat; a new chat starts over.
@@ -25,7 +25,7 @@ These are workspace-folder skills for Genie Code. The Unity Catalog skills libra
 
 ## As the creator
 
-Before you start: you hold CREATE CLEAN ROOM on your metastore; your catalog has a `cleanrooms` schema (on FEVM dev: `hls_fde_dev`); the assets the manifest lists exist; and you have the collaborator's Clean Room sharing identifier.
+Before you start: you hold CREATE CLEAN ROOM on your metastore; your catalog has a `cleanrooms` schema (e.g. `<catalog>`); the assets the manifest lists exist; and you have the collaborator's Clean Room sharing identifier.
 
 Example requests, in order:
 

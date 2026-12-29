@@ -282,7 +282,7 @@ def v03(env: VerifyEnv, c: Cleanup) -> VerifyResult:
 def v04(env: VerifyEnv, c: Cleanup) -> VerifyResult:
     catalog = output_catalog_or_skip(env)
     sql = _require_sql(env)
-    # the output probe writes a table: a run that writes nothing records no output schema (run 1464350058035)
+    # the output probe writes a table: a run that writes nothing records no output schema (seen in a dev run)
     name, live = _approved_probe(env, c, "V04", probe="v04_output_probe")
     ok, run = trigger(env, name, etag_of(live))
     schema = run.get("output_schema_name")

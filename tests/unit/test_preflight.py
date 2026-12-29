@@ -50,7 +50,7 @@ class FakeW:
 
     def __init__(self, **kw):
         self.summary = NS(cloud="aws", region="eu-west-1", owner="metastore-admins", metastore_id="ms-1",
-                          name="fevm", delta_sharing_scope="INTERNAL_AND_EXTERNAL")
+                          name="example-metastore", delta_sharing_scope="INTERNAL_AND_EXTERNAL")
         self.me = NS(user_name=ME, groups=[NS(display="users")])
         self.effective: dict[tuple, list[str]] = {("metastore", "ms-1", ME): ["CREATE_CLEAN_ROOM"]}
         for p in (OWNER, COOWNER):

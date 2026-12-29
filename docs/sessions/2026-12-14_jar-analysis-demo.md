@@ -8,7 +8,7 @@ The demo went well; the JAR part was skipped. The demo had only a JAR UDF (`jar_
 
 ## Problems and root causes
 
-* **`jar_greet` failed across metastores** (rehearsal runs `850329365425541`, `670998167197072`; earlier task run `844503844731861`). Root cause, from the runner's own job run (Anna, 08:20 ET): `UNBOUND_SQL_PARAMETER` for `min_cell_size`. The partner's Genie Code left out `--param`. The creator side showed only INTERNAL_ERROR ("Workload failed due to a user error") with no text. It was not the JAR, the volume or the metastores.
+* **`jar_greet` failed across metastores** (rehearsal runs ``<run-id>``, ``<run-id>``; earlier task run ``<run-id>``). Root cause, from the runner's own job run (the second-metastore tester, 08:20 ET): `UNBOUND_SQL_PARAMETER` for `min_cell_size`. The partner's Genie Code left out `--param`. The creator side showed only INTERNAL_ERROR ("Workload failed due to a user error") with no text. It was not the JAR, the volume or the metastores.
 * **JAR UDF syntax in the docs:** the clean-room docs example (`DEPENDENCIES`, `ENVIRONMENT_VERSION = 4`) is rejected with `UNEXPECTED_ENVIRONMENT_SETTINGS`; only lowercase `java_dependencies` and `environment_version` work (tested on serverless with the real JAR). `jar_greet`'s syntax was already correct.
 * **No API to run a JAR analysis:** databricks-sdk 0.176.0 has only `CleanRoomsNotebookTask`, and the REST API has no run endpoint for JAR analyses. They run from the room page only, and their runs are not in `system.access.clean_room_events` (documented).
 
@@ -25,14 +25,14 @@ The demo went well; the JAR part was skipped. The demo had only a JAR UDF (`jar_
 ## Verification
 
 * Two builds give the same sha256; class file major 61; `Main-Class` set; dependencies not packaged.
-* The generated SQL, run on the seed data in a scratch schema `hls_fde_dev.crsdk_probe_jar_analysis` (dropped afterwards), gave `overlap`'s result: 4 rows, `cohort_n` 250, `partner_feature_count` 20, `partner_weight_total` 10.5772. A direct query of the seed data agreed.
-* The JAR was copied to `/Volumes/hls_fde_dev/study/jars/` without overwriting anything; its sha256 there equals the pin. The volume now holds both versioned JARs (it is shared whole with every demo room).
-* `cleanroomsdk validate` OK (A14, A15); a read-only plan of `crsdk_demo_20261213_live` gives 1 action, add `JAR_ANALYSIS cohort_stats`, 0 destructive (plan `2026-12-14T16-42-40Z_42d25b`, not applied).
+* The generated SQL, run on the seed data in a scratch schema ``<catalog>`.crsdk_probe_jar_analysis` (dropped afterwards), gave `overlap`'s result: 4 rows, `cohort_n` 250, `partner_feature_count` 20, `partner_weight_total` 10.5772. A direct query of the seed data agreed.
+* The JAR was copied to `/Volumes/`<catalog>`/study/jars/` without overwriting anything; its sha256 there equals the pin. The volume now holds both versioned JARs (it is shared whole with every demo room).
+* `cleanroomsdk validate` OK (A14, A15); a read-only plan of `crsdk_demo_<yyyymmdd>_live` gives 1 action, add `JAR_ANALYSIS cohort_stats`, 0 destructive (plan `2026-12-14T16-42-40Z_42d25b`, not applied).
 * Test suite: 535 passed (530 before). Negative checks: a wrong pin, a wrong main class and a missing `jar_greet` default each fail the new test.
 
 ## Not verified
 
-* `cohort_stats` has not run in a clean room. It needs a click on Run by `partner_a`; the room (a new same-metastore scratch room, or the rehearsal room with Anna) is not chosen yet, so no room was created or changed. The room-page labels in step 8b, the run's shared output schema name and creator-side read access come from the documentation.
+* `cohort_stats` has not run in a clean room. It needs a click on Run by `partner_a`; the room (a new same-metastore scratch room, or the rehearsal room with the second-metastore tester) is not chosen yet, so no room was created or changed. The room-page labels in step 8b, the run's shared output schema name and creator-side read access come from the documentation.
 * `jar_greet` with `--param min_cell_size=11` across metastores has not been re-run.
 
 ## Decisions

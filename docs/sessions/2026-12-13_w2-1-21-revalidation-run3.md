@@ -1,9 +1,9 @@
-# Session 21 (wave 2-1) re-validation, build run 598033224056625
+# Session 21 (wave 2-1) re-validation, build run `<run-id>`
 
 **Mode:** edit · **Status:** pass (already completed)
 
 ## Context
-Session 21 finished with `status: pass` in build run 430887185384271 (summary `docs/sessions/2026-12-12_w2-1-21-held-over-examples-evidence.md`); its files were committed in `bf50cbb wave(2-1): 21, 22` and re-validated in run 859924645062431 (`docs/sessions/2026-12-12_w2-1-21-revalidation.md`). That run's wave gate failed on `test_kit` reading the gitignored `bundles/collaborator_kit/.databricks` cache; the monitor fixed it in `cf72a5c`, and this fresh run was started. Wave 2-1 sync: pulled `08b1914 -> cf72a5c` (1 commit, `tests/unit/test_kit.py`). Branch check: Git folder on `mg-clean-rooms-sdk-build`.
+Session 21 finished with `status: pass` in build run `<run-id>` (summary `docs/sessions/2026-12-12_w2-1-21-held-over-examples-evidence.md`); its files were committed in `bf50cbb wave(2-1): 21, 22` and re-validated in run `<run-id>` (`docs/sessions/2026-12-12_w2-1-21-revalidation.md`). That run's wave gate failed on `test_kit` reading the gitignored `bundles/collaborator_kit/.databricks` cache; the monitor fixed it in `cf72a5c`, and this fresh run was started. Wave 2-1 sync: pulled `08b1914 -> cf72a5c` (1 commit, `tests/unit/test_kit.py`). Branch check: Git folder on `mg-clean-rooms-sdk-build`.
 
 ## What this run did
 No source changes. `git status` shows no changes in session 21's owned paths (`examples/packaged_jar_provider/**`, `tests/integration/**`, `src/cleanroomsdk/evidence/exporters.py`, `tests/unit/test_evidence_run_ids.py`, `tests/unit/test_evidence_coverage_partner.py`). The only uncommitted changes in the tree belong to session 23 (`src/cleanroomsdk/manifest/**`, `tests/unit/test_manifest_1_3.py`).
@@ -16,7 +16,7 @@ No source changes. `git status` shows no changes in session 21's owned paths (`e
 | `examples/packaged_jar_provider/analyses/score_cohort.ipynb` present and valid notebook JSON | pass, 4 cells |
 
 ## Requests still open
-* To session 25: render coverage `sources[].reason` and `matched_task_runs` in `summary.md` (carried over from run 430887185384271).
+* To session 25: render coverage `sources[].reason` and `matched_task_runs` in `summary.md` (carried over from run `<run-id>`).
 
 ## Files modified
-None (only this summary and `.build-status/598033224056625/21.json`).
+None (only this summary and `.build-status/`<run-id>`/21.json`).

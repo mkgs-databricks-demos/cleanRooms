@@ -1,6 +1,6 @@
 """Notebook path resolution: a manifest's ``x.ipynb`` may be a FILE at ``x.ipynb`` or a NOTEBOOK at ``x``.
 
-Regression for integration run 222268218481498: after a Git folder pull re-materialized
+Regression for a dev integration run: after a Git folder pull re-materialized
 ``examples/two_party_approval/analyses/overlap.ipynb`` as a NOTEBOOK at ``.../overlap``, apply failed with
 "Path (.../overlap.ipynb) doesn't exist" (exit 50).
 """

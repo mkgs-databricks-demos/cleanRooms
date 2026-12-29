@@ -287,7 +287,7 @@ class _Executor:
             request = CleanRoom.from_dict(a.detail)
             if request.enable_shared_output is not None and request.remote_detailed_info is not None:
                 # The room reports (and honors) enable_shared_output under remote_detailed_info; the
-                # top-level field alone left a created room at false (run 118816615249171 attempt 4).
+                # top-level field alone left a created room at false (dev integration run, attempt 4).
                 request.remote_detailed_info.enable_shared_output = request.enable_shared_output
             self.call(lambda: self._create_or_wait(request))
             status = APPLIED

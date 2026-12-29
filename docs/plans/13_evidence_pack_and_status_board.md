@@ -14,7 +14,7 @@ Implement `evidence` (L200-E evidence pack) and the collaborator status board (L
 
 ## Known issues
 - `system.access.clean_room_events` is Public Preview and may be unreadable by the run-as user: record `events.parquet` as `skipped` with the reason, never fail the pack for it. Same for `system.access.audit`.
-- Output catalog may be missing on FEVM (D4 quota): task-run output fields still come from `clean_room_task_runs`.
+- Output catalog may be missing on the dev workspace (D4 quota): task-run output fields still come from `clean_room_task_runs`.
 - `CleanRoomRemoteDetail` (spike run 5): `creator` is output-only; collaborator entries carry `invite_recipient_email`, `organization_name`, `global_metastore_id`. Collaborator "joined" state must be derived from what the API exposes (e.g. the partner side room / assets contributed by that alias); document the rule you use.
 
 ## Tasks

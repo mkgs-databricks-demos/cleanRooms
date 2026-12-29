@@ -51,7 +51,7 @@ L200-A, L200-C, Databricks Python SDK.
 ## Testing
 - Diff-engine unit tests with recorded live-state fixtures per field class.
 - Golden-file tests on `plan.json` / `plan.md`.
-- FEVM integration: create a dev room; re-run gives no actions; a manifest change gives the exact action list; a fixed-field change gives exit 20.
+- Dev-workspace integration: create a dev room; re-run gives no actions; a manifest change gives the exact action list; a fixed-field change gives exit 20.
 
 ## Open questions
 - Compliance profile on create: settable or only inherited? The engine asserts, never sets (L300 S2b).

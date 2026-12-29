@@ -28,8 +28,8 @@
 
 ## Verification
 
-* Creator copy blocks ran as written, as bash on serverless in the creator workspace, against `crsdk_demo_20261213_live`: install, `--version`, validate OK, preflight PASS, plan-id capture, apply on the no-op plan (`counts={}`), re-plan 0 actions, kit, status board, refused creator run (exit 40, "Caller collaborator is not permitted to run this notebook"), evidence (12 present, 4 skipped, about 7 minutes), the events SQL on warehouse `24087b85239cacac`, the evidence summary `cat`.
-* The sharing-identifier split gives metastore `aws:us-west-2:<uuid>`, the workspace id and the email; `--catalog` fills `${catalog}` in the collaborator manifest (`load_collaborator_manifest`, offline).
+* Creator copy blocks ran as written, as bash on serverless in the creator workspace, against `crsdk_demo_<yyyymmdd>_live`: install, `--version`, validate OK, preflight PASS, plan-id capture, apply on the no-op plan (`counts={}`), re-plan 0 actions, kit, status board, refused creator run (exit 40, "Caller collaborator is not permitted to run this notebook"), evidence (12 present, 4 skipped, about 7 minutes), the events SQL on warehouse ``<warehouse-id>``, the evidence summary `cat`.
+* The sharing-identifier split gives metastore `<sharing-identifier>`, the workspace id and the email; `--catalog` fills `${catalog}` in the collaborator manifest (`load_collaborator_manifest`, offline).
 * The collaborator skill's K01-K06 explanations match `collaborator_preflight` in `kit/partner.py`; its command flags match `cleanroomsdk collaborator ... --help` and `copy-out --help`.
 * Tests: 523 passed before the collaborator skill; the operator and collaborator skill tests pass together (18). Before this commit: 530 passed (unit, contract and offline integration), and every relative link in the 9 changed Markdown files resolves.
 
